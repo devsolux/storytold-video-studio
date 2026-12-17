@@ -219,7 +219,7 @@ listed per host.
 
 | Host | Plugin route | Backlot from the plugin | Workspace entry point | Status (2026-12-17) |
 |---|---|---|---|---|
-| [Claude Code](#claude-code) | local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict` |
+| [Claude Code](#claude-code) | local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.0.0 installed and loaded |
 | [Codex CLI](#codex-cli) | local marketplace | `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
 | [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `backlot` skill | `AGENTS.md` | contract checked, package validated |
 | [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/backlot` | none | contract checked, package validated |
@@ -227,8 +227,8 @@ listed per host.
 | [Cursor](#cursor) | none | none | `.cursor/rules/`, `.cursor/commands/` | workspace only |
 | [Windsurf](#windsurf) | none | none | `.windsurfrules`, `AGENTS.md` | workspace only |
 
-The plugin has not been installed into any host yet; the status says how far each route has
-been checked. Contracts, package rules and evidence are in
+The plugin is installed only in Claude Code so far (1.0.0, from the GitHub release); for the
+other hosts the status says how far each route has been checked. Contracts, package rules and evidence are in
 [`docs/PLUGIN_DISTRIBUTION.md`](docs/PLUGIN_DISTRIBUTION.md).
 
 ### 1. Install the package
@@ -268,7 +268,9 @@ are the same three files.
 
 ### Claude Code
 
-Status: **validated** on Claude Code 2.1.282 (macOS arm64); not installed yet.
+Status: **validated** on Claude Code 2.1.282 (macOS arm64), and **installed and loaded**
+there on 2026-12-17: 1.0.0 from the GitHub release, at user scope. A new session lists the
+plugin and `/storytold-video:backlot`; the skill has not been run in the host yet.
 
 ```bash
 claude plugin marketplace add ./dist/marketplace
