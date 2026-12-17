@@ -73,11 +73,25 @@ def test_every_package_data_glob_matches_something():
         "backlot/ui",
         "backlot/server.py",
         "backlot/state.py",
-        "setup.py",
     ],
 )
 def test_old_resource_locations_are_gone(old):
     assert not (REPO_ROOT / old).exists(), f"{old} should live only in src/storytold_video/"
+
+
+def test_setup_py_only_adds_the_library_build_step():
+    """Metadata, packages and package data stay in pyproject.toml; setup.py adds build_py."""
+    import ast
+
+    tree = ast.parse((REPO_ROOT / "setup.py").read_text(encoding="utf-8"))
+    calls = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and getattr(node.func, "id", None) == "setup"
+    ]
+    assert len(calls) == 1
+    assert calls[0].args == []
+    assert [kw.arg for kw in calls[0].keywords] == ["cmdclass"]
 
 
 def test_builtin_playbooks_are_packaged_and_only_custom_ones_stay_in_the_workspace():

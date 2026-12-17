@@ -71,6 +71,7 @@ tts = [
 
 [project.scripts]
 storytold-backlot = "storytold_video.backlot.__main__:main"
+storytold-video = "storytold_video.cli:main"
 
 [tool.setuptools.dynamic]
 version = { attr = "storytold_video.__version__" }
@@ -97,6 +98,26 @@ storytold_video = [
     "backlot/ui/*.css",
     "backlot/ui/*.js",
 ]
+
+# The production instructions an installed copy follows: the agent guide, the docs it
+# cites, the skill library (Layer 2) and the technique packs (Layer 3). setup.py copies
+# these checkout files into the wheel under storytold_video/library/ at the same relative
+# paths, so every path the guide names resolves there (`storytold-video paths`). A folder
+# brings every file below it except dotfiles and bytecode.
+[tool.storytold-video.library]
+include = [
+    "docs/AGENT_GUIDE.md",
+    "docs/ARCHITECTURE.md",
+    "docs/CAPABILITY_MATRIX.md",
+    "docs/NATIVE_CATALOG.md",
+    "docs/PROJECT_CONTEXT.md",
+    "docs/PROVIDERS.md",
+    "docs/RESPONSIBILITY_MAP.md",
+    "skills",
+    ".agents/skills",
+]
+# Maintenance of this repository, not production.
+exclude = [".agents/skills/storytold-release-sync"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

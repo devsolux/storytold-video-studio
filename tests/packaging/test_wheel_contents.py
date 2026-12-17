@@ -1,6 +1,7 @@
-"""The built distribution carries the whole package and every runtime resource,
-and nothing from the checkout-only workspace. Built offline from a temporary
-copy (sdist first, then the wheel from the sdist), so the checkout is untouched."""
+"""The built distribution carries the whole package, every runtime resource and the
+instruction library (guide, skills, Layer 3 packs), and nothing from the checkout-only
+workspace. Built offline from a temporary copy (sdist first, then the wheel from the
+sdist), so the checkout is untouched."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import sys
 import zipfile
 
 import pytest
-from packaging_helpers import PACKAGE_SRC, REPO_ROOT, copy_package
+from packaging_helpers import PACKAGE_SRC, REPO_ROOT, copy_library, copy_package, load_setup
 
 pytest.importorskip("build")
 pytest.importorskip("setuptools")
@@ -20,8 +21,9 @@ pytest.importorskip("setuptools")
 def wheel(tmp_path_factory) -> zipfile.ZipFile:
     source = tmp_path_factory.mktemp("wheel source")
     copy_package(source / "src")
-    for name in ("pyproject.toml", "README.md", "LICENSE", "NOTICE.md"):
+    for name in ("pyproject.toml", "setup.py", "README.md", "LICENSE", "NOTICE.md"):
         shutil.copy2(REPO_ROOT / name, source / name)
+    copy_library(source)
     out = tmp_path_factory.mktemp("dist")
     result = subprocess.run(
         [sys.executable, "-m", "build", "--no-isolation", "--outdir", str(out), str(source)],
@@ -37,7 +39,7 @@ def wheel(tmp_path_factory) -> zipfile.ZipFile:
 
 
 def _expected_files() -> set[str]:
-    return {
+    package = {
         "storytold_video/" + p.relative_to(PACKAGE_SRC).as_posix()
         for p in PACKAGE_SRC.rglob("*")
         if p.is_file()
@@ -45,6 +47,8 @@ def _expected_files() -> set[str]:
         and not p.name.startswith(".")
         and p.suffix != ".pyc"
     }
+    library = {f"storytold_video/library/{rel}" for rel in load_setup().library_files(REPO_ROOT)}
+    return package | library
 
 
 def test_wheel_has_every_module_and_resource(wheel):
@@ -74,3 +78,14 @@ def test_wheel_metadata_and_entry_points(wheel):
         assert packaged_license == (REPO_ROOT / license_file).read_bytes()
     entry_points = wheel.read(f"{dist_info}/entry_points.txt").decode()
     assert "storytold-backlot = storytold_video.backlot.__main__:main" in entry_points
+    assert "storytold-video = storytold_video.cli:main" in entry_points
+
+
+def test_wheel_carries_the_instruction_library(wheel):
+    names = set(wheel.namelist())
+    library = "storytold_video/library/"
+    for rel in ("docs/AGENT_GUIDE.md", "skills/INDEX.md", ".agents/skills/ffmpeg/SKILL.md"):
+        assert library + rel in names
+        assert wheel.read(library + rel) == (REPO_ROOT / rel).read_bytes()
+    assert not any("storytold-release-sync" in n for n in names)
+    assert not any(n.startswith(library) and n.rsplit("/", 1)[-1].startswith(".") for n in names)

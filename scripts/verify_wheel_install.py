@@ -9,6 +9,9 @@ a fresh virtualenv and runs every check from outside the checkout:
 - registry discovery, pipeline manifests, JSON schemas, the native catalog,
   built-in playbooks, ComfyUI workflows and the default config all load from the
   wheel, and match what the checkout finds;
+- ``storytold-video paths`` finds the instruction library in the wheel (the guide,
+  skills and Layer 3 packs, byte for byte as setup.py selects them in the checkout),
+  and ``storytold-video python`` runs the virtualenv's interpreter;
 - a synthetic project written through the checkpoint API is what Backlot
   (``storytold-backlot serve``) lists and serves, with its static assets.
 
@@ -22,6 +25,7 @@ cache.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import json
 import os
 import shutil
@@ -34,7 +38,7 @@ import urllib.request
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
-SOURCE_FILES = ("pyproject.toml", "README.md", "LICENSE", "NOTICE.md")
+SOURCE_FILES = ("pyproject.toml", "setup.py", "README.md", "LICENSE", "NOTICE.md")
 PATH_ENV = (
     "STORYTOLD_VIDEO_WORKSPACE",
     "STORYTOLD_VIDEO_PROJECTS_DIR",
@@ -115,6 +119,49 @@ COMPARED = (
     "comfyui_workflows",
     "backlot_ui",
 )
+
+
+def _library_files() -> list[str]:
+    """The checkout files setup.py copies into the wheel's instruction library."""
+    spec = importlib.util.spec_from_file_location("storytold_setup", REPO_ROOT / "setup.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)  # setup() runs only as __main__
+    return module.library_files(REPO_ROOT)
+
+
+def _check_library(venv: Path, package: Path, library: list[str], cwd: Path) -> list[str]:
+    """``storytold-video paths`` and ``python`` from the virtualenv, outside the checkout."""
+    exe = venv / ("Scripts" if os.name == "nt" else "bin") / "storytold-video"
+    failures: list[str] = []
+    located = json.loads(_run([str(exe), "paths"], cwd=cwd, env=_env()).stdout)
+    root = package / "library"
+    if located["source"] != "installed" or Path(located["library"]).resolve() != root:
+        failures.append(f"storytold-video paths: library {located['library']}, not {root}")
+    if not located["guide_found"]:
+        failures.append(f"storytold-video paths: no guide at {located['guide']}")
+    shipped = sorted(
+        p.relative_to(root).as_posix()
+        for p in root.rglob("*")
+        if p.is_file() and "__pycache__" not in p.parts
+    )
+    if shipped != library:
+        missing, extra = sorted(set(library) - set(shipped)), sorted(set(shipped) - set(library))
+        failures.append(f"library files differ: missing {missing[:5]}, extra {extra[:5]}")
+    changed = [
+        rel
+        for rel in set(library) & set(shipped)
+        if (root / rel).read_bytes() != (REPO_ROOT / rel).read_bytes()
+    ]
+    if changed:
+        failures.append(f"library files differ from the checkout: {sorted(changed)[:5]}")
+    default_projects = (_HOME / "storytold-video" / "projects").resolve()
+    if not located["projects"] or Path(located["projects"]).resolve() != default_projects:
+        failures.append(f"storytold-video paths: projects {located['projects']}")
+    code = "import storytold_video, sys; print(storytold_video.__file__); print(sys.prefix)"
+    ran = _run([str(exe), "python", "-c", code], cwd=cwd, env=_env()).stdout.splitlines()
+    if not Path(ran[-2]).resolve().is_relative_to(venv.resolve()):
+        failures.append(f"storytold-video python imported {ran[-2]}, not the virtualenv's")
+    return failures
 
 
 def _env(**extra: str) -> dict[str, str]:
@@ -229,6 +276,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         for name in SOURCE_FILES:
             shutil.copy2(REPO_ROOT / name, source / name)
+        library = _library_files()
+        for rel in library:
+            (source / rel).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(REPO_ROOT / rel, source / rel)
         dist = work / "dist"
         _run(
             [
@@ -283,6 +334,10 @@ def main(argv: list[str] | None = None) -> int:
         if Path(bare["project"]).resolve().parent != default_projects:
             failures.append(f"project not created in {default_projects}: {bare['project']}")
 
+        # 3b. The instruction library and the storytold-video command.
+        package = Path(bare["package"]).resolve().parent
+        failures += _check_library(venv, package, library, outside)
+
         # 4. Resources from the wheel match the checkout.
         installed = _probe(python, "inventory", cwd=outside, env=_env())
         checkout = _probe(Path(sys.executable), "inventory", cwd=REPO_ROOT, env=_env())
@@ -320,7 +375,7 @@ def main(argv: list[str] | None = None) -> int:
         summary = {
             "wheel": wheel.name,
             "venv": str(venv),
-            "counts": {key: len(installed[key]) for key in COMPARED},
+            "counts": {key: len(installed[key]) for key in COMPARED} | {"library": len(library)},
             "native_apps": installed["native_apps"],
             "projects_dir": written["projects_dir"],
             "backlot": backlot,

@@ -163,7 +163,10 @@ Windows on Arm (no piper-tts wheel). There `tts_selector` returns the `host_mcp`
 ### Installed use (outside a checkout)
 
 The wheel carries the code and every runtime resource (pipeline manifests, schemas, default
-config, the reviewed native catalog, built-in playbooks, ComfyUI workflows, the Backlot UI). Writable
+config, the reviewed native catalog, built-in playbooks, ComfyUI workflows, the Backlot UI), and the
+production instructions an agent follows: the agent guide, the docs it cites, `skills/` and the
+Layer 3 packs, in `storytold_video/library/` at their checkout paths. `storytold-video paths` prints
+where each of those is, and the workspace and projects folders, as JSON. Writable
 data goes in a `storytold-video` folder in your home folder: the workspace (`.env`,
 `music_library/`, `styles/custom/`), with your projects in its `projects/` folder:
 
@@ -182,6 +185,7 @@ Each folder is created when something is first written there. To use another wor
 ```bash
 pip install dist/storytold_video-1.2.0-py3-none-any.whl   # or: uv tool install <same wheel>
 export STORYTOLD_VIDEO_WORKSPACE=~/films/storytold     # optional: another workspace (macOS, Linux)
+storytold-video paths                                  # guide, library, workspace, projects, Python
 storytold-backlot open                                 # same CLI as `python -m storytold_video.backlot`
 ```
 
@@ -565,7 +569,8 @@ The **Backlot** board (`python -m backlot`) shows them live.
 | Path | What |
 |---|---|
 | `docs/AGENT_GUIDE.md` | operating contract for the agent |
-| `pyproject.toml` | package metadata and every Python dependency (extras: `dev`, `gpu`, `tts`) |
+| `pyproject.toml` | package metadata and every Python dependency (extras: `dev`, `gpu`, `tts`); `[tool.storytold-video.library]` selects the instructions the wheel carries |
+| `setup.py` | one build step: copies that selection into the wheel under `storytold_video/library/` |
 | `src/storytold_video/` | the Python package; `paths.py` resolves every location (package resources vs workspace) |
 | `src/storytold_video/resources/` | pipeline manifests, default config, native catalog, ComfyUI workflows |
 | `src/storytold_video/state/` | checkpoints and decision log, production state, model download gate |

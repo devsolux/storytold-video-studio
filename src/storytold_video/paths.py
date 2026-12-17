@@ -36,6 +36,11 @@ Projects root, first match wins:
 
 It is resolved once, at import, so checkpoint writes, tool-event attribution
 and the Backlot board always use the same root.
+
+The instruction library (the agent guide, the docs it cites, ``skills/`` and
+``.agents/skills/``) is read-only, like the package resources: the checkout
+itself, or for an installed copy the ``library/`` folder the wheel carries,
+which holds the same files at the same relative paths (built by setup.py).
 """
 
 from __future__ import annotations
@@ -125,6 +130,21 @@ def find_checkout_root(package_dir: Path = PACKAGE_DIR) -> Path | None:
 
 
 CHECKOUT_ROOT = find_checkout_root()
+
+# ---- Instruction library (read-only) ----
+
+#: The agent guide, relative to the library root (as in a checkout).
+AGENT_GUIDE_RELPATH = Path("docs") / "AGENT_GUIDE.md"
+
+
+def library_root(
+    checkout_root: Path | None = CHECKOUT_ROOT, package_dir: Path = PACKAGE_DIR
+) -> Path:
+    """Where the guide, ``skills/`` and ``.agents/skills/`` are: the checkout, else the wheel's copy."""
+    return checkout_root if checkout_root is not None else package_dir / "library"
+
+
+LIBRARY_DIR = library_root()
 
 
 def _home_folder(home: Callable[[], Path]) -> Path | None:

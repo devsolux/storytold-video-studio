@@ -89,3 +89,26 @@ def run_json(code: str, **kwargs) -> dict:
     result = run_python(code, **kwargs)
     assert result.returncode == 0, result.stdout + result.stderr
     return json.loads(result.stdout.strip().splitlines()[-1])
+
+
+def load_setup():
+    """setup.py as a module, without running setup() (it runs only as __main__)."""
+    import importlib.util
+
+    if "storytold_setup" in sys.modules:
+        return sys.modules["storytold_setup"]
+    spec = importlib.util.spec_from_file_location("storytold_setup", REPO_ROOT / "setup.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["storytold_setup"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def copy_library(dest: Path) -> list[str]:
+    """Copy the files the wheel's instruction library carries into ``dest``."""
+    files = load_setup().library_files(REPO_ROOT)
+    for rel in files:
+        target = dest / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / rel, target)
+    return files

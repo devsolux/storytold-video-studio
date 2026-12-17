@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The wheel carries the production instructions: the agent guide, the docs it cites,
+  `skills/` and the Layer 3 packs (`.agents/skills/`, without the repository-maintenance
+  `storytold-release-sync`), in `storytold_video/library/` at their checkout paths.
+  `pyproject.toml` `[tool.storytold-video.library]` selects them and a `setup.py` build step
+  copies them; an editable install reads them from the checkout. Files git ignores are left
+  out, and a file named like a credential or containing a key or token stops the build.
+  `make verify-package` checks the library and the `storytold-video` command from a clean
+  virtualenv.
+- The `storytold-video` command: `storytold-video paths` prints, as JSON, where this copy's
+  guide, skills, package, workspace, projects and Python are, and where each checkout path
+  the guide names is; `storytold-video python ...` runs that Python, so the guide's
+  `python -c` commands work from a uv tool install. `paths.LIBRARY_DIR` and
+  `paths.library_root()` give the library folder.
+
+### Fixed
+
+- `make ci` no longer fails after a wheel is built inside the checkout (`pip install .`):
+  the test that allows only one native catalog skips the `build/` and `dist/` output.
+
 ### Fixed
 
 - `make ci` no longer fails after a wheel is built inside the checkout (`pip install .`):
