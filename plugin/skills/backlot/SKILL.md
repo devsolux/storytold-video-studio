@@ -36,7 +36,7 @@ project id is given. The project id is this skill's only argument and is optiona
 
 - It reads projects from the storytold-video workspace: `STORYTOLD_VIDEO_PROJECTS_DIR` when set,
   otherwise the workspace's projects folder (`STORYTOLD_VIDEO_WORKSPACE`, the checkout, or
-  `~/storytold/video` with projects in `~/storytold/projects`). It never writes project files.
+  `~/storytold-video` with projects in `~/storytold-video/projects`). It never writes project files.
 - It starts one local server process on 127.0.0.1 (port 4750, or `BACKLOT_PORT`) and caches
   thumbnails in the workspace's `.backlot/` folder. Nothing is installed, downloaded or registered.
 

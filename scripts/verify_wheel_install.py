@@ -42,7 +42,7 @@ PATH_ENV = (
     "MUSIC_LIBRARY_DIR",
 )
 PROJECT_ID = "wheel-check-demo"
-# A temporary home folder for every probe (set in main), so the ~/storytold/video
+# A temporary home folder for every probe (set in main), so the ~/storytold-video
 # default workspace never reaches the real one.
 _HOME: Path | None = None
 
@@ -265,19 +265,19 @@ def main(argv: list[str] | None = None) -> int:
             _run([sys.executable, "-m", "venv", str(venv)])
             _run([str(python), "-m", "pip", "install", "--disable-pip-version-check", str(wheel)])
 
-        # 3. Without a workspace setting: the workspace is ~/storytold/video and
-        #    projects go to ~/storytold/projects in the (temporary) home folder.
+        # 3. Without a workspace setting: the workspace is ~/storytold-video and
+        #    projects go to ~/storytold-video/projects in the (temporary) home folder.
         outside = work / "elsewhere"
         outside.mkdir()
         bare = _probe(python, "default-workspace", cwd=outside, env=_env())
-        default = (_HOME / "storytold" / "video").resolve()
+        default = (_HOME / "storytold-video").resolve()
         if not Path(bare["package"]).resolve().is_relative_to(venv.resolve()):
             failures.append(f"package imported from {bare['package']}, not the clean virtualenv")
         if bare["checkout"] is not None:
             failures.append(f"installed copy found a checkout: {bare}")
         if not bare["workspace"] or Path(bare["workspace"]).resolve() != default:
             failures.append(f"default workspace {bare['workspace']} != {default}")
-        default_projects = (_HOME / "storytold" / "projects").resolve()
+        default_projects = (_HOME / "storytold-video" / "projects").resolve()
         if Path(bare["projects_dir"]).resolve() != default_projects:
             failures.append(f"default projects dir {bare['projects_dir']} != {default_projects}")
         if Path(bare["project"]).resolve().parent != default_projects:

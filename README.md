@@ -164,13 +164,16 @@ Windows on Arm (no piper-tts wheel). There `tts_selector` returns the `host_mcp`
 
 The wheel carries the code and every runtime resource (pipeline manifests, schemas, default
 config, the reviewed native catalog, built-in playbooks, ComfyUI workflows, the Backlot UI). Writable
-data goes in a `storytold` folder in your home folder: the workspace (`.env`, `music_library/`,
-`styles/custom/`) in `storytold/video`, and your projects beside it in `storytold/projects`:
+data goes in a `storytold-video` folder in your home folder: the workspace (`.env`,
+`music_library/`, `styles/custom/`), with your projects in its `projects/` folder:
 
 | OS | Default workspace | Default projects folder |
 |---|---|---|
-| macOS, Linux | `~/storytold/video` | `~/storytold/projects` |
-| Windows | `%USERPROFILE%\storytold\video` | `%USERPROFILE%\storytold\projects` |
+| macOS, Linux | `~/storytold-video` | `~/storytold-video/projects` |
+| Windows | `%USERPROFILE%\storytold-video` | `%USERPROFILE%\storytold-video\projects` |
+
+It is not inside `~/storytold`, the folder Storytold's `setup` gives the native apps as their work
+root: those apps may read everything in it ([Native apps](#native-apps)).
 
 Each folder is created when something is first written there. To use another workspace, set
 `STORYTOLD_VIDEO_WORKSPACE` (a leading `~` is expanded on every OS); its projects then go in its own
@@ -196,8 +199,8 @@ All optional (see `.env.example`). Provider keys are listed under
 
 | Variable | Purpose |
 |---|---|
-| `STORYTOLD_VIDEO_WORKSPACE` | the writable workspace (`.env`, `projects/`, `music_library/`, `styles/custom/`, optional `config.yaml` override); default: the checkout, and for an installed copy `~/storytold/video` (`%USERPROFILE%\storytold\video` on Windows) |
-| `STORYTOLD_VIDEO_PROJECTS_DIR` | where projects live (default `projects/` in a checkout or an explicit workspace, and `~/storytold/projects` for an installed copy using the default workspace) |
+| `STORYTOLD_VIDEO_WORKSPACE` | the writable workspace (`.env`, `projects/`, `music_library/`, `styles/custom/`, optional `config.yaml` override); default: the checkout, and for an installed copy `~/storytold-video` (`%USERPROFILE%\storytold-video` on Windows) |
+| `STORYTOLD_VIDEO_PROJECTS_DIR` | where projects live (default: the workspace's `projects/` folder, `~/storytold-video/projects` for an installed copy) |
 | `STORYTOLD_VIDEO_ASSET_CACHE`, `STORYTOLD_VIDEO_ASSET_CACHE_DIR`, `STORYTOLD_VIDEO_ASSET_CACHE_MAX_GB` | opt-in asset cache, its folder and size (default `~/.storytold-video/asset_cache`) |
 | `STORYTOLD_VIDEO_CACHE_DIR`, `STORYTOLD_VIDEO_CACHE_MAX_GB` | downloaded-clip cache folder and size (default `~/.storytold-video/clips_cache`) |
 | `STORYTOLD_VIDEO_ALLOW_NETWORK` | tests only: lifts the test network guard for live tests |
@@ -243,7 +246,7 @@ storytold-backlot --help          # check
 
 To use it outside a checkout, build the wheel with `make build` and install it as described in
 [Installed use](#installed-use-outside-a-checkout); projects then live in
-`~/storytold/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
+`~/storytold-video/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
 
 ### 2. Build the plugin
 

@@ -40,8 +40,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   AniCraft 0.3.0 is identified by hash instead of staying `version_unverified`. The launch rules
   are unchanged. The VectorCraft card and the safety reference say when FigCraft (0.21.0) and
   VectorCraft (0.25.3, 0.26.0) let agents use an open window; the catalog still launches them
-  headless. `docs/NATIVE_CATALOG.md` notes that Storytold now creates the apps' work root at
-  `~/storytold`, the parent of storytold-video's default workspace.
+  headless. Storytold now creates the apps' work root at `~/storytold`.
+- Default workspace for an installed copy: `~/storytold-video` (`%USERPROFILE%\storytold-video` on
+  Windows), with projects in its `projects/` folder, instead of `~/storytold/video` and
+  `~/storytold/projects`. Storytold v1.6.14 gives the native apps `~/storytold` as their work root;
+  nested inside it, storytold-video's `.env` and projects would be readable by those apps, Storytold's
+  `setup` would refuse the folder, and staging would refuse every project file. To keep data from
+  the old folders, move `~/storytold/video` to `~/storytold-video` and `~/storytold/projects` into
+  it as `projects`.
 - `make clean` also removes tool caches (`.pytest_cache`, `.ruff_cache`, `.mypy_cache`,
   `.backlot`, `.npm-cache`), coverage output and packaging output (`build/`, `dist/`,
   `*.egg-info`), and no longer searches the environments or the workspace directories.

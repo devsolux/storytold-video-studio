@@ -23,10 +23,12 @@ newest upstream release as approved.
 
 Storytold's `setup` creates the apps' work root at `~/storytold` since v1.6.14
 (`%USERPROFILE%\storytold` on Windows; earlier installs keep `~/craft-work-storytold`).
-storytold-video reads the work root from each registration and never defaults it, but its own
-default workspace, `~/storytold/video`, sits inside that folder. Storytold refuses an existing
-`~/storytold` that is not its workspace, so if storytold-video created the folder first, run
-Storytold's `setup` with `--work-root` or set `CRAFT_WORK_ROOT` to another folder.
+storytold-video reads the work root from each registration and never defaults it. Its own
+default workspace, `~/storytold-video` with projects in `~/storytold-video/projects`, stays outside
+that folder, because the two must not nest: the apps may read everything under their work root
+(including `.env` and every project), Storytold's `setup` refuses an existing `~/storytold` that
+is not its workspace, and staging refuses an original that lies inside the work root. Do not set
+`STORYTOLD_VIDEO_WORKSPACE` or `STORYTOLD_VIDEO_PROJECTS_DIR` to a folder inside an app work root.
 
 ## Launch rules (ported, never relaxed)
 

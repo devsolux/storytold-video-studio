@@ -144,7 +144,7 @@ it is in use (`make clean` removes it).
 The skills need the storytold-video Python package (Python 3.11 or newer) installed
 separately, for example with `make setup` in a checkout. The wheel (`make build`) and the
 plugin are separate artifacts. Projects live in the workspace (`STORYTOLD_VIDEO_WORKSPACE`,
-the checkout, or `~/storytold/video` with projects in `~/storytold/projects`;
+the checkout, or `~/storytold-video` with projects in `~/storytold-video/projects`;
 `STORYTOLD_VIDEO_PROJECTS_DIR` overrides the projects folder).
 
 ### Release

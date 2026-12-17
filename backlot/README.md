@@ -15,8 +15,8 @@ The code lives in `src/storytold_video/backlot/` (UI in `ui/` beside it); this f
 `python -m backlot` working in a checkout. From an installed wheel the same CLI is
 `storytold-backlot` or `python -m storytold_video.backlot`. It shows the projects in
 `STORYTOLD_VIDEO_PROJECTS_DIR`, else in the workspace's projects folder: by default
-`~/storytold/projects` (`%USERPROFILE%\storytold\projects` on Windows), or `projects/` inside a
-workspace set with `STORYTOLD_VIDEO_WORKSPACE`. Thumbnails are cached in `<workspace>/.backlot/`.
+`~/storytold-video/projects` (`%USERPROFILE%\storytold-video\projects` on Windows), or `projects/`
+inside a workspace set with `STORYTOLD_VIDEO_WORKSPACE`. Thumbnails are cached in `<workspace>/.backlot/`.
 
 Backlot binds to `127.0.0.1` and accepts HTTP requests only for `127.0.0.1`
 or `localhost`, on the selected port. Other `Host` headers receive HTTP 400

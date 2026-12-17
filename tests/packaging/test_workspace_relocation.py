@@ -1,6 +1,6 @@
 """Relocation: a checkout moved to another path (with spaces), and an installed
-copy with an explicit workspace or the defaults (~/storytold/video, with projects
-in ~/storytold/projects). Checkpoint writes and Backlot must agree on one project
+copy with an explicit workspace or the defaults (~/storytold-video, with projects
+in ~/storytold-video/projects). Checkpoint writes and Backlot must agree on one project
 root in every case."""
 
 from __future__ import annotations
@@ -106,16 +106,16 @@ def test_installed_copy_uses_the_explicit_workspace(spaced_tmp):
     assert Path(report["thumbs"]) == workspace.resolve() / ".backlot" / "thumbs"
 
 
-def test_installed_copy_without_a_setting_uses_the_storytold_home_folders(spaced_tmp):
+def test_installed_copy_without_a_setting_uses_the_storytold_video_home_folder(spaced_tmp):
     site = copy_package(spaced_tmp / "site-packages")
     home = spaced_tmp / "home folder"
     report = run_json(
         PROBE, pythonpath=site, cwd=spaced_tmp, env={"HOME": str(home), "USERPROFILE": str(home)}
     )
-    workspace = (home / "storytold" / "video").resolve()
+    workspace = (home / "storytold-video").resolve()
     assert report["checkout"] is None
     assert Path(report["workspace"]) == workspace
-    _assert_one_root(report, home / "storytold" / "projects")
+    _assert_one_root(report, home / "storytold-video" / "projects")
     assert Path(report["thumbs"]) == workspace / ".backlot" / "thumbs"
 
 
@@ -143,9 +143,9 @@ print(json.dumps({
     report = run_json(
         code, pythonpath=site, cwd=spaced_tmp, env={"HOME": str(home), "USERPROFILE": str(home)}
     )
-    workspace = (home / "storytold" / "video").resolve()
+    workspace = (home / "storytold-video").resolve()
     assert Path(report["workspace"]) == workspace
-    assert Path(report["projects"]) == (home / "storytold" / "projects").resolve()
+    assert Path(report["projects"]) == (home / "storytold-video" / "projects").resolve()
     assert (
         report["config_loaded"]
         and report["apps"] == 11

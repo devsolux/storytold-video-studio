@@ -87,7 +87,7 @@ Each tool's `agent_skills[]` field bridges Layer 1 → Layer 3 (e.g. `video_comp
 | File | Purpose |
 |------|---------|
 | `pyproject.toml` | Package metadata and every Python dependency (extras `dev`, `gpu`, `tts`); `make install-dev` installs it editable |
-| `src/storytold_video/paths.py` | Every location: packaged resources, and the writable workspace (`STORYTOLD_VIDEO_WORKSPACE`, default the checkout, else `~/storytold/video` on every OS; `STORYTOLD_VIDEO_PROJECTS_DIR`, default `<workspace>/projects`, or `~/storytold/projects` with the default workspace) |
+| `src/storytold_video/paths.py` | Every location: packaged resources, and the writable workspace (`STORYTOLD_VIDEO_WORKSPACE`, default the checkout, else `~/storytold-video` on every OS; `STORYTOLD_VIDEO_PROJECTS_DIR`, default `<workspace>/projects`) |
 | `src/storytold_video/resources/config.yaml` | Global configuration (a workspace `config.yaml`, when present, overrides it) |
 | `src/storytold_video/resources/native/native_apps.json` | Reviewed native app catalog (11 apps), launch rules, reviewed binary SHA-256s, adopted from Storytold v1.6.14 |
 | `src/storytold_video/config_model.py` | Runtime config loader (Pydantic) |

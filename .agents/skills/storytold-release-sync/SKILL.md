@@ -62,7 +62,7 @@ each file below that changed. The apps storytold-video adopts are the keys of `V
 | `storytold_tools/catalog.py` (`ROOTED`, `ROOTS_SINCE`, `HEADLESS`, `HEADLESS_SINCE`, `WINDOWLESS_THROUGH`) | The adopt script, parsed with `ast` | Launch rules may only stay or tighten; question any relaxation |
 | `skills/craft/references/apps/<app>.md`, `references/safety.md`, `references/workflows/single-app.md`, `references/workflows/cross-app-handoff.md` | The adopt script, into `skills/native/` | Whether storytold-video's own skills or command lists now disagree with a card |
 | `storytold_tools/workspace.py`, `storytold_tools/common.py` | Ported by hand into `src/storytold_video/native/workspace.py` | Port each change with provenance; keep the differences that module's docstring lists |
-| `storytold_tools/setup.py` and `docs/operations.md` | Not ported; affects users who install the apps with Storytold | Defaults the docs mention, such as the work root (Storytold v1.6.14 moved it to `~/storytold`, the parent of storytold-video's default `~/storytold/video`) |
+| `storytold_tools/setup.py` and `docs/operations.md` | Not ported; affects users who install the apps with Storytold | Defaults the docs mention, such as the work root (Storytold v1.6.14 moved it to `~/storytold`; storytold-video's default workspace, `~/storytold-video`, must stay outside every app work root) |
 
 Other changes (Storytold's own CI, packaging, plugin manifests, READMEs) do not reach
 storytold-video; note them as reviewed and skip them.

@@ -59,7 +59,7 @@ def run_python(
     full_env["PYTHONPATH"] = str(pythonpath)
     full_env["PYTHONDONTWRITEBYTECODE"] = "1"
     # A temporary home folder (HOME on macOS and Linux, USERPROFILE on Windows),
-    # so the ~/storytold/video default never reaches the real one.
+    # so the ~/storytold-video default never reaches the real one.
     home = str(Path(cwd) / "home")
     full_env["HOME"] = full_env["USERPROFILE"] = home
     full_env.update(env or {})

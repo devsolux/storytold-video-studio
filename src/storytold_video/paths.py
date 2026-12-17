@@ -7,8 +7,7 @@ Two kinds of location, kept strictly apart:
   style playbooks, ComfyUI workflows and the Backlot UI.
 * **The workspace** (writable, never inside the installed package): ``.env``,
   ``projects/``, ``music_library/``, custom playbooks in ``styles/custom/``,
-  an optional ``config.yaml`` override and the ``.backlot/`` cache. With the
-  default workspace, projects sit beside it in ``~/storytold/projects``.
+  an optional ``config.yaml`` override and the ``.backlot/`` cache.
 
 Workspace resolution, first match wins:
 
@@ -16,9 +15,12 @@ Workspace resolution, first match wins:
 2. The source checkout this package was imported from
    (``<checkout>/src/storytold_video`` beside the project's ``pyproject.toml``),
    so a checkout or an editable install needs no setup.
-3. ``~/storytold/video``: the ``storytold/video`` folder in the user's home
+3. ``~/storytold-video``: the ``storytold-video`` folder in the user's home
    folder, on every OS (``$HOME`` on macOS and Linux, ``%USERPROFILE%`` on
-   Windows). This is the default for an installed copy.
+   Windows). This is the default for an installed copy. It is deliberately not
+   inside ``~/storytold``, the folder Storytold's ``setup`` gives the native apps
+   as their work root since Storytold v1.6.14: those apps may read everything
+   below it, and Storytold refuses to stage an original that lies inside it.
 4. None, only when no home folder can be determined. Operations that need a
    workspace then raise :class:`WorkspaceNotConfiguredError` with the fix in
    the message.
@@ -29,9 +31,8 @@ first written there.
 Projects root, first match wins:
 
 1. ``STORYTOLD_VIDEO_PROJECTS_DIR`` (``~`` is expanded).
-2. ``~/storytold/projects`` when the workspace is the default
-   ``~/storytold/video``: projects sit beside the workspace, not inside it.
-3. ``<workspace>/projects`` for a checkout or an explicit workspace.
+2. ``<workspace>/projects``: ``~/storytold-video/projects`` with the default
+   workspace.
 
 It is resolved once, at import, so checkpoint writes, tool-event attribution
 and the Backlot board always use the same root.
@@ -68,8 +69,8 @@ CUSTOM_PLAYBOOKS_SUBDIR = Path("styles") / "custom"
 USER_CONFIG_FILENAME = "config.yaml"
 BACKLOT_CACHE_DIRNAME = ".backlot"
 #: The default workspace and its projects folder, relative to the user's home folder.
-DEFAULT_WORKSPACE_SUBDIR = Path("storytold") / "video"
-DEFAULT_PROJECTS_SUBDIR = Path("storytold") / "projects"
+DEFAULT_WORKSPACE_SUBDIR = Path("storytold-video")
+DEFAULT_PROJECTS_SUBDIR = DEFAULT_WORKSPACE_SUBDIR / PROJECTS_DIRNAME
 
 
 class WorkspaceNotConfiguredError(RuntimeError):
@@ -79,7 +80,7 @@ class WorkspaceNotConfiguredError(RuntimeError):
 def workspace_hint(what: str) -> str:
     return (
         f"storytold-video needs a workspace for {what}, and none is configured: "
-        "no home folder was found for the default, ~/storytold/video. "
+        "no home folder was found for the default, ~/storytold-video. "
         f"Set {WORKSPACE_ENV} to a writable folder (it holds .env, projects/, "
         f"music_library/ and styles/custom/), or set {PROJECTS_ENV} to the projects "
         "folder, or run from a storytold-video checkout."
@@ -144,13 +145,13 @@ def _home_folder(home: Callable[[], Path]) -> Path | None:
 
 
 def default_workspace(home: Callable[[], Path] = Path.home) -> Path | None:
-    """``~/storytold/video`` in the user's home folder, or None without a home folder."""
+    """``~/storytold-video`` in the user's home folder, or None without a home folder."""
     base = _home_folder(home)
     return (base / DEFAULT_WORKSPACE_SUBDIR).resolve() if base is not None else None
 
 
 def default_projects_dir(home: Callable[[], Path] = Path.home) -> Path | None:
-    """``~/storytold/projects`` in the user's home folder, or None without a home folder."""
+    """``~/storytold-video/projects`` in the user's home folder, or None without a home folder."""
     base = _home_folder(home)
     return (base / DEFAULT_PROJECTS_SUBDIR).resolve() if base is not None else None
 
@@ -160,7 +161,7 @@ def resolve_workspace(
     checkout_root: Path | None = CHECKOUT_ROOT,
     home: Callable[[], Path] = Path.home,
 ) -> Path | None:
-    """Explicit workspace, else the checkout, else ``~/storytold/video``, else None."""
+    """Explicit workspace, else the checkout, else ``~/storytold-video``, else None."""
     explicit = (environ.get(WORKSPACE_ENV) or "").strip()
     if explicit:
         return Path(explicit).expanduser().resolve()
@@ -172,17 +173,13 @@ def resolve_workspace(
 def resolve_projects_dir(
     environ: Mapping[str, str] = os.environ,
     workspace: Path | None = None,
-    home: Callable[[], Path] = Path.home,
 ) -> Path | None:
-    """``STORYTOLD_VIDEO_PROJECTS_DIR``, else ``~/storytold/projects`` for the default
-    workspace, else ``<workspace>/projects``, else None."""
+    """``STORYTOLD_VIDEO_PROJECTS_DIR``, else ``<workspace>/projects``, else None."""
     explicit = environ.get(PROJECTS_ENV)
     if explicit:
         return Path(explicit).expanduser()
     if workspace is None:
         return None
-    if workspace == default_workspace(home):
-        return default_projects_dir(home)
     return workspace / PROJECTS_DIRNAME
 
 

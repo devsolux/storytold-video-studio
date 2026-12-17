@@ -124,35 +124,38 @@ def test_explicit_settings_win(tmp_path):
 def test_installed_copy_defaults_to_storytold_video_in_the_home_folder(tmp_path):
     home = tmp_path / "home dir"
     workspace = resolve_workspace({}, None, home=lambda: home)
-    assert workspace == (home / "storytold" / "video").resolve()
-    assert (
-        resolve_projects_dir({}, workspace, home=lambda: home)
-        == (home / "storytold" / "projects").resolve()
-    )
-    assert not (home / "storytold").exists(), "resolving the defaults must not create them"
+    assert workspace == (home / "storytold-video").resolve()
+    assert resolve_projects_dir({}, workspace) == (home / "storytold-video" / "projects").resolve()
+    assert not (home / "storytold-video").exists(), "resolving the defaults must not create them"
 
 
-def test_checkout_and_explicit_workspace_keep_projects_inside(tmp_path):
+def test_default_workspace_stays_outside_the_storytold_app_work_root(tmp_path):
+    # Storytold v1.6.14 gives the native apps ~/storytold as their work root: they may read
+    # everything below it, and staging refuses originals inside it.
     home = tmp_path / "home"
+    app_root = (home / "storytold").resolve()
+    for path in (default_workspace(lambda: home), default_projects_dir(lambda: home)):
+        assert path is not None and path != app_root and app_root not in path.parents
+
+
+def test_every_workspace_keeps_its_projects_inside(tmp_path):
     explicit = (tmp_path / "chosen").resolve()
-    assert resolve_projects_dir({}, REPO_ROOT, home=lambda: home) == REPO_ROOT / "projects"
-    assert resolve_projects_dir({}, explicit, home=lambda: home) == explicit / "projects"
+    assert resolve_projects_dir({}, REPO_ROOT) == REPO_ROOT / "projects"
+    assert resolve_projects_dir({}, explicit) == explicit / "projects"
 
 
 def test_projects_setting_wins_over_the_home_default(tmp_path):
     home = tmp_path / "home"
     workspace = default_workspace(lambda: home)
     projects = tmp_path / "elsewhere"
-    assert resolve_projects_dir({PROJECTS_ENV: str(projects)}, workspace, home=lambda: home) == (
-        projects
-    )
+    assert resolve_projects_dir({PROJECTS_ENV: str(projects)}, workspace) == projects
 
 
 def test_default_projects_folder_uses_the_os_home_folder(monkeypatch, tmp_path):
     home = tmp_path / "user"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
-    assert default_projects_dir() == (home / "storytold" / "projects").resolve()
+    assert default_projects_dir() == (home / "storytold-video" / "projects").resolve()
     assert resolve_projects_dir({}, default_workspace()) == default_projects_dir()
 
 
@@ -169,7 +172,7 @@ def test_home_default_uses_the_os_home_folder(monkeypatch, tmp_path):
     home = tmp_path / "user"
     monkeypatch.setenv("HOME", str(home))
     monkeypatch.setenv("USERPROFILE", str(home))
-    assert default_workspace() == (home / "storytold" / "video").resolve()
+    assert default_workspace() == (home / "storytold-video").resolve()
 
 
 def test_tilde_is_expanded_in_both_settings(monkeypatch, tmp_path):
