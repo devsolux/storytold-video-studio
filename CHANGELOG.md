@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `make ci` no longer fails after a wheel is built inside the checkout (`pip install .`):
+  the test that allows only one native catalog skips the `build/` and `dist/` output.
+
 ## [1.2.0] - 2026-12-17
 
 ### Changed

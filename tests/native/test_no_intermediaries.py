@@ -12,6 +12,8 @@ FORBIDDEN = re.compile(
     r"mcp-remote|supergateway|mcp-proxy|mcp_proxy|mcp-bridge|craft-launcher|smithery|toolhive",
     re.IGNORECASE,
 )
+# Git-ignored output folders at the checkout root, which hold copies of package files.
+BUILD_OUTPUT = {"build", "dist", ".venv", ".ci", ".venv-wan"}
 SURFACES = [
     "pyproject.toml",
     "Makefile",
@@ -49,6 +51,10 @@ def test_catalog_is_the_only_native_catalog_and_launches_are_direct():
     others = [
         p
         for p in ROOT.rglob("*apps*.json")
-        if "node_modules" not in p.parts and p != NATIVE_CATALOG_PATH and "tests" not in p.parts
+        if "node_modules" not in p.parts
+        and p != NATIVE_CATALOG_PATH
+        and "tests" not in p.parts
+        # Build output (a wheel built in place copies the catalog into build/lib/).
+        and p.relative_to(ROOT).parts[0] not in BUILD_OUTPUT
     ]
     assert others == []
