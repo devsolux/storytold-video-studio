@@ -82,7 +82,7 @@ operations and when to verify them against the live tool schema.
 |---|---|---|
 | Text-to-video, image-to-video, video extension | `video_generation`, `image_to_video`, `video_extension` | `video_selector` → `wan_video`, `hunyuan_video`, `ltx_video_local`, `cogvideo_video`, `comfyui_video` (`wan2.2`, `minimax_h3_local`, `ltx_2.5_local`; any other family is refused, never substituted) |
 | Image generation and editing | `image_generation`, `image_edit` | `image_selector` → `local_diffusion`, `comfyui_image`, `qwen_image_21` |
-| Speech (TTS) | `tts` | `tts_selector` → `piper_tts` |
+| Speech (TTS) | `tts` | `tts_selector` → `piper_tts`. FilmCraft's own narration voices (`tts.voices`, 0.21.1) are English (en-US) only, so other languages need a host MCP `tts` server or a Piper voice in that language |
 | Voice cloning / conversion | `voice_clone` | none |
 | Music | `music_generation` | `comfyui_music`; existing tracks: `music_library`, `freesound_music`, `pixabay_music` |
 | Sound effects | `sound_effects` | none |

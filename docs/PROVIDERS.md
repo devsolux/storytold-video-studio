@@ -230,7 +230,7 @@ model can be missing from a transport, region or plan.
 
 | Platform (priority order) | Evidence to verify |
 |---|---|
-| MuAPI | The hosted `https://api.muapi.ai/mcp` or the official `muapi mcp serve` connection (muapi recommends the local one for Claude Code). They list different tools: `search_models` is on the hosted server only, while `muapi_upload_file` and the social tools are on the local one. Check the media tool schemas, accepted upload methods, `muapi_account_balance` and `muapi_predict_result`. Price the selected media operation from the model's page: `max_cost_usd` caps only data API lookups (`muapi_data_api_call`), which exclude media generation. On 17 December 2026 the hosted server listed 23 tools; none of its media tools returns a price, so read the model's page. muapi does not state how long output URLs last. [MuAPI MCP](https://muapi.ai/docs/mcp), [pricing](https://muapi.ai/docs/pricing) |
+| MuAPI | The hosted `https://api.muapi.ai/mcp` or the official `muapi mcp serve` connection (muapi recommends the local one for Claude Code). They list different tools: `search_models` is on the hosted server only, while `muapi_upload_file` and the social tools are on the local one. Check the media tool schemas, accepted upload methods, `muapi_account_balance` and `muapi_predict_result`. No MCP tool quotes a media job before it is submitted (the hosted server listed 23 tools on 17 December 2026), and `max_cost_usd` caps only data API lookups (`muapi_data_api_call`), which exclude media generation. Quote from muapi's public pricing API instead, which needs no key and runs no model: `GET https://api.muapi.ai/api/v1/models` lists every model with `cost`, `dynamic_pricing`, `estimate_endpoint`, `input_fields` and `is_enabled`, and for a model with `dynamic_pricing: true` `POST https://api.muapi.ai/api/v1/models/<model>/estimate-cost` with a request body returns the USD charge for that body. The MCP media tools take only some inputs (`muapi_video_generate`: prompt, model, aspect ratio and duration) and the server fills in the rest itself: on 17 December 2026 it sent `resolution: 1080p` for `veo3.1-lite-text-to-video` and `veo3.1-lite-image-to-video`, so each 8-second 9:16 shot cost $0.39 (the 1080p quote) instead of the $0.30 quoted for the model's 720p default, yet every delivered file was 720×1280 and identical to the job's base file. Quote with the inputs the server actually sends (`muapi_predict_result` lists them under `inputs`), and compare the `cost` that the submit and `muapi_predict_result` responses report with the quote before submitting more. Results carry an `expires_at` 30 days after creation; download the outputs before then. [MuAPI MCP](https://muapi.ai/docs/mcp), [pricing](https://muapi.ai/docs/pricing) |
 | fal | The fal MCP server's OAuth relay at `https://mcp.fal.ai/mcp-relay`. Verify the active billing account, model lookup, the exact input and output schema and current pricing with `search_models`, `get_model_schema` and `get_pricing`. fal bills per output (per image or megapixel, per second of video, per character), or per GPU-second for a model without a fixed price, and the server has no balance tool: pricing alone does not prove remaining credits. Check `run_model` or `submit_job`, then `check_job`, `get_job_result` and `cancel_job` for queued work. Send inputs only by the approved method (`upload_file`, a public URL or small base64 data) and download results before they expire: `expiration_seconds` sets their lifetime, which otherwise follows the account default. [fal MCP](https://fal.ai/docs/documentation/setting-up/mcp), [model API pricing](https://fal.ai/docs/documentation/model-apis/pricing) |
 | Runway | **Runway MCP**, the generation server at `https://mcp.runwayml.com/mcp`, against the user's account, plan and available tools: model access depends on the plan, and generation spends the account's Runway credits. Check the explicit model and settings, the credits, the generation receipt and how to fetch a result (Runway's examples poll `get_task`). Runway does not say whether a retried call is charged again, so count a retry as a new charge. Runway Dev MCP (`https://dev.runwayml.com/mcp`) is a separate integration that signs in to a Developer Portal account: keep its tasks, credentials and pricing apart from Runway MCP. [Runway MCP](https://runway.com/mcp), [connecting to Runway MCP](https://help.runwayml.com/hc/en-us/articles/51931843164691-Connecting-to-Runway-MCP), [Runway Dev MCP](https://docs.dev.runwayml.com/guides/mcp/) |
 | Atlas Cloud | The official `atlascloud-mcp` npm package, Node.js 18 or later and `ATLASCLOUD_API_KEY` held by the host. The server runs locally and generation runs on Atlas Cloud. Check `atlas_get_balance`, `atlas_list_models`, `atlas_get_model_info`, `atlas_get_model_costs`, the explicit generation tool (`atlas_generate_image`, which also covers 3D, `atlas_generate_video` or `atlas_generate_audio`) and `atlas_get_prediction`. `atlas_quick_generate` picks the model by keyword, so it is unsuitable for a pinned model until it can show the exact model and inputs before submission. Verify the selected model's rates (per generation; video varies with model, duration and resolution; failed tasks are not charged) and the approved upload path (`atlas_upload_media`). [Atlas Cloud MCP](https://www.atlascloud.ai/docs/en/mcp-server), [pricing](https://www.atlascloud.ai/docs/en/models/price) |
@@ -457,16 +457,26 @@ muapi is not admitted.
 | `muapi_account_balance` | Credit balance, to check before a paid run; a balance of zero blocks every paid job |
 | `search_models` | Catalog lookup by keyword or category (hosted server only): confirm a named model is listed before proposing it |
 
-muapi has no text-to-speech, voice cloning, avatar or 3D tools; use another
-server or a local tool for those.
+Neither muapi MCP server has a text-to-speech, voice cloning, avatar or 3D
+tool. muapi's catalog does list speech and voice clone models (ElevenLabs,
+Gemini TTS, Seed TTS, Fish Audio, MiniMax Speech) and image-to-3D models,
+but only its REST API reaches them, and this project calls no vendor API
+directly. For narration use another server or a local tool, or a video
+model that generates speech with the picture (Veo 3.1, for example): each
+shot is a separate take, so the voice can vary between shots; check it in
+a sample before the batch. Separate text-to-video shots do not keep a
+person's look either: for a person who returns, edit a still from a frame of
+an approved shot (`muapi_image_edit`, after `muapi_upload_image`) and animate
+it with `muapi_video_from_image`.
 
 **Run a job.** muapi's generation tools are asynchronous: they return a
 `request_id` and the status `processing`, and the output comes later. The
 hosted and local servers list different tools (`search_models` is hosted
 only; `muapi_upload_file` and the social tools are local only), so record what
-the connected one lists. Price the selected media operation from the model's
-page: `max_cost_usd` caps only data API lookups, which exclude media
-generation.
+the connected one lists. Quote the selected media operation with the public
+`estimate-cost` endpoint (see the MuAPI row under
+[Choosing a hosted route](#choosing-a-hosted-route)): `max_cost_usd` caps only
+data API lookups, which exclude media generation.
 
 1. Estimate and reserve the cost with `CostTracker.estimate` and `reserve`,
    and get the paid MCP approval (and the external asset transfer approval if
@@ -476,11 +486,13 @@ generation.
 3. Poll `muapi_predict_result` with the request id until the status is
    `completed`. The output URLs are in `outputs`. Treat any other final status
    as a failure.
-4. Download each output into the project promptly (muapi does not state how
-   long the URLs last). Then call `CostTracker.reconcile` with the actual
-   charge, and add the asset to the asset manifest with `source_tool` (the tool
-   the host called, such as `mcp__muapi__muapi_video_generate`), `provider`
-   (`muapi`), `model`, `provider_job_id` and `original_url`.
+4. Download each output into the project before its `expires_at` (30 days
+   after creation on 17 December 2026). Then call `CostTracker.reconcile`
+   with the actual charge (the `cost.amount_usd` that the submit and
+   `muapi_predict_result` responses report), and add the asset to the
+   asset manifest with `source_tool` (the tool the host called, such as
+   `mcp__muapi__muapi_video_generate`), `provider` (`muapi`), `model`,
+   `provider_job_id` and `original_url`.
 
 If a run is interrupted, `CostTracker.pending_jobs()` lists the jobs that were
 submitted but not reconciled. Poll those with `muapi_predict_result` before
