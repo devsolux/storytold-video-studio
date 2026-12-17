@@ -30,6 +30,8 @@ GENERATED = [
     "coverage.xml",
     "build/lib/pkg/mod.py",
     "dist/pkg-1.0-py3-none-any.whl",
+    "dist/pkg-1.0-plugin.zip",
+    "dist/marketplace/plugins/pkg/plugin.json",
     "pytest-of-someone/pytest-0/scratch",
     ".backlot/thumb.png",
     ".npm-cache/_cacache/index",
@@ -49,6 +51,7 @@ KEPT = [
     "music_library/track.mp3",
     ".venv-wan/lib/__pycache__/keep.pyc",  # an environment make does not create
     ".git/hooks/__pycache__/keep.pyc",
+    "dist/release/1.0/SHA256SUMS",  # accepted release bundles (make release)
 ]
 
 

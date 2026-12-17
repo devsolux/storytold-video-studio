@@ -21,6 +21,9 @@ CI runs on your machine, not on GitHub Actions. Run the checks before you push:
 | `make ci-extras` | Installs the `gpu` and `tts` extras on each Python in fresh venvs and imports them (several GB). On Linux without a GPU add `GPU_EXTRA_INDEX=https://download.pytorch.org/whl/cpu` |
 | `make security` | gitleaks (git history, or the working tree outside a git checkout) and `trivy fs` (secrets, misconfigurations, lockfile vulnerabilities) |
 | `make audit` | `pip check` and a trivy vulnerability scan of every installed package |
+| `make dist` | Builds the host plugin ZIP (`dist/storytold-video-<version>-plugin.zip`) and a local marketplace in `dist/marketplace/`, each verified from a fresh extraction ([`docs/PLUGIN_DISTRIBUTION.md`](docs/PLUGIN_DISTRIBUTION.md)) |
+| `make release` | From a clean git revision (`TAG=v<version>` also checks the tag): lint, format-check, test, `make dist`, then `dist/release/<version>/` with the ZIP, `SHA256SUMS` and `release.json`. Never overwrites a bundle with different bytes |
+| `make clean` | Removes caches and build output; `make clean-all` also removes `.venv`, `.ci/` and `node_modules/` and runs `make setup`. Both keep `.env`, the workspace and `dist/release/` |
 | `make hooks` | Installs the git hooks from `.pre-commit-config.yaml`: ruff's safe fixes, ruff format, lint and gitleaks on commit; tests, `make security` and `make audit` on push |
 
 Ruff's settings are in `pyproject.toml` (`[tool.ruff]`: 100-character lines, Python files only; code

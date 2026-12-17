@@ -10,7 +10,7 @@ PIP = "$(RUN_PYTHON)" -m pip
 .DEFAULT_GOAL := setup
 
 .PHONY: setup install install-dev install-gpu bootstrap test test-contracts lint lint-fix format format-check clean clean-all \
-	check-base-python preflight venv ensure-venv build verify-package \
+	check-base-python preflight venv ensure-venv build verify-package dist release \
 	ci ci-matrix ci-extras check-python-floor security audit hooks
 
 # ---- Virtual environment ----
@@ -128,6 +128,27 @@ build: ensure-venv
 # Offline with a warm uv cache: make verify-package VERIFY_ARGS="--no-isolation --offline"
 verify-package: ensure-venv
 	"$(RUN_PYTHON)" scripts/verify_wheel_install.py $(VERIFY_ARGS)
+
+# ---- Host plugin ----
+# The Agent Plugins package for Claude Code, Codex CLI and the other hosts in
+# docs/PLUGIN_DISTRIBUTION.md, built from plugin/plugin.toml by scripts/plugin_package.py.
+# It is separate from the Python wheel (make build), which its skills need installed.
+
+# dist/storytold-video-<version>-plugin.zip, verified from a fresh extraction, plus a
+# local marketplace in dist/marketplace/ (Claude Code and Codex catalogs).
+dist: ensure-venv
+	"$(RUN_PYTHON)" scripts/plugin_package.py dist
+
+# dist/release/<version>/: the ZIP, SHA256SUMS and release.json, from a clean git
+# revision after lint, format-check and the tests. TAG=v<version> also checks the tag.
+TAG ?=
+release: ensure-venv
+	"$(RUN_PYTHON)" scripts/plugin_package.py release-check $(if $(TAG),--tag "$(TAG)")
+	@$(MAKE) --no-print-directory lint
+	@$(MAKE) --no-print-directory format-check
+	@$(MAKE) --no-print-directory test
+	@$(MAKE) --no-print-directory dist
+	"$(RUN_PYTHON)" scripts/plugin_package.py release $(if $(TAG),--tag "$(TAG)")
 
 # ---- Local CI and security checks ----
 # These run on this machine; GitHub Actions is not used for CI. Install the git

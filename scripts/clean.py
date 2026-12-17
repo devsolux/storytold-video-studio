@@ -7,8 +7,9 @@ creates (the virtual environment, ``.ci/`` and ``node_modules/``) so that
 ``make setup`` can start again from nothing.
 
 Neither touches ``.env``, the workspace data (``projects/``, ``output/``,
-``music_library/`` and the rest) or environments make does not create (such as
-``.venv-wan/``), and nothing outside the checkout is ever removed.
+``music_library/`` and the rest), accepted release bundles in ``dist/release/`` or
+environments make does not create (such as ``.venv-wan/``), and nothing outside the
+checkout is ever removed.
 
     python scripts/clean.py [--all] [--dry-run] [--venv-dir .venv] [--ci-dir .ci]
 """
@@ -28,7 +29,6 @@ CACHE_FILES = ("*.pyc", "*.pyo", ".coverage", ".coverage.*")
 # Removed at the top of the checkout only: a build/ inside the sources is source.
 TOP_LEVEL = (
     "build",
-    "dist",
     ".eggs",
     "htmlcov",
     "coverage.xml",
@@ -48,6 +48,10 @@ SKIP_TOP_LEVEL = {
     "internal",
 }
 BYTECODE = ("__pycache__", "*.pyc", "*.pyo")
+# dist/ is build output (wheels, plugin ZIPs, the local marketplace) except dist/release/,
+# which holds accepted release bundles (make release): clean and clean-all keep it.
+DIST = "dist"
+DIST_KEEP = {"release"}
 
 
 def _matches(name: str, patterns: tuple[str, ...]) -> bool:
@@ -71,10 +75,15 @@ def environment_path(root: Path, value: str) -> Path:
 
 def find_targets(root: Path, *, everything: bool, venv_dir: Path, ci_dir: Path) -> list[Path]:
     targets = [root / name for name in sorted(os.listdir(root)) if _matches(name, TOP_LEVEL)]
+    dist = root / DIST
+    if dist.is_dir() and not dist.is_symlink():
+        targets += [dist / name for name in sorted(os.listdir(dist)) if name not in DIST_KEEP]
+    elif _exists(dist):
+        targets.append(dist)
     if everything:
         targets += [path for path in (venv_dir, ci_dir, root / "node_modules") if _exists(path)]
 
-    skip = {venv_dir, ci_dir, root / ".claude" / "worktrees", *targets}
+    skip = {venv_dir, ci_dir, root / ".claude" / "worktrees", dist, *targets}
     skip.update(root / name for name in SKIP_TOP_LEVEL)
     for dirpath, dirnames, filenames in os.walk(root):
         here = Path(dirpath)

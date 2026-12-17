@@ -130,8 +130,8 @@ The checkout is the **workspace**: `.env`, `projects/`, `music_library/` and cus
 (`styles/custom/`) live here, outside the Python package. `make install-dev` adds the test
 and build tools; `make verify-package` builds the wheel and checks it in a clean environment.
 `make clean` removes caches and build output (`__pycache__`, `.pytest_cache`, `.ruff_cache`, `build/`,
-`dist/`, `*.egg-info`); `make clean-all` also removes `.venv`, `.ci/` and `node_modules/`, then runs
-`make setup` again. Neither touches `.env` or the workspace directories.
+`dist/` except `dist/release/`, `*.egg-info`); `make clean-all` also removes `.venv`, `.ci/` and
+`node_modules/`, then runs `make setup` again. Neither touches `.env` or the workspace directories.
 CI and security checks run locally (`make ci`, `make lint`, `make format`, `make security`, `make audit`, git hooks via
 `make hooks`); see [CONTRIBUTING.md](CONTRIBUTING.md#local-checks).
 
@@ -202,6 +202,173 @@ All optional (see `.env.example`). Provider keys are listed under
 | `STORYTOLD_VIDEO_CACHE_DIR`, `STORYTOLD_VIDEO_CACHE_MAX_GB` | downloaded-clip cache folder and size (default `~/.storytold-video/clips_cache`) |
 | `STORYTOLD_VIDEO_ALLOW_NETWORK` | tests only: lifts the test network guard for live tests |
 | `STORYTOLD_LOCAL_ENABLED`, `STORYTOLD_LOCAL_MODEL` | enable local video generation and pick the model variant |
+
+## Installation
+
+Using storytold-video from an AI host takes two parts: the **storytold-video Python package**,
+which does the work, and an **entry point in your host**. Hosts with plugin support get the
+storytold-video plugin: one skills-only, explicitly invoked
+[Agent Plugins](https://agent-plugins.org/specification) 1.0.0 package (with
+`.claude-plugin/plugin.json` for Claude Code). This release's plugin holds one skill,
+**Backlot** (`backlot`), which opens a project's living storyboard. Opening a checkout as a
+workspace still gives every workflow (Backlot, `/reel`, animated drawing) through the files
+listed per host.
+
+| Host | Plugin route | Backlot from the plugin | Workspace entry point | Status (2026-12-17) |
+|---|---|---|---|---|
+| [Claude Code](#claude-code) | local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict` |
+| [Codex CLI](#codex-cli) | local marketplace | `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
+| [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `backlot` skill | `AGENTS.md` | contract checked, package validated |
+| [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/backlot` | none | contract checked, package validated |
+| [VS Code with GitHub Copilot](#vs-code-with-github-copilot) | Install Plugin from Source | `/backlot` | `AGENTS.md` | contract checked, package validated |
+| [Cursor](#cursor) | none | none | `.cursor/rules/`, `.cursor/commands/` | workspace only |
+| [Windsurf](#windsurf) | none | none | `.windsurfrules`, `AGENTS.md` | workspace only |
+
+The plugin has not been installed into any host yet; the status says how far each route has
+been checked. Contracts, package rules and evidence are in
+[`docs/PLUGIN_DISTRIBUTION.md`](docs/PLUGIN_DISTRIBUTION.md).
+
+### 1. Install the package
+
+The plugin carries no Python code. Install storytold-video once so that `storytold-backlot` is
+on the `PATH` your host starts with:
+
+```bash
+git clone https://github.com/devsolux/storytold-video-studio.git
+cd storytold-video-studio
+make setup                        # .venv with the package, .env from .env.example
+source .venv/bin/activate         # start your host from this shell, or install the wheel instead
+storytold-backlot --help          # check
+```
+
+To use it outside a checkout, build the wheel with `make build` and install it as described in
+[Installed use](#installed-use-outside-a-checkout); projects then live in
+`~/storytold/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
+
+### 2. Build the plugin
+
+```bash
+make dist
+```
+
+This writes `dist/storytold-video-<version>-plugin.zip`, verifies it from a fresh extraction and
+prints its path and SHA-256. It also writes `dist/marketplace/`: the extracted plugin
+(`dist/marketplace/plugins/storytold-video/`) with a Claude Code catalog and a Codex catalog,
+both named `storytold-video-local`. The steps below install from there.
+
+`make release` prepares `dist/release/<version>/` (the ZIP, `SHA256SUMS` and `release.json`
+with the source revision) from a clean git revision; check a bundle with
+`cd dist/release/<version> && shasum -a 256 -c SHA256SUMS`. Publishing is a separate, manual
+step.
+
+### Claude Code
+
+Status: **validated** on Claude Code 2.1.282 (macOS arm64); not installed yet.
+
+```bash
+claude plugin marketplace add ./dist/marketplace
+claude plugin install storytold-video@storytold-video-local
+```
+
+Claude Code loads a local-path marketplace in place, so keep `dist/marketplace/` while the
+plugin is installed. To try it for one session without installing anything:
+`claude --plugin-dir dist/storytold-video-1.0.0-plugin.zip`.
+
+- **Use:** `/storytold-video:backlot [project-id]`. Claude never loads the skill on its own.
+- **Check:** `claude plugin list` shows `storytold-video`.
+- **Update:** `make dist`, then `claude plugin marketplace update storytold-video-local` and
+  `claude plugin update storytold-video@storytold-video-local`. The manifest pins the
+  version, so an update takes effect when the version changes.
+- **Remove:** `claude plugin uninstall storytold-video@storytold-video-local`, then
+  `claude plugin marketplace remove storytold-video-local`.
+- **Workspace:** open the checkout; `CLAUDE.md` applies and `/backlot`, `/reel` and
+  `/animated-drawing` come from `.claude/commands/`.
+
+### Codex CLI
+
+Status: **contract checked and package validated** against rust-v0.178.0; Codex is not
+installed here and documents no plugin validator.
+
+```bash
+codex plugin marketplace add ./dist/marketplace
+```
+
+Then open `/plugins` in Codex, select `storytold-video` from `storytold-video-local`, enable it
+and start a new session. Codex reads `.agents/plugins/marketplace.json`; the entry is
+`AVAILABLE`, so nothing installs itself. Enablement is recorded in `~/.codex/config.toml`
+under `[plugins."storytold-video@storytold-video-local"]`.
+
+- **Use:** mention `$backlot`. It never runs implicitly (`agents/openai.yaml`).
+- **Check:** `/plugins` lists `storytold-video` as enabled.
+- **Update:** `make dist`, then `codex plugin marketplace upgrade storytold-video-local`.
+- **Remove:** `codex plugin remove storytold-video@storytold-video-local`, then
+  `codex plugin marketplace remove storytold-video-local`.
+- **Workspace:** Codex reads `AGENTS.md`; for `/backlot` and `/animated-drawing`, copy
+  `.codex/prompts/` to `~/.codex/prompts/` by hand (`.codex/prompts/README.md`).
+
+### GitHub Copilot CLI
+
+Status: **contract checked and package validated** against 1.0.128; Copilot CLI is not
+installed here and documents no plugin validator.
+
+```bash
+copilot plugin install ./dist/marketplace/plugins/storytold-video
+```
+
+GitHub marks installs from a path as deprecated, and an organization allowlist can block them.
+To try it for one session instead:
+`copilot --plugin-dir dist/marketplace/plugins/storytold-video`. Copilot CLI reads the root
+Agent Plugins `plugin.json` before `.claude-plugin/plugin.json`.
+
+- **Use:** ask for the `backlot` skill by name. A project or personal skill also named
+  `backlot` takes precedence over the plugin's.
+- **Check:** `copilot plugin list` shows `storytold-video`.
+- **Update:** `make dist`, then `copilot plugin update storytold-video`.
+- **Remove:** `copilot plugin uninstall storytold-video`.
+- **Workspace:** Copilot CLI reads `AGENTS.md` from the checkout.
+
+### Antigravity CLI
+
+Status: **contract checked and package validated**; Agent Plugins 1.0.0 needs CLI 1.5.9 or
+newer. `agy` is not installed here, so its validator has not been run.
+
+```bash
+agy plugin validate --strict dist/marketplace/plugins/storytold-video
+agy plugin install ./dist/marketplace/plugins/storytold-video
+```
+
+- **Use:** `/backlot [project-id]`.
+- **Check:** `agy plugin list --json` shows `storytold-video`.
+- **Update:** `make dist`, then install again.
+- **Remove:** `agy plugin uninstall storytold-video` (or `agy plugin disable storytold-video`).
+
+### VS Code with GitHub Copilot
+
+Status: **contract checked and package validated**; seen with VS Code 1.151.0 and built-in
+Copilot Chat 0.79.0 (macOS arm64), not installed yet. VS Code documents no plugin validator.
+
+1. Turn on the `chat.plugins.enabled` setting.
+2. Run **Chat: Install Plugin from Source** from the Command Palette and choose the local
+   folder `dist/marketplace/plugins/storytold-video`.
+
+- **Use:** type `/backlot` in chat. The skill is never loaded automatically.
+- **Check:** **Chat: Open Customizations** > **Plugins** lists `storytold-video`.
+- **Update:** `make dist`, then **Chat: Update Plugins**.
+- **Remove:** from the same **Plugins** view.
+- **Workspace:** Copilot in VS Code reads `AGENTS.md` as project instructions.
+
+### Cursor
+
+Status: **workspace only**. Open the checkout in Cursor: `.cursor/rules/storytold-video.mdc`
+applies to every chat (`alwaysApply`), and `/backlot` and `/animated-drawing` come from
+`.cursor/commands/`. No plugin is offered: Cursor's rules documentation now redirects to
+docs.grok.com and no Cursor release was available to check.
+
+### Windsurf
+
+Status: **workspace only**. Open the checkout in Windsurf: `.windsurfrules` and `AGENTS.md`
+apply. No plugin is offered: Windsurf's AGENTS.md documentation now redirects to
+docs.devin.ai and no Windsurf release was available to check.
 
 ## Providers and models
 
@@ -322,6 +489,8 @@ The **Backlot** board (`python -m backlot`) shows them live.
 | `src/storytold_video/tools/video/video_compose.py` | native composition: `preflight`, `plan`, `verify` |
 | `src/storytold_video/tools/native/native_app_status.py` | passive native status for the agent |
 | `skills/native/` | adopted app cards + FilmCraft composition skill |
+| `plugin/` | host plugin source: `plugin.toml` (allowlist, metadata, routes), the packaged skills and the vendored Agent Plugins schema; built by `scripts/plugin_package.py` (`make dist`) |
+| `docs/PLUGIN_DISTRIBUTION.md` | host plugin contracts, package rules and per-host evidence |
 | `docs/CAPABILITY_MATRIX.md` | production capabilities, their owners and verification level |
 | `docs/RESPONSIBILITY_MAP.md` | who owns what |
 | `docs/ENGINEERING_REPORT.md` | architecture, native status, tests, acceptance scenarios, open decisions |

@@ -1,0 +1,228 @@
+# Host plugin distribution: contracts, package and evidence
+
+storytold-video ships one host plugin built from this checkout: a skills-only,
+explicitly invoked [Agent Plugins](https://agent-plugins.org/specification) 1.0.0 package
+that also carries `.claude-plugin/plugin.json` for Claude Code. This release exports one
+workflow, **Backlot**. Install steps per host are in the README
+([Installation](../README.md#installation)); this page records the contracts they rest on,
+what the package contains and how far each host has been verified.
+
+Evidence was gathered on 2026-12-17 on macOS 27.2.1 (arm64). Each host is claimed only
+to the level its evidence reaches (see [Evidence](#evidence)).
+
+## Baseline
+
+| | Value | Source |
+|---|---|---|
+| Name | `storytold-video` | `pyproject.toml` `[project] name` |
+| Version | `1.0.0` | `src/storytold_video/__init__.py` `__version__` |
+| License | `MIT` (SPDX), with `LICENSE` and `NOTICE.md` shipped | `pyproject.toml` `[project] license` |
+| Repository | `https://github.com/devsolux/storytold-video-studio` | `git remote get-url origin` of this checkout |
+| Publisher | Devsolux | `LICENSE` copyright holder, owner of the repository |
+
+The upstream Storytold repository named in `NOTICE.md` is attribution for adopted
+catalog code, not the distribution URL. Package metadata that is not identity (description,
+keywords, author, homepage) lives in `plugin/plugin.toml`.
+
+### Workspace entry points (kept)
+
+`AGENTS.md` is the shared entry point; every file below points at `docs/AGENT_GUIDE.md` and
+keeps working from a checkout. None is retired: the plugin route has not been demonstrated
+in an installed host yet.
+
+| Host | Entry point | Canonical source | Invocation | Needs |
+|---|---|---|---|---|
+| Claude Code | `CLAUDE.md`, `.claude/commands/backlot.md`, `reel.md`, `animated-drawing.md`; `.claude/skills/` (Layer 3 copies) | `docs/AGENT_GUIDE.md`; `.agents/skills/` | `/backlot [project-id]`, `/reel <request>`, `/animated-drawing [drawing] [motion]` | the checkout (repo-relative paths) |
+| Codex CLI | `AGENTS.md`; `.codex/prompts/backlot.md`, `animated-drawing.md` | same | `/backlot`, `/animated-drawing` after copying the prompts to `~/.codex/prompts/` by hand (`.codex/prompts/README.md`) | the checkout |
+| GitHub Copilot CLI, VS Code with Copilot | `AGENTS.md` | same | automatic project instructions | the checkout |
+| Cursor | `.cursor/rules/storytold-video.mdc` (`alwaysApply`), `.cursor/commands/backlot.md`, `animated-drawing.md` | same | `/backlot`, `/animated-drawing` | the checkout |
+| Windsurf | `.windsurfrules` | same | automatic | the checkout |
+
+The Backlot commands run `python -m backlot open [project-id]`: the checkout shim, which
+works only from the checkout. The packaged skill uses the installed entry points instead
+(`storytold-backlot`, or `python -m storytold_video.backlot`).
+
+### Workflows
+
+| Workflow | Status in the plugin | Why |
+|---|---|---|
+| Backlot | **Shipped** (`skills/backlot`) | A Python CLI with no native app, model or network: verifiable end to end from an installed package. |
+| Animated drawing | Not claimed | `skills/creative/animated-drawing.md` depends on the checkout's Layer 2 library (`skills/creative/animation-pipeline.md`, `skills/native/filmcraft-composition.md`), on `image_selector` and production-state approvals, and on Meta AnimatedDrawings plus Docker and about 670 MB of models. Its resource closure and approval gates have not been proven from a plugin cache. |
+| Reel (Claude Code only) | Not claimed | `/reel` hands the request to the whole pipeline system: `docs/AGENT_GUIDE.md`, every pipeline manifest, director skill and Layer 3 pack. That is the full checkout, not a self-contained skill, and native composition needs per-host FilmCraft registration evidence (below). |
+
+### Native registration
+
+`src/storytold_video/native/registration.py` reads Claude Code JSON and Codex TOML
+registrations only, and `src/storytold_video/native/eligibility.py` combines them with the
+reviewed binary hash and the live host inventory. Native composition is therefore possible
+only on Claude Code and Codex, and only from a checkout or installed package with the
+workspace. The plugin adds no registration, MCP declaration or launcher, so it changes
+nothing here, and no other host's native route is claimed. Adding one needs a passive
+parser for that host's documented configuration, tested with synthetic files, and a live
+`command_list` from a directly launched, reviewed FilmCraft.
+
+### Skill sources
+
+`.agents/skills/` is the canonical Layer 3 location (`skills/INDEX.md`). `.claude/skills/`
+holds copies of 16 of its packs for Claude Code's project-skill discovery. The copies were
+identical except `d3-viz/SKILL.md`, whose `.claude` copy named `chart-template.js` and
+`interactive-template.js` while both folders ship only `.jsx` templates. The `.claude` copy
+now matches `.agents/skills/d3-viz` and `tests/contracts/test_skill_pack_mirrors.py`
+keeps every same-named pack identical. No Layer 3 pack is exported in this release.
+
+## Contract register
+
+Retrieved 2026-12-17 from first-party documentation and release pages. "Summary" marks
+facts read from a summarized part of a long page rather than verbatim text.
+
+### Agent Plugins and Agent Skills
+
+| Item | Contract |
+|---|---|
+| Spec | [agent-plugins.org/specification](https://agent-plugins.org/specification) publishes 1.1.0. Schemas: [1.0.0](https://agent-plugins.org/schemas/1.0.0/plugin.schema.json) (SHA-256 `0a4aad95…3ab883`, vendored), [1.1.0](https://agent-plugins.org/schemas/1.1.0/plugin.schema.json) (`58edf739…70968e3`). |
+| Manifest | Root `plugin.json`. Required: `$schema` (exact canonical id) and `name` (1-64 of `a-z 0-9 . -`, alphanumeric ends, no `--` or `..`). 1.0.0 fields: `version`, `description`, `author`, `homepage`, `repository`, `license`, `keywords`, `extensions` (reverse-DNS keys). 1.1.0 adds `displayName`, `privacyPolicyUrl`, `termsOfServiceUrl` and portable `hooks.json`. |
+| Components | `skills/<name>/SKILL.md`, root `mcp.json`, `hooks.json` (1.1.0), per-host `com.example.client/` namespace folders, `assets/` for icons. |
+| Skills | [agentskills.io/specification](https://agentskills.io/specification): `name` (lowercase, matches the folder), `description` (1-1024), optional `license`, `compatibility` (≤500), `metadata` (string map), `allowed-tools` (experimental). Resources by relative path from the skill root; `SKILL.md` under 500 lines. |
+| Choice | **1.0.0.** It is the newest version every portable target documents: Codex's examples use it, VS Code documents only 1.0.0, Antigravity states a CLI minimum (1.5.9) only for 1.0.0, and Copilot CLI accepts 1.0.0 and 1.1.0. The package needs nothing 1.1.0 adds. |
+
+### Per host
+
+| | Claude Code | Codex CLI | GitHub Copilot CLI | Antigravity CLI | VS Code with GitHub Copilot |
+|---|---|---|---|---|---|
+| Target release | 2.1.282, installed here | rust-v0.178.0 (latest stable, 2026-12-15, commit `1009efd5`); not installed | 1.0.128 (latest, 2026-12-16, adds Agent Plugins 1.1); not installed | Agent Plugins 1.0.0 from CLI 1.5.9 (summary); not installed | VS Code 1.151.0 with built-in Copilot Chat 0.79.0, installed here |
+| Manifest and precedence | `.claude-plugin/plugin.json` only (root `plugin.json` is not read); `name` required; unknown keys stripped; manifest version pins the cached copy | root `plugin.json` with the 1.0.0 `$schema`; `extensions.com.openai` replaces the `.codex-plugin/plugin.json` overlay | root Agent Plugins manifest wins over `.plugin/` and `.claude-plugin/`; 1.0.0 or 1.1.0; unsupported versions rejected | `.antigravity-plugin/plugin.json` wins over root `plugin.json`; native names are kebab-case only | root `plugin.json` with the canonical `$schema` uses Agent Plugins semantics; precedence against `.claude-plugin/` not stated |
+| Skills | `skills/<name>/SKILL.md`, invoked as `/storytold-video:backlot`; `disable-model-invocation`, `argument-hint`; unplaced arguments appended as `ARGUMENTS: <value>` | `skills/<name>/SKILL.md`; explicit `$skill` mention; `agents/openai.yaml` `policy.allow_implicit_invocation: false` (summary); plugin namespacing not documented | `skills/<name>/SKILL.md`, first found wins by name; project skills beat plugin skills; slash naming not documented | `skills/<name>/SKILL.md`, `/<skill-name>`; `disable-model-invocation` listed | `/<skill-name>`; `disable-model-invocation`, `user-invocable`; resources by relative path |
+| Install source | `--plugin-dir <folder or .zip>` (session only, repeatable); marketplace `.claude-plugin/marketplace.json` with relative, git, url, npm or HTTPS-zip sources | marketplace `.agents/plugins/marketplace.json`; `codex plugin marketplace add <owner/repo, git URL or local root>`; entries need `policy.installation`, `policy.authentication`, `category` | `copilot plugin install NAME@MARKETPLACE` or a path (direct installs deprecated); `copilot --plugin-dir` for development | `agy plugin install <folder, name@marketplace or GitHub URL>` | Chat: Install Plugin from Source (Git URL or local folder); `chat.plugins.enabled` |
+| Cache | `~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/` (copied); `--plugin-dir` and local-path marketplaces load in place | `~/.codex/plugins/cache/...` (stated for the desktop app); enablement in `~/.codex/config.toml` `[plugins."<plugin>@<marketplace>"]` | `~/.copilot/installed-plugins/<marketplace>/<plugin>` | `~/.gemini/config/plugins/<plugin>/` | reads `~/.copilot/installed-plugins/`; own cache not documented |
+| Validator | `claude plugin validate [--strict] [--json] <path>`, exit 0/1/2 | none documented | none documented (`plugin list` does not validate) | `agy plugin validate [--strict] [--json] <path>` | none documented |
+| Update and removal | `claude plugin update`, `uninstall` (`--keep-data`), `marketplace update/remove` | `codex plugin marketplace upgrade/remove`; `codex plugin remove`; enable in the TUI `/plugins` | `copilot plugin update/uninstall/enable/disable` | `agy plugin enable/disable/uninstall` | Chat: Update Plugins; Plugins view |
+| Sources | [manifest reference](https://code.claude.com/docs/en/plugins/manifest-reference), [marketplaces](https://code.claude.com/docs/en/plugins/create-marketplace), [skills](https://code.claude.com/docs/en/skills), [CLI reference](https://code.claude.com/docs/en/plugins/cli-reference) | [packaging](https://developers.openai.com/plugins/build/plugins), [skills](https://developers.openai.com/plugins/build/skills), [CLI commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli), [releases](https://github.com/openai/codex/releases) | [plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference), [MCP setup](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers), [releases](https://github.com/github/copilot-cli/releases) | [build plugins](https://antigravity.google/docs/build-plugins/), [install](https://antigravity.google/docs/plugins/?tab=cli) | [plugin reference](https://code.visualstudio.com/docs/agents/reference/agent-plugin-reference), [agent plugins](https://code.visualstudio.com/docs/agent-customization/agent-plugins), [MCP](https://code.visualstudio.com/docs/agent-customization/mcp-servers) |
+
+**Cursor and Windsurf.** The documentation entries used so far now redirect to other
+products: `https://cursor.com/docs/context/rules` answers 308 to
+`https://docs.grok.com/build/agents-window/rules`, and
+`https://docs.windsurf.com/windsurf/cascade/agents-md` answers 308 to
+`https://docs.devin.ai/desktop/cascade/agents-md`. Neither product is installed here, so
+no release could be checked for which of `.cursor/rules/*.mdc`, `.cursor/commands/*.md`,
+`.windsurfrules` or `AGENTS.md` it reads. The files stay as checkout entry points and no
+plugin or replacement format is offered.
+
+## The package
+
+`make dist` builds `dist/storytold-video-<version>-plugin.zip` with the plugin root at the
+archive root (Claude Code accepts the root at the top or one folder down):
+
+| Package path | Source | Notes |
+|---|---|---|
+| `plugin.json` | generated | Agent Plugins 1.0.0; checked against the vendored schema |
+| `.claude-plugin/plugin.json` | generated | the same fields without `$schema` |
+| `skills/backlot/SKILL.md` | `plugin/skills/backlot/SKILL.md` | the one authored body: frontmatter, argument, approval rules |
+| `skills/backlot/agents/openai.yaml` | `plugin/skills/backlot/agents/openai.yaml` | Codex: explicit invocation only |
+| `LICENSE`, `NOTICE.md` | the checkout root | |
+
+`plugin/plugin.toml` is the allowlist; nothing else enters the package. The build refuses:
+paths outside the allowlisted layout, traversal, absolute paths, symlinks, files that
+differ only in case, credentials (file names and common key formats), a skill resource or
+checkout path that does not ship, frontmatter beyond the allowed fields (including
+`allowed-tools`), a skill that is not explicit-only, any manifest field beyond identity
+and description (no `extensions`, MCP servers, hooks or component paths), duplicate JSON
+keys, a changed vendored schema, and every host auto-load location: `mcp.json`,
+`.mcp.json`, `hooks.json`, `hooks/`, `commands/`, root `agents/`, `bin/`, settings files,
+`AGENTS.md`, `CLAUDE.md`, `.codex-plugin/`, `.antigravity-plugin/`, `.plugin/`, `.github/`
+and any reverse-DNS namespace folder. The host keeps sole ownership of MCP connections,
+authentication, permissions, native registration and lifecycle.
+
+The ZIP is reproducible: sorted entries, timestamps fixed at 1980-01-01, mode 0644, no
+folder entries, deflate level 9. It is verified from a fresh extraction before it replaces
+an earlier build. `make dist` also writes `dist/marketplace/`: the extracted package under
+`plugins/storytold-video/` with a Claude Code catalog (`.claude-plugin/marketplace.json`)
+and a Codex catalog (`.agents/plugins/marketplace.json`), both named
+`storytold-video-local` and checked to resolve to that exact plugin. Claude Code loads a
+local-path marketplace in place, so keep `dist/marketplace/` while a plugin installed from
+it is in use (`make clean` removes it).
+
+The skills need the storytold-video Python package (Python 3.11 or newer) installed
+separately, for example with `make setup` in a checkout. The wheel (`make build`) and the
+plugin are separate artifacts. Projects live in the workspace (`STORYTOLD_VIDEO_WORKSPACE`,
+the checkout, or `~/storytold/video` with projects in `~/storytold/projects`;
+`STORYTOLD_VIDEO_PROJECTS_DIR` overrides the projects folder).
+
+### Release
+
+`make release [TAG=v<version>]` refuses an unclean git revision or a tag that does not
+match the version (or that points elsewhere), runs `make lint`, `make format-check` and
+`make test`, runs `make dist`, checks that the dist ZIP is byte-identical to a fresh build
+of `HEAD`, then stages and moves `dist/release/<version>/` into place:
+
+- `storytold-video-<version>-plugin.zip`
+- `release.json`: name, version, source repository, revision and commit time, the ZIP's
+  SHA-256, size and file inventory (path, SHA-256, size, mode), and the routes below
+- `SHA256SUMS` for the ZIP and `release.json`
+
+A repeat with identical bytes succeeds and changes nothing; a bundle with different bytes
+for the same version is never overwritten; a failed run leaves no partial bundle.
+`make clean` and `make clean-all` keep `dist/release/`. To check a bundle and tie it to its
+source:
+
+```bash
+cd dist/release/1.0.0 && shasum -a 256 -c SHA256SUMS
+git log -1 --oneline "$(python3 -c 'import json; print(json.load(open("release.json"))["source"]["revision"])')"
+```
+
+Publishing is separate and not automated: no workflow uploads the bundle. A publishing
+workflow would follow the project's release-only GitHub Actions policy (a version tag or
+manual dispatch), rerun this release logic on the tagged revision and upload exactly the
+verified bundle, with credentials held by GitHub Actions.
+
+## Evidence
+
+Results on macOS 27.2.1 arm64, 2026-12-17. *not run* = needs authorization or a host that
+is not installed here; *blocked* = no documented way to check.
+
+| Host | Release and platform | Route and package source | Workflows | Contract checked | Artifact validated | Host validator run | Installed | Loaded | Behavior verified |
+|---|---|---|---|---|---|---|---|---|---|
+| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace` | backlot | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | not run | not run | not run in the host; the skill's command verified from an extracted plugin cache (below) |
+| Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
+| GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
+| Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
+| VS Code with GitHub Copilot | 1.151.0 + Copilot Chat 0.79.0, macOS arm64 | root `plugin.json`; Install Plugin from Source (extracted folder) | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
+| Cursor and Windsurf | not installed | workspace only: `.cursor/`, `.windsurfrules`, `AGENTS.md` | backlot, animated-drawing (workspace) | blocked: documentation redirects to other products | n/a | blocked | blocked: no plugin offered | not run | not run |
+
+Host-independent behavior: `tests/packaging/test_plugin_installed_backlot.py` extracts
+the ZIP into a scratch plugin cache, copies the Python package to a separate folder and
+runs the skill's `open` command from the plugin cache against a writable workspace, with
+spaces in every path, for both `STORYTOLD_VIDEO_WORKSPACE` and
+`STORYTOLD_VIDEO_PROJECTS_DIR`. The board served the seeded project and `open` printed its
+URL.
+
+To clear the gaps: an authorized run per host, in a disposable profile with no real
+credentials, that installs the same ZIP users receive, lists the effective components,
+invokes the skill with a harmless project, then updates and removes it alongside the
+workspace entry points. For Codex, Copilot CLI and Antigravity, also install the
+documented CLI release; for Cursor and Windsurf, first find current first-party
+documentation for the installed release.
+
+## Decisions without explicit guidance
+
+- **Plugin source lives in `plugin/`**, outside every host's project-skill folder, so a
+  checkout never registers the packaged skill twice. The existing workspace commands stay
+  as they are.
+- **One package for every host.** `.claude-plugin/plugin.json` sits beside the root
+  manifest, since Claude Code reads no root `plugin.json` and Copilot CLI gives the root
+  Agent Plugins manifest precedence. No host-suffixed variant is needed.
+- **No `extensions`.** None of `com.openai`, `com.github.copilot` or
+  `com.google.antigravity` adds required metadata for a skills-only plugin.
+- **Explicit invocation everywhere it is documented:** `disable-model-invocation: true`
+  (Claude Code, VS Code, Antigravity) and `agents/openai.yaml` (Codex). Copilot CLI documents
+  no equivalent.
+- **The skill names installed entry points** (`storytold-backlot`, then
+  `python -m storytold_video.backlot`), mentions the checkout shim last, and cites no
+  checkout path, so it works from a plugin cache.
+- **Codex catalog values:** `AVAILABLE` (users install it themselves), `ON_INSTALL` (the
+  only documented value; the plugin needs no authentication) and `Productivity` (the only
+  documented category).
+- **ZIP layout:** the plugin root at the archive root, which Claude Code's archive source
+  accepts and which extracts straight into a host's plugin folder.
+- **`release.json` has no build time.** It records the commit time, so a repeated release
+  of the same revision is byte-identical.
+- **`make clean` keeps `dist/release/`**, so a cleanup never deletes an accepted bundle.

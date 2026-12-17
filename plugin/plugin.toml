@@ -1,0 +1,119 @@
+# Source of the storytold-video host plugin, built by `make dist` (scripts/plugin_package.py).
+#
+# Identity is not repeated here: the plugin name and license come from pyproject.toml
+# ([project] name and license) and the version from src/storytold_video/__init__.py
+# (__version__). This file adds the plugin's own description and publisher metadata, the
+# allowlist of files the package contains and the local marketplace catalogs `make dist`
+# writes. Contracts, evidence and decisions: docs/PLUGIN_DISTRIBUTION.md.
+
+[plugin]
+description = "Explicitly invoked storytold-video workflows for AI coding hosts. This release ships the Backlot skill, which opens the living storyboard of a storytold-video project; it needs the storytold-video Python package, installed separately."
+keywords = ["storytold-video", "video-production", "backlot", "storyboard", "agent-skills"]
+# The LICENSE copyright holder and the owner of the repository this checkout pushes to.
+# The upstream Storytold repository named in NOTICE.md is attribution, not distribution.
+author = { name = "Devsolux", url = "https://github.com/devsolux" }
+homepage = "https://github.com/devsolux/storytold-video-studio#installation"
+repository = "https://github.com/devsolux/storytold-video-studio"
+
+# Every file in the package, and nothing else: checkout path = package path. The two
+# manifests (plugin.json and .claude-plugin/plugin.json) are generated, not listed.
+# Exported skills live at skills/<name>/SKILL.md; each must be explicitly invoked
+# (disable-model-invocation in SKILL.md, agents/openai.yaml for Codex).
+[files]
+"LICENSE" = "LICENSE"
+"NOTICE.md" = "NOTICE.md"
+"plugin/skills/backlot/SKILL.md" = "skills/backlot/SKILL.md"
+"plugin/skills/backlot/agents/openai.yaml" = "skills/backlot/agents/openai.yaml"
+
+# The local marketplace `make dist` writes to dist/marketplace/ (Claude Code and Codex
+# catalogs pointing at the extracted, verified package in dist/marketplace/plugins/).
+[marketplace]
+name = "storytold-video-local"
+owner = { name = "Devsolux", url = "https://github.com/devsolux" }
+description = "Local build of the storytold-video host plugin (make dist)."
+# Codex requires policy.installation, policy.authentication and category on every entry.
+codex_installation = "AVAILABLE"
+codex_authentication = "ON_INSTALL"
+codex_category = "Productivity"
+
+# Official schemas used offline, pinned by SHA-256 (the build refuses a changed copy).
+[schemas.agent-plugins-1_0_0]
+id = "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
+path = "plugin/schemas/agent-plugins/1.0.0/plugin.schema.json"
+retrieved = "2026-12-17"
+sha256 = "0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883"
+
+# Host routes and the evidence recorded for each, copied into the release manifest.
+# Levels: "yes", "no" (checked and failed), "not-run", "blocked" or "n/a". Details, versions and
+# the evidence needed to clear each gap: docs/PLUGIN_DISTRIBUTION.md.
+[[routes]]
+host = "Claude Code"
+release = "2.1.282 (macOS 27.2.1 arm64)"
+route = ".claude-plugin/plugin.json; --plugin-dir <zip or folder>, or the dist/marketplace catalog"
+workflows = ["backlot"]
+contract_checked = "yes"
+artifact_validated = "yes"
+host_validator_run = "yes"
+installed = "not-run"
+loaded = "not-run"
+behavior_verified = "not-run"
+
+[[routes]]
+host = "Codex CLI"
+release = "rust-v0.178.0 (not installed here)"
+route = "root plugin.json (Agent Plugins 1.0.0); dist/marketplace/.agents/plugins/marketplace.json"
+workflows = ["backlot"]
+contract_checked = "yes"
+artifact_validated = "yes"
+host_validator_run = "blocked"
+installed = "not-run"
+loaded = "not-run"
+behavior_verified = "not-run"
+
+[[routes]]
+host = "GitHub Copilot CLI"
+release = "1.0.128 (not installed here)"
+route = "root plugin.json (Agent Plugins 1.0.0); copilot --plugin-dir <folder>"
+workflows = ["backlot"]
+contract_checked = "yes"
+artifact_validated = "yes"
+host_validator_run = "blocked"
+installed = "not-run"
+loaded = "not-run"
+behavior_verified = "not-run"
+
+[[routes]]
+host = "Antigravity CLI"
+release = "not installed here (Agent Plugins 1.0.0 needs CLI 1.5.9+)"
+route = "root plugin.json (Agent Plugins 1.0.0); agy plugin install <folder>"
+workflows = ["backlot"]
+contract_checked = "yes"
+artifact_validated = "yes"
+host_validator_run = "not-run"
+installed = "not-run"
+loaded = "not-run"
+behavior_verified = "not-run"
+
+[[routes]]
+host = "VS Code with GitHub Copilot"
+release = "VS Code 1.151.0 with built-in GitHub Copilot Chat 0.79.0 (macOS 27.2.1 arm64)"
+route = "root plugin.json (Agent Plugins 1.0.0); Chat: Install Plugin from Source (local folder)"
+workflows = ["backlot"]
+contract_checked = "yes"
+artifact_validated = "yes"
+host_validator_run = "blocked"
+installed = "not-run"
+loaded = "not-run"
+behavior_verified = "not-run"
+
+[[routes]]
+host = "Cursor and Windsurf"
+release = "not installed here"
+route = "workspace only: .cursor/rules, .cursor/commands, .windsurfrules, AGENTS.md (no plugin)"
+workflows = ["backlot", "animated-drawing"]
+contract_checked = "blocked"
+artifact_validated = "n/a"
+host_validator_run = "blocked"
+installed = "blocked"
+loaded = "not-run"
+behavior_verified = "not-run"

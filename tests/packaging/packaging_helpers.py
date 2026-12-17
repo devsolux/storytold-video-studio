@@ -69,6 +69,21 @@ def run_python(
     )
 
 
+def load_plugin_package():
+    """scripts/plugin_package.py as a module (it is a script, not part of the package)."""
+    import importlib.util
+
+    if "plugin_package" in sys.modules:
+        return sys.modules["plugin_package"]
+    spec = importlib.util.spec_from_file_location(
+        "plugin_package", REPO_ROOT / "scripts" / "plugin_package.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["plugin_package"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
 def run_json(code: str, **kwargs) -> dict:
     """Run ``code`` (which prints one JSON object last) and return that object."""
     result = run_python(code, **kwargs)

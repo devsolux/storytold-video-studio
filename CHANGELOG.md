@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Host plugin: a skills-only Agent Plugins 1.0.0 package (`plugin/`, built by
+  `scripts/plugin_package.py`) with `.claude-plugin/plugin.json` for Claude Code. It ships the
+  explicitly invoked `backlot` skill; per-host install steps are in the README's Installation section, and contracts
+  and evidence in `docs/PLUGIN_DISTRIBUTION.md`.
+- `make dist`: builds `dist/storytold-video-<version>-plugin.zip` reproducibly, verifies it
+  from a fresh extraction and writes a local Claude Code and Codex marketplace in
+  `dist/marketplace/`.
+- `make release`: prepares `dist/release/<version>/` (ZIP, `SHA256SUMS`, `release.json`)
+  from a clean git revision after lint, format-check and the tests.
 - `make clean-all`: runs `make clean`, removes `.venv`, `.ci/` and `node_modules/`, then runs
   `make setup` again. `.env` and the workspace directories are kept.
 
@@ -17,6 +26,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make clean` also removes tool caches (`.pytest_cache`, `.ruff_cache`, `.mypy_cache`,
   `.backlot`, `.npm-cache`), coverage output and packaging output (`build/`, `dist/`,
   `*.egg-info`), and no longer searches the environments or the workspace directories.
+  Release bundles in `dist/release/` are kept.
 
 ### Fixed
 
