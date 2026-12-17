@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
 ### Added
 
 - `storytold-release-sync` skill (`.agents/skills/`, mirrored in `.claude/skills/`): checks
@@ -63,3 +65,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   instead of waiting as pending; only a server the inventory records as free is exempt.
 - `.claude/skills/d3-viz/SKILL.md` named `.js` templates that ship only as `.jsx`; it now
   matches `.agents/skills/d3-viz`, and a test keeps same-named skill packs identical.
+
+[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.0.0
