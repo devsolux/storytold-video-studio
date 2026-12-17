@@ -473,7 +473,10 @@ class FinalReviewMixin:
             ) or edit_decisions.get("delivery_promise")
             if delivery_data:
                 try:
-                    from storytold_video.review.delivery_promise import DeliveryPromise
+                    from storytold_video.review.delivery_promise import (
+                        DeliveryPromise,
+                        PromiseType,
+                    )
 
                     promise = DeliveryPromise.from_dict(delivery_data)
                     cuts = edit_decisions.get("cuts", [])
@@ -486,8 +489,9 @@ class FinalReviewMixin:
                         for v in result["violations"]:
                             promise_preservation["issues"].append(v)
 
-                    # Detect silent downgrade: motion-led promise but <50% motion
-                    if delivery_data.get("type") == "motion_led" and motion_ratio < 0.5:
+                    # Detect silent downgrade: motion-led promise but <50% motion.
+                    # The type is read from the parsed promise (promise_type).
+                    if promise.promise_type is PromiseType.MOTION_LED and motion_ratio < 0.5:
                         promise_preservation["silent_downgrade_detected"] = True
                         promise_preservation["issues"].append(
                             f"Motion-led promise but only {motion_ratio:.0%} motion — "

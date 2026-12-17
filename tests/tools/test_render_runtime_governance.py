@@ -613,3 +613,61 @@ def test_final_review_finds_a_project_relative_caption_source(tmp_path):
     review = VideoCompose()._run_final_review(mp4, edit_decisions, project_dir=tmp_path)
     check = review["checks"]["subtitle_check"]
     assert check["subtitles_present"] is True and check["issues"] == []
+
+
+def test_final_review_flags_a_motion_led_promise_cut_mostly_from_stills(tmp_path):
+    """Regression: the silent-downgrade check read delivery_promise["type"], a field no
+    promise has (the field is promise_type), so it never fired."""
+    import subprocess
+
+    mp4 = tmp_path / "final.mp4"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=#000000:s=320x240:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=2",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(mp4),
+        ],
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+
+    def review(sources):
+        edit_decisions = {
+            "version": "1.0",
+            "renderer_family": "explainer-teacher",
+            "render_runtime": "native",
+            "cuts": [
+                {"id": f"c{i}", "source": s, "in_seconds": 0, "out_seconds": 1}
+                for i, s in enumerate(sources)
+            ],
+            "metadata": {
+                "delivery_promise": {"promise_type": "motion_led", "motion_required": True}
+            },
+        }
+        return VideoCompose()._run_final_review(mp4, edit_decisions)["checks"][
+            "promise_preservation"
+        ]
+
+    stills = review(["a.png", "b.png", "c.png", "d.mp4"])
+    assert stills["motion_ratio_actual"] == 0.25
+    assert stills["silent_downgrade_detected"] is True
+    assert any("silent downgrade" in i for i in stills["issues"])
+
+    motion = review(["a.mp4", "b.mp4", "c.mp4", "d.png"])
+    assert motion["silent_downgrade_detected"] is False
