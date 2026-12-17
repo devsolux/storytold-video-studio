@@ -408,6 +408,7 @@ class VideoCompose(FinalReviewMixin, BaseTool):
             out,
             edit_decisions=edit,
             asset_manifest=manifest if isinstance(manifest, dict) else None,
+            project_dir=project_dir,
             proposal_packet=_load(inputs.get("proposal_packet")),
             narration_transcript_path=inputs.get("narration_transcript_path"),
             script_text=script_text,

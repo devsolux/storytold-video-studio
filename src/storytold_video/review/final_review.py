@@ -185,6 +185,7 @@ class FinalReviewMixin:
         narration_transcript_path: str | Path | None = None,
         script_text: str | None = None,
         asset_manifest: dict[str, Any] | None = None,
+        project_dir: str | Path | None = None,
     ) -> dict[str, Any]:
         """Run post-render self-review and produce a final_review artifact.
 
@@ -537,7 +538,14 @@ class FinalReviewMixin:
                     ):
                         # Check if subtitle_path was used (burned in)
                         sub_source = ed_subs.get("source")
-                        if sub_source and Path(sub_source).exists():
+                        # A project-relative source (assets/subtitles.srt) resolves
+                        # against the project folder, as the planner resolves it.
+                        project_root = (
+                            Path(project_dir) if project_dir else output_path.parent.parent
+                        )
+                        if sub_source and (
+                            Path(sub_source).exists() or (project_root / sub_source).exists()
+                        ):
                             # Burned-in subtitles are not detectable as streams
                             subtitle_check["subtitles_present"] = True
                             subtitle_check["coverage_ratio"] = 1.0

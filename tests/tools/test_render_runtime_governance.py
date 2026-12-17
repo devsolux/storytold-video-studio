@@ -567,3 +567,49 @@ def test_slideshow_risk_accepts_render_runtime():
     out = score_slideshow_risk(scenes, render_runtime="native")
     assert out["render_runtime"] == "native"
     assert out["verdict"] in {"strong", "acceptable", "revise", "fail"}
+
+
+def test_final_review_finds_a_project_relative_caption_source(tmp_path):
+    """subtitles.source is written relative to the project (assets/subtitles.srt), as the
+    planner resolves it; the burn-in check must find it there, not only in the cwd."""
+    import subprocess
+
+    mp4 = tmp_path / "renders" / "final.mp4"
+    mp4.parent.mkdir()
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "subtitles.srt").write_text("1\n00:00:00,000 --> 00:00:01,000\nHallo\n")
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=#000000:s=320x240:d=2",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=frequency=440:duration=2",
+            "-c:v",
+            "libx264",
+            "-pix_fmt",
+            "yuv420p",
+            "-c:a",
+            "aac",
+            "-shortest",
+            str(mp4),
+        ],
+        capture_output=True,
+        check=True,
+        timeout=30,
+    )
+    edit_decisions = {
+        "version": "1.0",
+        "renderer_family": "explainer-teacher",
+        "render_runtime": "native",
+        "cuts": [{"id": "c1", "source": "x", "in_seconds": 0, "out_seconds": 2}],
+        "subtitles": {"enabled": True, "source": "assets/subtitles.srt", "style": "burn"},
+    }
+    review = VideoCompose()._run_final_review(mp4, edit_decisions, project_dir=tmp_path)
+    check = review["checks"]["subtitle_check"]
+    assert check["subtitles_present"] is True and check["issues"] == []
