@@ -180,7 +180,7 @@ Each folder is created when something is first written there. To use another wor
 `projects/` folder. `STORYTOLD_VIDEO_PROJECTS_DIR` moves only the projects. For example:
 
 ```bash
-pip install dist/storytold_video-1.0.0-py3-none-any.whl
+pip install dist/storytold_video-1.0.0-py3-none-any.whl   # or: uv tool install <same wheel>
 export STORYTOLD_VIDEO_WORKSPACE=~/films/storytold     # optional: another workspace (macOS, Linux)
 storytold-backlot open                                 # same CLI as `python -m storytold_video.backlot`
 ```
@@ -284,10 +284,25 @@ plugin is installed. To try it for one session without installing anything:
 - **Update:** `make dist`, then `claude plugin marketplace update storytold-video-local` and
   `claude plugin update storytold-video@storytold-video-local`. The manifest pins the
   version, so an update takes effect when the version changes.
-- **Remove:** `claude plugin uninstall storytold-video@storytold-video-local`, then
-  `claude plugin marketplace remove storytold-video-local`.
+- **Remove:** see [Remove everything](#remove-everything-from-claude-code) below.
 - **Workspace:** open the checkout; `CLAUDE.md` applies and `/backlot`, `/reel` and
   `/animated-drawing` come from `.claude/commands/`.
+
+#### Remove everything from Claude Code
+
+Uninstall the plugin first, then its marketplace, then the Python package unless another host
+still uses it (`uv tool uninstall storytold-video` for a uv tool install,
+`pip uninstall storytold-video` for a pip install; a checkout's `.venv` goes with the
+checkout):
+
+```bash
+claude plugin uninstall storytold-video@storytold-video-local
+claude plugin marketplace remove storytold-video-local
+uv tool uninstall storytold-video
+```
+
+The workspace (`~/storytold-video`, with your `.env` and `projects/`) and the caches in
+`~/.storytold-video/` stay; delete them yourself only once you no longer need them.
 
 ### Codex CLI
 
@@ -306,10 +321,27 @@ under `[plugins."storytold-video@storytold-video-local"]`.
 - **Use:** mention `$backlot`. It never runs implicitly (`agents/openai.yaml`).
 - **Check:** `/plugins` lists `storytold-video` as enabled.
 - **Update:** `make dist`, then `codex plugin marketplace upgrade storytold-video-local`.
-- **Remove:** `codex plugin remove storytold-video@storytold-video-local`, then
-  `codex plugin marketplace remove storytold-video-local`.
+- **Remove:** see [Remove everything](#remove-everything-from-codex-cli) below.
 - **Workspace:** Codex reads `AGENTS.md`; for `/backlot` and `/animated-drawing`, copy
   `.codex/prompts/` to `~/.codex/prompts/` by hand (`.codex/prompts/README.md`).
+
+#### Remove everything from Codex CLI
+
+Remove the plugin first, then its marketplace, then the Python package unless another host
+still uses it (`uv tool uninstall storytold-video` for a uv tool install,
+`pip uninstall storytold-video` for a pip install; a checkout's `.venv` goes with the
+checkout):
+
+```bash
+codex plugin remove storytold-video@storytold-video-local
+codex plugin marketplace remove storytold-video-local
+uv tool uninstall storytold-video
+```
+
+If you copied the prompts, also delete `~/.codex/prompts/backlot.md` and
+`~/.codex/prompts/animated-drawing.md`. The workspace (`~/storytold-video`, with your `.env`
+and `projects/`) and the caches in `~/.storytold-video/` stay; delete them yourself only once
+you no longer need them.
 
 ### GitHub Copilot CLI
 
