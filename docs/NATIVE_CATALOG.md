@@ -1,0 +1,48 @@
+# Native app catalog: source, review and updates
+
+The [native app catalog](../src/storytold_video/resources/native/native_apps.json)
+defines the reviewed binaries and launch rules. `native_app_status` uses it to
+evaluate registrations and propose setup commands. The app cards come from the
+same upstream release. See [native eligibility](ARCHITECTURE.md#native-app-layer).
+
+## What is pinned
+
+| Field | Value |
+|---|---|
+| Upstream | https://github.com/devsolux/storytold |
+| Reviewed release | v1.6.13 (published 2026-12-16) |
+| Commit | `45a02ec38d2bbe64009db8aa262b6a2efebb07c6` |
+| main vs release on review date | identical (main had no unreleased commits) |
+| Adopted apps | filmcraft, soundcraft, effectcraft, photocraft, vectorcraft, lightcraft, anicraft, gridcraft, designcraft, materialcraft, texturecraft |
+| Reviewed binaries | SHA-256 of every CLI binary in `config/signatures.json` at each released tag that is an ancestor of the pinned release (unreleased signatures are never used) |
+
+An installed CLI is identified **only** by hashing it and matching a reviewed binary; its version is
+then known without executing it. An unmatched binary is `version_unverified` and is not routed to
+(fail closed). storytold-video never downloads, installs or upgrades a binary, and never treats the
+newest upstream release as approved.
+
+## Launch rules (ported, never relaxed)
+
+- direct launch only: an absolute path to the app's own `<app>-cli`, arguments exactly as the catalog
+  says (`mcp`, plus `--headless` for apps that need it, plus root flags for rooted apps);
+- rooted apps: `<work root>` and exactly `<work root>/outputs`, both existing;
+- version gates: roots since, headless since, windowless through (unparseable versions fail closed);
+- anything behind a launcher, forwarder or remote transport is indirect and excluded (left untouched).
+
+## Incorporating a newer Storytold release (maintainers)
+
+Nothing syncs at runtime. To move the pin:
+
+1. Clone or update a **clean** Storytold checkout and check out the new **release tag** (not main).
+2. Record tag commits: `git ls-remote --tags https://github.com/devsolux/storytold.git` into
+   `config/storytold_release_tags.txt` (format `vX.Y.Z=<commit>`).
+3. Review the upstream diff since the pinned commit (catalog, launch-rule constants, card changes,
+   workspace/verification logic). Decide what to adopt; port code changes by hand with provenance.
+4. Regenerate: `python scripts/adopt_storytold_catalog.py --source <checkout> --release-tag vX.Y.Z --tags-file config/storytold_release_tags.txt`.
+5. Review the generated diff of `src/storytold_video/resources/native/native_apps.json` and `skills/native/`, update `NOTICE.md`,
+   this file and `tests/native/test_catalog_and_registration.py` (pinned tag/commit), run the tests.
+6. Repeat the command from step 4 with `--check` to verify the generated files.
+   It exits with status 1 if the files differ from the pinned release.
+
+The script reads only the local checkout with `git show <commit>:<path>`; it never fetches code or
+executes anything from the upstream repository.

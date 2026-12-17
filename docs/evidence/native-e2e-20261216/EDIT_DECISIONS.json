@@ -1,0 +1,33 @@
+{
+ "version": "1.0",
+ "render_runtime": "native",
+ "renderer_family": "explainer-data",
+ "cuts": [
+  {
+   "id": "c1",
+   "source": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/a.mp4",
+   "in_seconds": 0,
+   "out_seconds": 2,
+   "reason": "test pattern"
+  },
+  {
+   "id": "c2",
+   "source": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/still.png",
+   "in_seconds": 0,
+   "out_seconds": 1.5,
+   "transition_in": "dissolve",
+   "reason": "blue card"
+  }
+ ],
+ "audio": {
+  "narration": {
+   "segments": [
+    {
+     "asset_id": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/n.wav",
+     "start_seconds": 0,
+     "end_seconds": 3.5
+    }
+   ]
+  }
+ }
+}

@@ -1,0 +1,3709 @@
+{
+  "schema_version": 1,
+  "source": {
+    "repository": "https://github.com/devsolux/storytold",
+    "release_tag": "v1.6.13",
+    "commit": "45a02ec38d2bbe64009db8aa262b6a2efebb07c6",
+    "commit_date": "2026-12-16T13:30:16+01:00",
+    "adopted_on": "2026-12-16",
+    "license": "MIT",
+    "paths": [
+      "config/apps.json",
+      "config/releases.json",
+      "config/signatures.json (binary SHA-256 only; Sigstore bundles not copied)",
+      "storytold_tools/catalog.py (launch-rule constants, parsed with ast)",
+      "skills/craft/references (app cards, safety, workflows)"
+    ],
+    "catalog_basis": "User-supplied native MCP plan, 2026-10-12, plus FigCraft from upstream source, 2026-10-14, and the WordCraft (2026-10-14) and SoundCraft (2026-10-16) root flags from upstream source with local binary acceptance, and MaterialCraft and TextureCraft from upstream source, 2026-11-05, and AniCraft from upstream source, 2026-12-16; source-level launch candidates otherwise, not binary verification.",
+    "releases_basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
+    "releases_reviewed": "2026-12-14",
+    "signers": {
+      "apple_team_id": "DJ6XS33FX8",
+      "sigstore_identity_regexp": "^https://github\\.com/devsolux/storytold/\\.github/workflows/releases\\.yml@refs/heads/main$",
+      "sigstore_oidc_issuer": "https://token.actions.githubusercontent.com"
+    },
+    "local_divergence": [
+      "Only the apps listed here are adopted; Storytold lists more.",
+      "video_roles and card paths are storytold-video data, not upstream fields.",
+      "Sigstore bundles are not copied: storytold-video never installs binaries itself; it identifies an installed CLI by SHA-256 against the binaries Storytold reviewed."
+    ]
+  },
+  "launch_rules": {
+    "app_ids": [
+      "photocraft",
+      "vectorcraft",
+      "filmcraft",
+      "lightcraft",
+      "pdfcraft",
+      "effectcraft",
+      "designcraft",
+      "gridcraft",
+      "wordcraft",
+      "deckcraft",
+      "cadcraft",
+      "soundcraft",
+      "figcraft",
+      "materialcraft",
+      "texturecraft",
+      "anicraft"
+    ],
+    "rooted": [
+      "anicraft",
+      "deckcraft",
+      "designcraft",
+      "effectcraft",
+      "figcraft",
+      "materialcraft",
+      "pdfcraft",
+      "photocraft",
+      "soundcraft",
+      "texturecraft",
+      "vectorcraft",
+      "wordcraft"
+    ],
+    "roots_since": {
+      "anicraft": "0.3.0",
+      "deckcraft": "0.8.0",
+      "designcraft": "0.9.0",
+      "figcraft": "0.7.0",
+      "pdfcraft": "0.9.0",
+      "soundcraft": "0.7.0"
+    },
+    "headless": [
+      "figcraft",
+      "lightcraft",
+      "materialcraft",
+      "photocraft",
+      "texturecraft",
+      "vectorcraft",
+      "wordcraft"
+    ],
+    "headless_since": {
+      "figcraft": "0.19.0",
+      "materialcraft": "0.5.0",
+      "photocraft": "0.24.0",
+      "texturecraft": "0.7.0",
+      "wordcraft": "0.20.2"
+    },
+    "windowless_through": {
+      "anicraft": "0.3.0",
+      "cadcraft": "0.21.0",
+      "designcraft": "0.22.0",
+      "effectcraft": "0.26.0",
+      "filmcraft": "0.21.1",
+      "gridcraft": "0.20.0",
+      "pdfcraft": "0.23.2"
+    }
+  },
+  "apps": [
+    {
+      "id": "filmcraft",
+      "name": "FilmCraft",
+      "purpose": "Video sequences, timeline and final movie assembly",
+      "executable": "filmcraft-cli",
+      "confinement": "os_only",
+      "args": [
+        "mcp"
+      ],
+      "repository": "https://github.com/storytold/filmcraft",
+      "documentation": "https://github.com/storytold/filmcraft/blob/main/docs/agents.md",
+      "release": {
+        "tag": "v0.21.1",
+        "version": "0.21.1",
+        "commit": "b2853f13f27f3bafdaf96666f9c5f121bf98f7df",
+        "smoke_tool": "doc_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "filmcraft-0.21.1-linux-x86_64.tar.gz",
+            "archive_sha256": "899e882e0b09ecbb7f3903b3babc61e774fb9c517074e3f0c47afb1b91b9a172",
+            "bytes": 121412589,
+            "binary_sha256": "241e1c77dd006ed01d12bea10d18ff7f5af7fe8ff00d39aa9d78b50af34b244e"
+          },
+          "macos": {
+            "name": "filmcraft-cli-0.21.1-macos-universal.zip",
+            "archive_sha256": "97580c16a9ec5f45ca2748fd5d59d689317f947a4776b17a7e236401db877b75",
+            "bytes": 103238382,
+            "binary_sha256": "dde35f1324d121fa61bb97d01729e745af84760fc210de57ed423f811492ed63"
+          },
+          "windows-x64": {
+            "name": "filmcraft-0.21.1-windows-x64-portable.zip",
+            "archive_sha256": "f30e9b77f48a443ad7a226b2a61e7eae12cb72a7cfa242213a768f46f6a14890",
+            "bytes": 122961678,
+            "binary_sha256": "00ea846ffb5b6a473e0dec8440e46145674f809d2a97f9676415ffcc8fc7f0a5"
+          }
+        }
+      },
+      "video_roles": [
+        "final_timeline",
+        "editing",
+        "titles",
+        "captions",
+        "transitions",
+        "audio_mix",
+        "final_export"
+      ],
+      "card": "skills/native/apps/filmcraft.md"
+    },
+    {
+      "id": "soundcraft",
+      "name": "SoundCraft",
+      "purpose": "Offline audio sessions and mix bounce",
+      "executable": "soundcraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/soundcraft",
+      "documentation": "https://github.com/storytold/soundcraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.21.0",
+        "version": "0.21.0",
+        "commit": "8e700934fd37f74377b21d8625329ac517012e54",
+        "smoke_tool": "inspect_session",
+        "assets": {
+          "linux-x86_64": {
+            "name": "soundcraft-0.21.0-linux-x86_64.tar.gz",
+            "archive_sha256": "865c004305f8704fc5568b94a28db6f6ce5c2809a0a3ce34a02f62c07fdacf98",
+            "bytes": 29552527,
+            "binary_sha256": "09be99a170378a04e9adea5204fb97188f99c81a65ff71288466653a096e1e68"
+          },
+          "macos": {
+            "name": "soundcraft-cli-0.21.0-macos-universal.zip",
+            "archive_sha256": "8f765ae92917254b5231d75e89acf903f7258f23d1604305385fbe93efcdb6a7",
+            "bytes": 9862432,
+            "binary_sha256": "7e8d46fc5e0fe8d92c8d324e84685f618df6c1ef7df5208790fea863e244d23e"
+          },
+          "windows-x64": {
+            "name": "soundcraft-0.21.0-windows-x64-portable.zip",
+            "archive_sha256": "52d35b6977e48404110b3a70f5b817191543d51906da609e12940d0abd89ae90",
+            "bytes": 27507634,
+            "binary_sha256": "7efbe963d964cb23e1ab8c3eaa4dc42ee205afcc4158cd4b7ad14a5408e695e4"
+          }
+        }
+      },
+      "video_roles": [
+        "audio_mix",
+        "dialogue_edit",
+        "music_arrangement",
+        "mastering",
+        "stems",
+        "silence_strip"
+      ],
+      "card": "skills/native/apps/soundcraft.md"
+    },
+    {
+      "id": "effectcraft",
+      "name": "EffectCraft",
+      "purpose": "Motion graphics, compositions and keyframes",
+      "executable": "effectcraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/effectcraft",
+      "documentation": "https://github.com/storytold/effectcraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.26.0",
+        "version": "0.26.0",
+        "commit": "c9339144c4ed1c5fc58292273b1c2c81c6116b58",
+        "smoke_tool": "doc_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "effectcraft-0.26.0-linux-x86_64.tar.gz",
+            "archive_sha256": "d176035efd5abb0a8b55e387504aa9cf71d00b4fbd562d20f68fadf6fec73757",
+            "bytes": 101442529,
+            "binary_sha256": "b8f40944e3c40e47a679e06d98ff749f82d90367bffcfeee8d4ca8ed08565edb"
+          },
+          "macos": {
+            "name": "effectcraft-cli-0.26.0-macos-universal.zip",
+            "archive_sha256": "07bab56824ada3801cefee396beb901b275196fcbe9da80dc967744dc1703a90",
+            "bytes": 97277056,
+            "binary_sha256": "294e2c1807fe523c801d0e56bc8e7b230f8ba2df2fa2ff734194ff9cc5edf75b"
+          },
+          "windows-x64": {
+            "name": "effectcraft-0.26.0-windows-x64-portable.zip",
+            "archive_sha256": "f644a1b66f91051e338f01370fb05932f6115dbfefb197f82d8fa6afa5bea20d",
+            "bytes": 105762067,
+            "binary_sha256": "1d65bc19c3a477963f2ece5fa7ef439280b17e9e96e8c49e9afae9261282d511"
+          }
+        }
+      },
+      "video_roles": [
+        "motion_graphics",
+        "animated_titles",
+        "compositing",
+        "keying",
+        "visual_effects",
+        "rendered_overlays"
+      ],
+      "card": "skills/native/apps/effectcraft.md"
+    },
+    {
+      "id": "photocraft",
+      "name": "PhotoCraft",
+      "purpose": "Raster images, layers, masks and PSD",
+      "executable": "photocraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--headless",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/photocraft",
+      "documentation": "https://github.com/storytold/photocraft/blob/main/docs/development.md",
+      "release": {
+        "tag": "v0.24.6",
+        "version": "0.24.6",
+        "commit": "3d66f4ef4448acd3ff969884df052d4b8cacf2f7",
+        "smoke_tool": "doc_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "photocraft-0.24.6-linux-x86_64.tar.gz",
+            "archive_sha256": "b4fe2594df1481a3c24348ecfaab2611e8594f757373b70975f5802635a27859",
+            "bytes": 208252657,
+            "binary_sha256": "52b56b9ada552586711301e921ba45e5190b186b1c1097b86a9c98bb8e221755"
+          },
+          "macos": {
+            "name": "photocraft-cli-0.24.6-macos-universal.zip",
+            "archive_sha256": "5550efeeae6c8998746de67816a5ad5d350a0ac9db20456f6da773810fbf530a",
+            "bytes": 142933916,
+            "binary_sha256": "0d0ce615427bb916c95dd26474235b07641f8017f7436a0c9fcf53ece4420564"
+          },
+          "windows-x64": {
+            "name": "photocraft-0.24.6-windows-x64-portable.zip",
+            "archive_sha256": "1ea07afe59fc0e750f3d6bc529fce1834fe36f7985e214e160e84cbe6300b5eb",
+            "bytes": 216408913,
+            "binary_sha256": "d8f8418cd896618dda44d313d6ab6deaf95a17c90aaedcbfacebf10b586f5849"
+          }
+        }
+      },
+      "video_roles": [
+        "raster_assets",
+        "layers_masks",
+        "still_compositing",
+        "thumbnails"
+      ],
+      "card": "skills/native/apps/photocraft.md"
+    },
+    {
+      "id": "vectorcraft",
+      "name": "VectorCraft",
+      "purpose": "Vector illustrations and artboards",
+      "executable": "vectorcraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--headless",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/vectorcraft",
+      "documentation": "https://github.com/storytold/vectorcraft/blob/main/apps/vectorcraft-cli/src/main.rs",
+      "release": {
+        "tag": "v0.25.3",
+        "version": "0.25.3",
+        "commit": "c390b247d77ec5ee50ac5e2bde6acb41c7fa8b9d",
+        "smoke_tool": "doc_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "vectorcraft-0.25.3-linux-x86_64.tar.gz",
+            "archive_sha256": "e7c331b266273792843144bbbda589ad95cdbcb79c210ff33d5e10ff353995f1",
+            "bytes": 248772600,
+            "binary_sha256": "8f531a7aaabf4846e9500ea201188c13797992b681cc5efe68dfa1298c058643"
+          },
+          "macos": {
+            "name": "vectorcraft-cli-0.25.3-macos-universal.zip",
+            "archive_sha256": "b5ade5891b24b27aed8a4f854d8a06fe95c24c2031d334a6e579f82bd0fc3631",
+            "bytes": 177859228,
+            "binary_sha256": "f5eea41a1d6fb40dcf858d268e689e9a6f62c0fd83201449b094abcde0569600"
+          },
+          "windows-x64": {
+            "name": "vectorcraft-0.25.3-windows-x64-portable.zip",
+            "archive_sha256": "50eb9d6138d41836ed98fd36b428a51e3784a0ff9c4e25ef96089d14064eb8f2",
+            "bytes": 260146508,
+            "binary_sha256": "9b59cf4506cf9cc3740dc98217905e51e46cf99a60d6972f9f43fa1841bb41b3"
+          }
+        }
+      },
+      "video_roles": [
+        "diagrams",
+        "illustration",
+        "vector_graphics",
+        "chart_graphics"
+      ],
+      "card": "skills/native/apps/vectorcraft.md"
+    },
+    {
+      "id": "lightcraft",
+      "name": "LightCraft",
+      "purpose": "RAW development and photo catalogs",
+      "executable": "lightcraft-cli",
+      "confinement": "os_only",
+      "args": [
+        "mcp",
+        "--headless",
+        "--compact"
+      ],
+      "repository": "https://github.com/storytold/lightcraft",
+      "documentation": "https://github.com/storytold/lightcraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.23.0",
+        "version": "0.23.0",
+        "commit": "4ddea79fae78d10b3d2b86ac108a26fa9ed01581",
+        "smoke_tool": "doc_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "lightcraft-0.23.0-linux-x86_64.tar.gz",
+            "archive_sha256": "228e148d98f8efc39ff762b5266d44aea65a302778018f871b617c5ce017f16b",
+            "bytes": 160568586,
+            "binary_sha256": "4a3985caab906d311f0cbc4aac395664c56ee375a17f0d2c79c8445f62a897e1"
+          },
+          "macos": {
+            "name": "lightcraft-cli-0.23.0-macos-universal.zip",
+            "archive_sha256": "bfbc70891314a1f6486d23c1e2f0264d3b6b294cd0531041be4097fadc76b0ba",
+            "bytes": 162925845,
+            "binary_sha256": "eaf2e9e458720a90d578a6f84159ad08a7541779ffbc6e6681d18dd9ef7ce689"
+          },
+          "windows-x64": {
+            "name": "lightcraft-0.23.0-windows-x64-portable.zip",
+            "archive_sha256": "e2098447cfe78dbbf4e0a52e73ea63f75eaa543b93ee5a3571cbbb0373965fe6",
+            "bytes": 161150491,
+            "binary_sha256": "9950b59351c2ad6cc3651bdc1c4d0621544d4906429d21425e9daf451e354f18"
+          }
+        }
+      },
+      "video_roles": [
+        "photo_color",
+        "raw_development"
+      ],
+      "card": "skills/native/apps/lightcraft.md"
+    },
+    {
+      "id": "anicraft",
+      "name": "AniCraft",
+      "purpose": "2D vector animation, timelines and keyframes",
+      "executable": "anicraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/anicraft",
+      "documentation": "https://github.com/storytold/anicraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.3.0",
+        "version": "0.3.0",
+        "commit": "e2e8a68d6791d088553fb295d6820f2eb72015b7",
+        "smoke_tool": "anicraft_document",
+        "assets": {
+          "linux-x86_64": {
+            "name": "anicraft-0.3.0-linux-x86_64.tar.gz",
+            "archive_sha256": "c83b78c1293bf37920aefe8bdca4443cf1d53fec450499872fc7fe5243eb114d",
+            "bytes": 35773176,
+            "binary_sha256": null
+          },
+          "macos": {
+            "name": "anicraft-cli-0.3.0-macos-universal.zip",
+            "archive_sha256": "98cad0029ea455448c737bcefa0abac257dd8728fb25147d349a2af52e688607",
+            "bytes": 24326370,
+            "binary_sha256": null
+          },
+          "windows-x64": {
+            "name": "anicraft-0.3.0-windows-x64-portable.zip",
+            "archive_sha256": "0517bb09cd3ba8a053b7f8d44d3c34b5cda834f27501fcb8279b1ae2b6828514",
+            "bytes": 35927992,
+            "binary_sha256": null
+          }
+        }
+      },
+      "video_roles": [
+        "vector_animation",
+        "character_animation"
+      ],
+      "card": "skills/native/apps/anicraft.md"
+    },
+    {
+      "id": "gridcraft",
+      "name": "GridCraft",
+      "purpose": "Workbooks, typed values and formulas",
+      "executable": "gridcraft-cli",
+      "confinement": "os_only",
+      "args": [
+        "mcp"
+      ],
+      "repository": "https://github.com/storytold/gridcraft",
+      "documentation": "https://github.com/storytold/gridcraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.20.0",
+        "version": "0.20.0",
+        "commit": "fc9fd456b70041e7beced6d295085b83349c3ea3",
+        "smoke_tool": "inspect_workbook",
+        "assets": {
+          "linux-x86_64": {
+            "name": "gridcraft-0.20.0-linux-x86_64.tar.gz",
+            "archive_sha256": "c990bb81168d50382ac5194b09cb93db4cd37a21ccd517c190f5557f57233165",
+            "bytes": 63805153,
+            "binary_sha256": "a7bff9fb5164ca94d03bfba781df88cc3ce9abe835c608a39093095c05812780"
+          },
+          "macos": {
+            "name": "gridcraft-cli-0.20.0-macos-universal.zip",
+            "archive_sha256": "bc35bdc767ee4e058688d4c96b70946163bfb2ed5aea009af6d9521d2b14f9cd",
+            "bytes": 21049868,
+            "binary_sha256": "43525785215c134cbc64109d3e9929968e87dd2ccead9b35af37932730f99715"
+          },
+          "windows-x64": {
+            "name": "gridcraft-0.20.0-windows-x64-portable.zip",
+            "archive_sha256": "947fc02b71b3b9a7ee69fa4e3f3c769427349f2e2da588a2c06bf471021563ca",
+            "bytes": 63113797,
+            "binary_sha256": "e969f83eafabe70f34bd9426aab871d5c8d539f8f890bf47f972e5ab220687f8"
+          }
+        }
+      },
+      "video_roles": [
+        "data_tables",
+        "data_charts"
+      ],
+      "card": "skills/native/apps/gridcraft.md"
+    },
+    {
+      "id": "designcraft",
+      "name": "DesignCraft",
+      "purpose": "Page layout, stories and publishing",
+      "executable": "designcraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/designcraft",
+      "documentation": "https://github.com/storytold/designcraft/blob/main/docs/mcp.md",
+      "release": {
+        "tag": "v0.22.0",
+        "version": "0.22.0",
+        "commit": "d1cedf0989c950dabd1204e6e343b40510f42feb",
+        "smoke_tool": "inspect_document",
+        "assets": {
+          "linux-x86_64": {
+            "name": "designcraft-0.22.0-linux-x86_64.tar.gz",
+            "archive_sha256": "cef3956cbbd4df1087bc845200e59e5c478666a40b1829d4b96592e007fd9ba6",
+            "bytes": 138845703,
+            "binary_sha256": "5f2f9d232bf2750b55f17e7517a2729cdcc7f118a6d3bd61002d6bb7d95a059f"
+          },
+          "macos": {
+            "name": "designcraft-cli-0.22.0-macos-universal.zip",
+            "archive_sha256": "f960151bfabac87b6aa413a7ebe92722127db3c9ce2d02b2b6353627ef0e5680",
+            "bytes": 124500957,
+            "binary_sha256": "1409480bbc1229066a393602b63fc53eda8d6218c42021bfeeb4b9788e758346"
+          },
+          "windows-x64": {
+            "name": "designcraft-0.22.0-windows-x64-portable.zip",
+            "archive_sha256": "975b67734e1c8f681d31ee070811d30655d7443ece5dafa2598783af818c2b9c",
+            "bytes": 140102135,
+            "binary_sha256": "6ad7eb780351e3fee36b12c2627bd6002f2e469e2f543019c1de6164167bee3b"
+          }
+        }
+      },
+      "video_roles": [
+        "page_layout",
+        "document_explainer"
+      ],
+      "card": "skills/native/apps/designcraft.md"
+    },
+    {
+      "id": "materialcraft",
+      "name": "MaterialCraft",
+      "purpose": "Procedural PBR materials as node graphs",
+      "executable": "materialcraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--headless",
+        "--read-root",
+        "{work}",
+        "--write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/materialcraft",
+      "documentation": "https://github.com/storytold/materialcraft/blob/main/docs/control-protocol.md",
+      "release": {
+        "tag": "v0.5.0",
+        "version": "0.5.0",
+        "commit": "c913d46dd0d04061be13b885212dc366e6a89123",
+        "smoke_tool": "session_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "materialcraft-0.5.0-linux-x86_64.tar.gz",
+            "archive_sha256": "f7a3edc749fb650e0504d7256019d9f54fb9f626b420f29c94b8f8225ff03f39",
+            "bytes": 88654332,
+            "binary_sha256": "f95af4087c117984dab24c7564d6cb421d9c1542666ef15c9551113bf0380b7b"
+          },
+          "macos": {
+            "name": "materialcraft-cli-0.5.0-macos-universal.zip",
+            "archive_sha256": "8eb943f46ea2b32de7a54a8579f54fce3b4257cb09fc3c99fb34d786a9b75d0c",
+            "bytes": 58554220,
+            "binary_sha256": "82bb1333727b3578572878e429f7829ce12e07835269b1a06a105d9f916d89f1"
+          },
+          "windows-x64": {
+            "name": "materialcraft-0.5.0-windows-x64-portable.zip",
+            "archive_sha256": "57731c74da871ee9909d0fb6f05f9333884ce11ef4c42d69cf750d0f4439f167",
+            "bytes": 89748471,
+            "binary_sha256": "b375331887bc81690ba53931695fea077a63c3ed5bb55140efe4d09381b174c1"
+          }
+        }
+      },
+      "video_roles": [
+        "pbr_materials"
+      ],
+      "card": "skills/native/apps/materialcraft.md"
+    },
+    {
+      "id": "texturecraft",
+      "name": "TextureCraft",
+      "purpose": "3D texture painting, mesh baking and PBR export",
+      "executable": "texturecraft-cli",
+      "confinement": "read_write",
+      "args": [
+        "mcp",
+        "--headless",
+        "--automation-read-root",
+        "{work}",
+        "--automation-write-root",
+        "{outputs}"
+      ],
+      "repository": "https://github.com/storytold/texturecraft",
+      "documentation": "https://github.com/storytold/texturecraft/blob/main/docs/control-protocol.md",
+      "release": {
+        "tag": "v0.7.3",
+        "version": "0.7.3",
+        "commit": "ba453860ff28cca2a571b95cebbe19753a8713e5",
+        "smoke_tool": "session_inspect",
+        "assets": {
+          "linux-x86_64": {
+            "name": "texturecraft-0.7.3-linux-x86_64.tar.gz",
+            "archive_sha256": "f60e0afed85e8a9a8eac5d8f880f1e0762c04ea36733cc2bd65ff2beac1e2d4e",
+            "bytes": 71245679,
+            "binary_sha256": "a4a4ca7a6b20f1670756c6e75020ffc0998208ad05815a380a0e212f40c9b669"
+          },
+          "macos": {
+            "name": "texturecraft-cli-0.7.3-macos-universal.zip",
+            "archive_sha256": "cd4c28da16e2b053eba2c0f7366bda4f060d00bf0d6fd7f5ace961f8339b7e42",
+            "bytes": 28866820,
+            "binary_sha256": "81423fa35abfcef58c9016e755d5a2d687703b8536f8e960b273d024924b90fd"
+          },
+          "windows-x64": {
+            "name": "texturecraft-0.7.3-windows-x64-portable.zip",
+            "archive_sha256": "20ed7848d24b342f05bd3491c4ac5593b244a21ff7b2f798f4934a68528d02cd",
+            "bytes": 73726110,
+            "binary_sha256": "7d6fe6de79bfa70ef73384edd38f7a25a0c8587fa286273b8915c9e8a3f8b52c"
+          }
+        }
+      },
+      "video_roles": [
+        "texture_painting"
+      ],
+      "card": "skills/native/apps/texturecraft.md"
+    }
+  ],
+  "reviewed_binaries": {
+    "000100860eb14b641da48e5e0d2dcd6dcc5ddcd65a4b267a0ef2fcdfadcdd984": {
+      "app": "gridcraft",
+      "version": "0.10.0",
+      "asset": "gridcraft-0.10.0-linux-x86_64.tar.gz",
+      "archive_sha256": "b78a28605cd34594fc35dfc1ad36a924054571a1382625fb7506fd70cdfb9197",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "007a6afe8717df1bc15aebf9b7a255876d88a79c2508c1e7ca886a5c16dbb1a0": {
+      "app": "photocraft",
+      "version": "0.20.1",
+      "asset": "photocraft-cli-0.20.1-macos-universal.zip",
+      "archive_sha256": "e006ef0ae3ca46cbf55c1235a7105f896750373e4f87bc2ae875ad822c994d5d",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "017f8d86b299d5df24849c319d97962caa109aeaa7120f25f9e6ef2feb0eee3a": {
+      "app": "designcraft",
+      "version": "0.19.0",
+      "asset": "designcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "30245ba54b026437dc5563a3ad483c1217b7ccbe19871dc7261187311d3b7b74",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "01b751356422d966941720fbd7d2f29e90c0d7b60774a1e1442115310f0835b0": {
+      "app": "vectorcraft",
+      "version": "0.12.0",
+      "asset": "vectorcraft-cli-0.12.0-macos-universal.zip",
+      "archive_sha256": "29d97dd6cbef0457824bc54202620d9589adb65bfe5e13459866531747dec5df",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "037d88a98cd844138480951a1274ca8669cd0949bd61439af2d9b455c021aac8": {
+      "app": "soundcraft",
+      "version": "0.15.0",
+      "asset": "soundcraft-0.15.0-linux-x86_64.tar.gz",
+      "archive_sha256": "16ef23ef62ec20f5fcc53e04abaaff527095e505f5608b47ab1b72b1c8e9ed20",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "0400a498d7df3304cac0b466452568c4da0e03bee858fb9aa189392e39986db3": {
+      "app": "effectcraft",
+      "version": "0.8.0",
+      "asset": "effectcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "a8b133b53f29c967690295cd6652dc894257b132424ee68b680bd09908aa3553",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "042c684e8a15e10e9ebabfd606dd09340e319f2d84712052c7573a051a0de054": {
+      "app": "gridcraft",
+      "version": "0.11.1",
+      "asset": "gridcraft-cli-0.11.1-macos-universal.zip",
+      "archive_sha256": "5a1bde181fc38e09e3c3661c33d6b8e924032dc0950de2ba236913294ed3a653",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "047a4b910e2c152d255879ce61ae1478f929b3fa5dfb4d0184f32f5d4be4fe47": {
+      "app": "designcraft",
+      "version": "0.18.0",
+      "asset": "designcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "21680591f9c263001f41d86d21d76ddf2e644141e67bd9b5c4f0444187be36e2",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "052a4876c5c23937032425bbe26aaf3520c41aa1823348ea1d5fbd4f8fc7867f": {
+      "app": "effectcraft",
+      "version": "0.19.0",
+      "asset": "effectcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "7ec9391dae775f7ce7e7291268f7b1233228c1bade83ced8840303535c951970",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "05483584e57ed3714fcfc3b8876f104fa0c23af6e6f8339754fdbbecabba9e13": {
+      "app": "filmcraft",
+      "version": "0.19.0",
+      "asset": "filmcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "76149343c19700ba6ac905fde8a019e0917d06507f426a5938396d97a1ca2124",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "055261ba191d09c46bb2e98777e727789297b7a49cda255fc48733df7c48ab90": {
+      "app": "filmcraft",
+      "version": "0.17.1",
+      "asset": "filmcraft-0.17.1-linux-x86_64.tar.gz",
+      "archive_sha256": "397ae9fece559b37863b4b076af46a63b6e4387c35f781709e4efad14fe71ebe",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "05982fe44214f6174ffb54166d100e2362cf90811f2480235f3ecbaa0a3a75c2": {
+      "app": "filmcraft",
+      "version": "0.12.0",
+      "asset": "filmcraft-0.12.0-linux-x86_64.tar.gz",
+      "archive_sha256": "ddff0a2ec0d89e5e9e65644ed724b5b79959600b1602fd4ea6653b5a54bf88fd",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "064a1f55cde5f6e1ac04bcd3a5b72e5d7366905f3d7333793e78dda0c109d33f": {
+      "app": "filmcraft",
+      "version": "0.18.0",
+      "asset": "filmcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "0179f05b20db855bfd3def9136ce60dee59f22d2dcbfcf23e4a6256e0c153b05",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "09847e4927bcf588a320a858a7d5adbceb32b5d4caceea4fa724fdcd16d176af": {
+      "app": "materialcraft",
+      "version": "0.4.1",
+      "asset": "materialcraft-0.4.1-linux-x86_64.tar.gz",
+      "archive_sha256": "43115f8d3e2fee8f9f29bc07b03c984c2e8f6d04e0e1959439d73ec5cdf6830e",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "09be99a170378a04e9adea5204fb97188f99c81a65ff71288466653a096e1e68": {
+      "app": "soundcraft",
+      "version": "0.21.0",
+      "asset": "soundcraft-0.21.0-linux-x86_64.tar.gz",
+      "archive_sha256": "865c004305f8704fc5568b94a28db6f6ce5c2809a0a3ce34a02f62c07fdacf98",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "09e6a05f80e3c21944d81be60ff48764b983644a107e60ffa23cf560725de431": {
+      "app": "gridcraft",
+      "version": "0.13.0",
+      "asset": "gridcraft-cli-0.13.0-macos-universal.zip",
+      "archive_sha256": "3db52969cf7621fdfdaebd123f72d5b1de343f63d3b52ec5a4a964f5605986ac",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "0a63a2b6d2334b974e3c3fcdc9dfed337a7ec0391678aa828c604cafafebaf43": {
+      "app": "vectorcraft",
+      "version": "0.23.0",
+      "asset": "vectorcraft-0.23.0-linux-x86_64.tar.gz",
+      "archive_sha256": "07c24a6094fb457c665b95848d55bfbd05460354bc0eac9b4ec9f9467a8b1e31",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "0d0ce615427bb916c95dd26474235b07641f8017f7436a0c9fcf53ece4420564": {
+      "app": "photocraft",
+      "version": "0.24.6",
+      "asset": "photocraft-cli-0.24.6-macos-universal.zip",
+      "archive_sha256": "5550efeeae6c8998746de67816a5ad5d350a0ac9db20456f6da773810fbf530a",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "0d311b2b5ac8556cf5e446de0e8d924f29a7f75991ccd33792414d01876c79aa": {
+      "app": "effectcraft",
+      "version": "0.9.2",
+      "asset": "effectcraft-0.9.2-linux-x86_64.tar.gz",
+      "archive_sha256": "916d35d7dc0fd5650b57f576e6556256d05dedf93e83a9740c1892319bb4ac1c",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "0d3c35b88af2ed5be2fd6fd9875f4a7800277515b3f20145b1dc22d35dedce4b": {
+      "app": "effectcraft",
+      "version": "0.24.1",
+      "asset": "effectcraft-cli-0.24.1-macos-universal.zip",
+      "archive_sha256": "2781eda194372ad47f4c0c7df8b1d38501a3e90bb499282f57e9598a85958673",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5"
+      ]
+    },
+    "0e0257954e2a5aa7b4d6a45c73a52f4c5f8cab9d5b4aad9b715d683a1c1a95f8": {
+      "app": "vectorcraft",
+      "version": "0.21.0",
+      "asset": "vectorcraft-0.21.0-linux-x86_64.tar.gz",
+      "archive_sha256": "2ffd00fb349318e7e92e97af377cffd818f1726451b7f2189e92f2267eb34c21",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "0f44b3c934ac87e823c173ffa61e6c0ae3a952143447ffe0875fb9029104eeda": {
+      "app": "vectorcraft",
+      "version": "0.14.0",
+      "asset": "vectorcraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "5b34a05f123ca4cc611e8ce69a83106daed8ea288baf63e1abb99a42cb3b486d",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "10903539dc3fa9980fb4937f15afbcc551f82503a1ed98b26cb11c07b08772f9": {
+      "app": "materialcraft",
+      "version": "0.1.2",
+      "asset": "materialcraft-0.1.2-linux-x86_64.tar.gz",
+      "archive_sha256": "22b782c3b4147893c3d9c5a7e6965778fc8d80b4ccfdd1abc2012a3ba206fe4d",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "112ccbcd1f5a5639aef751b614c03c38e816dc5daa6eaa815164d1f2b93ceee7": {
+      "app": "gridcraft",
+      "version": "0.8.0",
+      "asset": "gridcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "564f7d087b880b7f16aa60ae50a1cbe9d37b4ed449eb29b2646ea584479bab07",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "11f982819f6f36d64df89d3dd3f0bb7abf2f778a8f4441042f03c47533cd741d": {
+      "app": "photocraft",
+      "version": "0.21.0",
+      "asset": "photocraft-cli-0.21.0-macos-universal.zip",
+      "archive_sha256": "17199a41ea53abb023b16ef34dd7908d0e4f317af73c488a7000f812a07df802",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "131685318801e941f4c16f0b56ef4112a1b35a6e5d9933ed9dda771eafd42f7b": {
+      "app": "photocraft",
+      "version": "0.20.1",
+      "asset": "photocraft-0.20.1-linux-x86_64.tar.gz",
+      "archive_sha256": "398787d58fe46919e99c9f56e35545549ef0aaab007f869a92beff7d9fe52234",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "13507ca472469f0604564b64ca2861bce670b80069baed70f64dea3f3966ee6e": {
+      "app": "lightcraft",
+      "version": "0.16.0",
+      "asset": "lightcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "64f127f132a1a59074d3d4746cfbd265ed4ad30abc6fa74f15fa3591cce5dc3e",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "1409480bbc1229066a393602b63fc53eda8d6218c42021bfeeb4b9788e758346": {
+      "app": "designcraft",
+      "version": "0.22.0",
+      "asset": "designcraft-cli-0.22.0-macos-universal.zip",
+      "archive_sha256": "f960151bfabac87b6aa413a7ebe92722127db3c9ce2d02b2b6353627ef0e5680",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "1473865108e319da2e02c8b5792959a3569594f3ed3152f21a5cfcd1d969c371": {
+      "app": "lightcraft",
+      "version": "0.9.1",
+      "asset": "lightcraft-cli-0.9.1-macos-universal.zip",
+      "archive_sha256": "d2b6e60050f0266193162779676a4194f5ffc4ec5fd9f9e818f8ec66b2e70c8c",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "157e10bc66afc1ed006fe0e6cad05e5d2b54cbbe7d6dea5ec2f5816f5fe3e604": {
+      "app": "photocraft",
+      "version": "0.22.0",
+      "asset": "photocraft-0.22.0-linux-x86_64.tar.gz",
+      "archive_sha256": "eedeafa4675dfbd1f2351e6bfa4b82f54453694eb36da1bbd5ca8bbf5f54f202",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "16fbb244d69d5c32dd60435e95b1c893d04bf7ef6e3d37fb967eecb57f6e0bea": {
+      "app": "photocraft",
+      "version": "0.15.1",
+      "asset": "photocraft-0.15.1-linux-x86_64.tar.gz",
+      "archive_sha256": "b622be40355513056f8152afe895d0a05c1bc3c344a027f772a9a12fa3d1c223",
+      "first_reviewed_in": "v1.5.7",
+      "reviewed_in": [
+        "v1.5.7"
+      ]
+    },
+    "18bd83ff1385e9a03c3270575f15b59a03b7f2ca55f4b37265c016f608ac9f45": {
+      "app": "designcraft",
+      "version": "0.12.0",
+      "asset": "designcraft-cli-0.12.0-macos-universal.zip",
+      "archive_sha256": "3a8ebebf03ded56a5b5128f80ec7859351adad94fd8964fd7991acf648a0cd7c",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "18d4d47e81b0a165e2291eb5713c288c525390e3b2a9d7e28c7218296f2b3678": {
+      "app": "soundcraft",
+      "version": "0.17.0",
+      "asset": "soundcraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "309bfecbb3044c16f0a200d64b58b341834089fa78211f722afb50eb05566d71",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "1ac09e0d342434e0fcd28b0d6faec04e7f2fb10dcb35cb95bbbc99f98328f842": {
+      "app": "effectcraft",
+      "version": "0.16.0",
+      "asset": "effectcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "39161cb285bcacb290cb55e195a5b116ab8fc314e5a24280cb1e40ed916d508a",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "1b247ce8dfc471121735aa770ec9c2880f099d22e9fca4c79377359cc110c804": {
+      "app": "effectcraft",
+      "version": "0.20.0",
+      "asset": "effectcraft-cli-0.20.0-macos-universal.zip",
+      "archive_sha256": "adc713ed5049983bec00c651f307e122074ac542ca48e6a43011dfbfb0f10e16",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "1b32753cf5bccd53c3bdc2971600950db4ab54719fb8300134a7b8eef37a4579": {
+      "app": "designcraft",
+      "version": "0.11.0",
+      "asset": "designcraft-cli-0.11.0-macos-universal.zip",
+      "archive_sha256": "f70cde1d39cfa8307db7aa036d5fce66a509e47d4059d984b93b0a4ce26b974d",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "1bfc0a2dfeadfe43279597c8b97a5a51f0d2f5ee5d6fbc5801ce571dd64134bf": {
+      "app": "lightcraft",
+      "version": "0.20.0",
+      "asset": "lightcraft-0.20.0-linux-x86_64.tar.gz",
+      "archive_sha256": "8cb5eed825b2dd9e0fa42680129d3e5aa718f07196d67cc5d05741f0e6a9cc25",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "1c2817ab876a59742fff9351bc644dfb842b677dcfeb471a3d442abc7e897b9f": {
+      "app": "designcraft",
+      "version": "0.14.0",
+      "asset": "designcraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "25c87be759d35a81ca44e1f625ed4304b16e5aab6a03a1051bca498a81bfc547",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "1cd7016eecec853764db523a5f24a553a7dcf607cb0cd934360ff8a9ee93804e": {
+      "app": "lightcraft",
+      "version": "0.13.0",
+      "asset": "lightcraft-0.13.0-linux-x86_64.tar.gz",
+      "archive_sha256": "873c795e641ea8c345e02e4895f6c2659015e531420f68352ca3421aa9b8edcd",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "1d06a2c90180d0354626bb14a9c13f0ca219fd2ed28d3b58e42a7f67a942a9b6": {
+      "app": "soundcraft",
+      "version": "0.17.0",
+      "asset": "soundcraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "646428febf39eb4f48059c9e32f3e42efa58dfaf15f1a9abb4634bb54a655868",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "1e245e3a024aace5ff8cf141c671c317157a8219b63d294aa710185953f69977": {
+      "app": "texturecraft",
+      "version": "0.7.1",
+      "asset": "texturecraft-cli-0.7.1-macos-universal.zip",
+      "archive_sha256": "5a38a19576c0c99f09833ef16da570def8ea62331c6985612e6b2f3997d1f685",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "1fbc285721024952b57c02659f5036b7df2ef66877bb7e096e0a6ad817f4d7d9": {
+      "app": "photocraft",
+      "version": "0.12.0",
+      "asset": "photocraft-cli-0.12.0-macos-universal.zip",
+      "archive_sha256": "9aca69821c1f84a1ebab4b9ee4e86ceba3e995ef8a676b7b4394bfe67486fb0e",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "2230a4e4323e3bd9238751bd12b9536c5526f390dd4bda555b38d3912fbeb2e2": {
+      "app": "photocraft",
+      "version": "0.20.2",
+      "asset": "photocraft-0.20.2-linux-x86_64.tar.gz",
+      "archive_sha256": "09e013d68d8313eb0b1cd6f24612f5b5fd0d993fffe3a7c12cecdfe5cd131a46",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "23aafe6a8abeb941859d55712ec7894694282b16f771ec674350e8ef2657352f": {
+      "app": "photocraft",
+      "version": "0.21.0",
+      "asset": "photocraft-0.21.0-linux-x86_64.tar.gz",
+      "archive_sha256": "3115e56cc646dbad3541e39b6323b8a24318fee6194d784ddf6d065f7b5d2d37",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "241e1c77dd006ed01d12bea10d18ff7f5af7fe8ff00d39aa9d78b50af34b244e": {
+      "app": "filmcraft",
+      "version": "0.21.1",
+      "asset": "filmcraft-0.21.1-linux-x86_64.tar.gz",
+      "archive_sha256": "899e882e0b09ecbb7f3903b3babc61e774fb9c517074e3f0c47afb1b91b9a172",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "24443bf276674dd76c15d1c0d689f135317923c916b7f2e62d8a85fd487db3a0": {
+      "app": "soundcraft",
+      "version": "0.17.1",
+      "asset": "soundcraft-0.17.1-linux-x86_64.tar.gz",
+      "archive_sha256": "e7ac140bb9fd69ade4dd02643af8e5d4c14a5c82cd670b2030e52688febb3cb4",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "25f7f84e5381300805b69aa268835a6e6b9e6a32c74a1f441f5c38652bb043c5": {
+      "app": "lightcraft",
+      "version": "0.17.0",
+      "asset": "lightcraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "79e111ca32152b869a285bfe3c05548a97132f8c5e1f711f41e0083200a96590",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "263f380db55e5fed6855b1694a32a0af54aabc43eeb2e7cbfcbcc984ce06d443": {
+      "app": "effectcraft",
+      "version": "0.25.1",
+      "asset": "effectcraft-cli-0.25.1-macos-universal.zip",
+      "archive_sha256": "f498e407a82f6ba08067160025301e64723706efc45c963c495a0f7fed78c8ff",
+      "first_reviewed_in": "v1.6.6",
+      "reviewed_in": [
+        "v1.6.6"
+      ]
+    },
+    "26e5ce4bdf9d653ae416e11bf45e79bdb1b6922b2d0e17a6ea16e7a3b18cdd04": {
+      "app": "photocraft",
+      "version": "0.23.1",
+      "asset": "photocraft-cli-0.23.1-macos-universal.zip",
+      "archive_sha256": "a6ecdc6d4add02881642bda0a0b191b4974118651f2ec5641dc71b2c3ff4b752",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "27d4bc6358dc3658f82b20014a3c0318a79c2db9ea1869c5d1520fffcb577cce": {
+      "app": "gridcraft",
+      "version": "0.18.0",
+      "asset": "gridcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "4d9b6ef518a5740007a88bcad1551c09bd90f0c6829b1a4622364d85b92f5556",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "294e2c1807fe523c801d0e56bc8e7b230f8ba2df2fa2ff734194ff9cc5edf75b": {
+      "app": "effectcraft",
+      "version": "0.26.0",
+      "asset": "effectcraft-cli-0.26.0-macos-universal.zip",
+      "archive_sha256": "07bab56824ada3801cefee396beb901b275196fcbe9da80dc967744dc1703a90",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "2a6bf8952c0b1d2af6652ff690886e7e13bcdb066b66eba43f3f7300de416608": {
+      "app": "filmcraft",
+      "version": "0.15.0",
+      "asset": "filmcraft-0.15.0-linux-x86_64.tar.gz",
+      "archive_sha256": "22b106b4ca6294d9b3e9a4af40b40a653a1897437364805046a01ddbaa4b22c1",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "2b17c41ee7283530bd4eec613cca0e173df4b49db8eb203f17c589aae42c25f4": {
+      "app": "effectcraft",
+      "version": "0.23.0",
+      "asset": "effectcraft-0.23.0-linux-x86_64.tar.gz",
+      "archive_sha256": "13d9ab23b75be7b8a71775cc9402e0f832280b166147467282557e9c6a21d3d2",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3"
+      ]
+    },
+    "2bc9bd64c4c19394c270d5f6e223d9c1f630f905e9ad13b7dedb9024ca2a6133": {
+      "app": "gridcraft",
+      "version": "0.8.0",
+      "asset": "gridcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "4a029e20da86bad46706339ce4516a20445c131c0d82f6a114772208c5d831b3",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "2d44b9a64c240170596bab9290d77af5cd3854406c6d3011881e58dcb6d516d5": {
+      "app": "soundcraft",
+      "version": "0.12.1",
+      "asset": "soundcraft-0.12.1-linux-x86_64.tar.gz",
+      "archive_sha256": "b0a56bd6b5d27de6b12e354580c362be6f59125ea58f573044c84f6a7da87780",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "2df074d0baa4d2781591d8623d59d4b22df43ec5bd194da2c18c34f6c7c30589": {
+      "app": "soundcraft",
+      "version": "0.20.1",
+      "asset": "soundcraft-0.20.1-linux-x86_64.tar.gz",
+      "archive_sha256": "caefcf85c4f1138717d592d31ce5be07f2fca616ec36d63fac6760cdefbe28a9",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "2fbc2865ee89f345b06747d7275d82274c740b4d7b42e16583ed534fdd69d7e9": {
+      "app": "filmcraft",
+      "version": "0.20.1",
+      "asset": "filmcraft-0.20.1-linux-x86_64.tar.gz",
+      "archive_sha256": "3e4fea3cb8d473e68f189a0a8792ba46160fab507adab3ab8920073fd41f24fa",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "3052e937160ba374ea2a9ed9519a9a28b6b585cf826a495208bc2a1a708cca0a": {
+      "app": "photocraft",
+      "version": "0.8.2",
+      "asset": "photocraft-cli-0.8.2-macos-universal.zip",
+      "archive_sha256": "38fd0463f20bc6600aac75ad5e9dd5ec4c35ef23b1dd86ea18a390580c074eac",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "3095d69c3d8cd60e8159c21b5220cb7472f2a32ab5c8480b0d370f9a347cc1d6": {
+      "app": "designcraft",
+      "version": "0.21.1",
+      "asset": "designcraft-0.21.1-linux-x86_64.tar.gz",
+      "archive_sha256": "211e74b9f5cee5bfc3cdb46983d0bdb1fdbd09164bfd807f4ff70706935d40ae",
+      "first_reviewed_in": "v1.6.6",
+      "reviewed_in": [
+        "v1.6.6"
+      ]
+    },
+    "30a76c65acad5d73de7a6d43a74c3c09665bb6b4d413255d8740fc31232f14ce": {
+      "app": "vectorcraft",
+      "version": "0.20.0",
+      "asset": "vectorcraft-cli-0.20.0-macos-universal.zip",
+      "archive_sha256": "c840d5b6b278b50f938bfced99e121aaa76e2065c84fdb377182126e5df3f33f",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "3137ccca729ededf1627c22976e2b8ebb64d5763580541abfb7c55c10a6ffc44": {
+      "app": "vectorcraft",
+      "version": "0.22.0",
+      "asset": "vectorcraft-0.22.0-linux-x86_64.tar.gz",
+      "archive_sha256": "6e812a92caec4dba23fd74734fa20a327886ef20427b55f2f887fe9334a0933f",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "31ce1ee017b76f3b0f97c6166dcb60e8607189b3f123be64f8cf93c2e42f7f2d": {
+      "app": "photocraft",
+      "version": "0.7.0",
+      "asset": "photocraft-cli-0.7.0-macos-universal.zip",
+      "archive_sha256": "caf41eee1827ef740bc4495fb1fee77f6a4e0be82fb131106ad06cd591fd8091",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "3211a8dccb86b7365fb568bcc1d9f4e41378d9429a1fb000742cf26d5d3ec96d": {
+      "app": "gridcraft",
+      "version": "0.14.2",
+      "asset": "gridcraft-cli-0.14.2-macos-universal.zip",
+      "archive_sha256": "79ce97d3cc1746a1d420ba59c90bcd3d01a27b00009b8627a0dc90cca4be5941",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "33129b52859e83106b027d41fcbc65d994bb0b5db32cf1ad2b3187bd547c498c": {
+      "app": "filmcraft",
+      "version": "0.7.2",
+      "asset": "filmcraft-0.7.2-linux-x86_64.tar.gz",
+      "archive_sha256": "4171c4bf5f57fd29475655f8a6df4719feda8c8f3ed95b2475d8dc112ad3be86",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "3656ca391481d5d3d64eac75ed07e120a7ca73bd3fc25b74b3095819da8586a8": {
+      "app": "photocraft",
+      "version": "0.20.2",
+      "asset": "photocraft-cli-0.20.2-macos-universal.zip",
+      "archive_sha256": "25f90078e0a3201ac4bd7778bbb4f6de1f2b67357c98e1cc54052d6240eaaa35",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "36e0bc13bb75b4e6f604ca55129f94d7e4a47f6847e33f5a9b603d8763a10630": {
+      "app": "photocraft",
+      "version": "0.24.2",
+      "asset": "photocraft-0.24.2-linux-x86_64.tar.gz",
+      "archive_sha256": "ec4dd0d51abbe89921ceea5af77e6d14f1799ecbac081df30d0eb43670a1276b",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "3700f145b65fb8e78c78d51077868edb3bc0d756f4f0acf3afd8ed3cd202d114": {
+      "app": "gridcraft",
+      "version": "0.7.0",
+      "asset": "gridcraft-0.7.0-linux-x86_64.tar.gz",
+      "archive_sha256": "c01bc2dc4295556f53810dfed4a85a3f58388552c157a103e10626c069b39e1c",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "37883f4fb8707c34358d238e930de5666ae97d2a42c2db6bd8d66264a8acaa4e": {
+      "app": "soundcraft",
+      "version": "0.7.0",
+      "asset": "soundcraft-0.7.0-linux-x86_64.tar.gz",
+      "archive_sha256": "8d7afbe5fe433cb338b7ccee0820285d6ce1bfc8c006d551ca8840c27a911ab2",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "3b667eca52ed559453f40f53f025c97e077410fb6f312df0f0eede7cdaf602c1": {
+      "app": "texturecraft",
+      "version": "0.6.1",
+      "asset": "texturecraft-cli-0.6.1-macos-universal.zip",
+      "archive_sha256": "80a65494a740d100797d54a55c43ff32ee40ee19678eebae8200f52cbba33bdc",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "4105d204897675d5a7737cc295cccf0175a75040e653e00681b1e27dac9dd583": {
+      "app": "filmcraft",
+      "version": "0.17.1",
+      "asset": "filmcraft-cli-0.17.1-macos-universal.zip",
+      "archive_sha256": "ca0749fecd44c51caee419d90938d24ce322340d7af1d1660605166f1ecd2755",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "410c6b6403e1f9d6d3547646e36859a616060a3d8661a5c580489baeaec55786": {
+      "app": "vectorcraft",
+      "version": "0.23.0",
+      "asset": "vectorcraft-cli-0.23.0-macos-universal.zip",
+      "archive_sha256": "beab784c2971caa7fd5ab48058e2af69c3c8bf76ef8abfb78e36bdf5b76dee20",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "42d938393a1139db205df0222dfa871be5eb46632aff2fddcfd7c6378c884c6b": {
+      "app": "filmcraft",
+      "version": "0.8.0",
+      "asset": "filmcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "54cb2d572c24cd5e32a54bedd8fdd15df86eaa66bf188a75c2de81fbd99ed90d",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "43525785215c134cbc64109d3e9929968e87dd2ccead9b35af37932730f99715": {
+      "app": "gridcraft",
+      "version": "0.20.0",
+      "asset": "gridcraft-cli-0.20.0-macos-universal.zip",
+      "archive_sha256": "bc35bdc767ee4e058688d4c96b70946163bfb2ed5aea009af6d9521d2b14f9cd",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "43e67f5e170a0e5a559fdd3b986c8ce7a074615a7508095453cf97a19c00a8b8": {
+      "app": "lightcraft",
+      "version": "0.18.1",
+      "asset": "lightcraft-cli-0.18.1-macos-universal.zip",
+      "archive_sha256": "519b9dcaef272a0472604f333acb40a4380df731ef810e738e42f099e3a868b9",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "447eca93b1a5d3f8d413839d0619afb9a8bd0a4e3ac825dd78da6013f4b92d1a": {
+      "app": "effectcraft",
+      "version": "0.21.1",
+      "asset": "effectcraft-0.21.1-linux-x86_64.tar.gz",
+      "archive_sha256": "ec39afa51fb0a2c0b58a8c1102325e2355016fe754563d24075fa29b3e1c5315",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "4549ff8955ed1843fdd43c0db6e7107157a5480179ff33a61dd6e670fef16ac0": {
+      "app": "soundcraft",
+      "version": "0.6.1",
+      "asset": "soundcraft-0.6.1-linux-x86_64.tar.gz",
+      "archive_sha256": "f3bfa3735146e4d7b12cd8363b8fe77bbeff31ee95392295033f50b1916efcee",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "463f33fd860520b41a7e1b9674095c79ced9b90793675f69058f0be38f0c995d": {
+      "app": "effectcraft",
+      "version": "0.20.0",
+      "asset": "effectcraft-0.20.0-linux-x86_64.tar.gz",
+      "archive_sha256": "2573100a0a2ce07a69257bda7fa6a7d5252d3b4d32dfef3a1f6d2c95bcb8da23",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "46e02da1185ee2f6d83d5e2d073f96f48729935061b7e6797cc99dfc0278b646": {
+      "app": "lightcraft",
+      "version": "0.8.0",
+      "asset": "lightcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "9fe0ecc69b7f1f3a35a1c630429b3c52fdb4419ba208b5579b4501b938f518d1",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "474a08ba7ccf6f11e249cf086fd550fd184c3da6369939b0d7a0a3e8e1aa2e43": {
+      "app": "effectcraft",
+      "version": "0.11.1",
+      "asset": "effectcraft-cli-0.11.1-macos-universal.zip",
+      "archive_sha256": "8eae2e1e9c13e03d1bc2460501a90d43fc570b37e9b386294c0720eb12aad0f0",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "483a1dc54594a8807a5736e6261fc3d38ea6d336166ebd7cdf8e3fb06d7840d7": {
+      "app": "soundcraft",
+      "version": "0.8.0",
+      "asset": "soundcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "57a2b8776d51880cee69118568a396c09faca6949dcbf50f19879d71d596f5cc",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "49cf4f86226304f07344ef985b3e79eaa4052be72550d58e267fd08901b0c3ee": {
+      "app": "soundcraft",
+      "version": "0.16.0",
+      "asset": "soundcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "25c6b0cb8924198f22e3a6f2771d7dcc9e041a3244a4be445cbde9d00e7dc19e",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "49fa6e3e2e7cb1d3d94e178a778495ca639aaa88a2cb1f6a9c67e8e78ca47de1": {
+      "app": "vectorcraft",
+      "version": "0.21.1",
+      "asset": "vectorcraft-0.21.1-linux-x86_64.tar.gz",
+      "archive_sha256": "383bba06fbde7cb87c7e137937ad516a9a585491c5a927d8631ee54bbf1d4e93",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "4a3985caab906d311f0cbc4aac395664c56ee375a17f0d2c79c8445f62a897e1": {
+      "app": "lightcraft",
+      "version": "0.23.0",
+      "asset": "lightcraft-0.23.0-linux-x86_64.tar.gz",
+      "archive_sha256": "228e148d98f8efc39ff762b5266d44aea65a302778018f871b617c5ce017f16b",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "4d168e81acf5c1fc986eb2a6e5f7cbf73732607aac3423e16494a486a4802ac0": {
+      "app": "filmcraft",
+      "version": "0.10.0",
+      "asset": "filmcraft-0.10.0-linux-x86_64.tar.gz",
+      "archive_sha256": "95d7a1afcb9e2021d3371a011700af6ce2ffe1af0e1cfe99c6fb98b3aa320f80",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "4dbedbae3d5261066aa87c503b02c7d52a0cb5898014cb38ad11b2f659a5ddb9": {
+      "app": "filmcraft",
+      "version": "0.21.0",
+      "asset": "filmcraft-0.21.0-linux-x86_64.tar.gz",
+      "archive_sha256": "4023f8c864ee2bf9b66319cd5b6e719e66c5f49b892720ae78bf62253af8d39d",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "4e7544faab7a110b82f60968d65800bbca9737832c90568cd2991d8a9c7a190c": {
+      "app": "designcraft",
+      "version": "0.16.0",
+      "asset": "designcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "a486fc43cdc8f245edaf737cbb1c9a32860ee18a8dca1bafe08111014e2f1576",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "4eabe8b005bdaf68385b5f724defee63135f995986e2f1e3f1a85648845fa42e": {
+      "app": "vectorcraft",
+      "version": "0.25.1",
+      "asset": "vectorcraft-0.25.1-linux-x86_64.tar.gz",
+      "archive_sha256": "cb648713829a93ba2052110603d9e96f1f61041c39e21c555e3c18b60efe2df4",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7"
+      ]
+    },
+    "4ecd2f3651dde54cf6f0c108ddb06619abb3abfcfde242209d88b87071a2e825": {
+      "app": "effectcraft",
+      "version": "0.21.0",
+      "asset": "effectcraft-0.21.0-linux-x86_64.tar.gz",
+      "archive_sha256": "03fbc998a9790fa949b9033359740ce6610db7d19426f0f3802f53ea70cb824d",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "51d88dbd377c5967d68b835f9b7aeb9d5b5433fc715f0620fa67a494e3274ef6": {
+      "app": "filmcraft",
+      "version": "0.9.0",
+      "asset": "filmcraft-cli-0.9.0-macos-universal.zip",
+      "archive_sha256": "793754cf8c9faa2a2272c5462533fac94d71d07a9abfb9fa29d286fd7cd70d0b",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "52b56b9ada552586711301e921ba45e5190b186b1c1097b86a9c98bb8e221755": {
+      "app": "photocraft",
+      "version": "0.24.6",
+      "asset": "photocraft-0.24.6-linux-x86_64.tar.gz",
+      "archive_sha256": "b4fe2594df1481a3c24348ecfaab2611e8594f757373b70975f5802635a27859",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "53b67a5da690a98aeaa2288170f38bbed57f149825d083b50448f2dfe58401fd": {
+      "app": "texturecraft",
+      "version": "0.4.0",
+      "asset": "texturecraft-0.4.0-linux-x86_64.tar.gz",
+      "archive_sha256": "ed84769ebbad2231666bd000dfce8a3791f2b107766f5d568a5545d5de0844cf",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "5472bc61800adc99a3e82f473454a84fc3cffcbc67f797b1fac1e3611bf7e095": {
+      "app": "gridcraft",
+      "version": "0.17.0",
+      "asset": "gridcraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "14e9374555bc6d2d9c5bc41bb31150bc6a1cb6b4e83d5ab4163fd5d7611b0618",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "5570da407d1511f95e1ffbafb515edaaaee08ad713e6146570493a3d5881c09e": {
+      "app": "effectcraft",
+      "version": "0.10.0",
+      "asset": "effectcraft-cli-0.10.0-macos-universal.zip",
+      "archive_sha256": "5da3adb581f0cd49edaa9ae2eeeaa50426cb1afbb0794902551db3d7173dd12a",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "558a23937139bb170e3c4996dd85f7a969a0f42debc82f3838971427bae2c7ab": {
+      "app": "effectcraft",
+      "version": "0.18.0",
+      "asset": "effectcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "94d1d85691d54ba57fa86e04872fbcc426c33d1bd364f1fc976b1f607344880b",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "57899c8f7a3a2db746703ab62dd96170144f9c6fc2d8d93a58bf31e434be1e38": {
+      "app": "filmcraft",
+      "version": "0.17.0",
+      "asset": "filmcraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "338a4042e235030af22d0a1039a4e463e325cf06a0970e1db6f0cb612a82b4d0",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "58648594b47946259649e75d8aa6438a88eeb41343f87f6d2b9bf54015671d3a": {
+      "app": "designcraft",
+      "version": "0.9.0",
+      "asset": "designcraft-cli-0.9.0-macos-universal.zip",
+      "archive_sha256": "1c11a863755b9eb38209c8521bd46c42888260179f016a125b3ba5d293c0cb84",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "588295a682adeac72949f0dd4c88ad14701ff2c0a6f2c31183c1d6cb5feb4daa": {
+      "app": "designcraft",
+      "version": "0.12.0",
+      "asset": "designcraft-0.12.0-linux-x86_64.tar.gz",
+      "archive_sha256": "0e7bbe349670f8d5eb178fa9bd4a1bf1c7c51d6a54e1b802b8dcdbb2ae68fe1d",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "588a9e7562e65cc8497e0b0108263696686b0b6427f823453ff5b5ddf3acf99e": {
+      "app": "effectcraft",
+      "version": "0.23.0",
+      "asset": "effectcraft-cli-0.23.0-macos-universal.zip",
+      "archive_sha256": "b0629bcf5cad8292af5c7358462991d9e97f38bf8cc2990c803243bfad4e7de2",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3"
+      ]
+    },
+    "59fd7d2de0c9e4c3fd200e721a70fa601de8028b6c8087080d08a1b90624d641": {
+      "app": "texturecraft",
+      "version": "0.5.0",
+      "asset": "texturecraft-0.5.0-linux-x86_64.tar.gz",
+      "archive_sha256": "0d564fe27d620850212a907711f307a0077e7d471d2277924431d5e91d40bb5f",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "5b091c3fc2c75eb6d6ec3054e5ea077a14b7ab28b4fb8a78ac6b7f6bbabeac19": {
+      "app": "lightcraft",
+      "version": "0.17.0",
+      "asset": "lightcraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d187f5a1592d4866220c4d127d6e5a3da4ffa7c966cc87df8f49e735c07cf2c1",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "5bbc00b9ca951de0a5b17bf3abd557bff1eeccad6cbebf5161bd436472a5a88e": {
+      "app": "filmcraft",
+      "version": "0.8.0",
+      "asset": "filmcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "b166877905ae8a1b5505066d6dde60d7ce05831cfb309bacd5d7970f4bb017e1",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "5ca0e385679a70997d19e6b13945fd2d8e10c89ca0230d339f1ce70563891a95": {
+      "app": "effectcraft",
+      "version": "0.16.0",
+      "asset": "effectcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "91b40da9e18be49157467a96db7b2fbf7c20b5182d8c415c59bed51591bc1de0",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "5d7e2804510a021976a5fca4d6641fa8b5728309d05ede47ba424227efa3042d": {
+      "app": "effectcraft",
+      "version": "0.8.0",
+      "asset": "effectcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "725c88cf379122d70f941dd3edacb54479d63ff1e2a00fae318eaee02ad762c4",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "5db99af0d371c4ed510b0185df9f3816f3a557a7c68e2bbee04006768237c393": {
+      "app": "designcraft",
+      "version": "0.21.1",
+      "asset": "designcraft-cli-0.21.1-macos-universal.zip",
+      "archive_sha256": "8148a42e293ba9a83351568ad938410b8868495952679648f7018ad5cd245cf3",
+      "first_reviewed_in": "v1.6.6",
+      "reviewed_in": [
+        "v1.6.6"
+      ]
+    },
+    "5ee8f50726fe274c39e96178a60746b8336a509e4d35dded2cbe51f48dfa9ac7": {
+      "app": "vectorcraft",
+      "version": "0.13.1",
+      "asset": "vectorcraft-0.13.1-linux-x86_64.tar.gz",
+      "archive_sha256": "35c0fcf6d3f9ebff6f33d257ff70eef414296f37f0d81f284e6f970e20fdb2c8",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "5f065ae6b7836b718ea1dc235ac705dbbe0d4e95a4b29b1406a14f3562bf540b": {
+      "app": "vectorcraft",
+      "version": "0.25.2",
+      "asset": "vectorcraft-0.25.2-linux-x86_64.tar.gz",
+      "archive_sha256": "41d607979bdbe012f8cd601ea23762123026a4db0ed4471aaee82d1146331037",
+      "first_reviewed_in": "v1.6.8",
+      "reviewed_in": [
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "5f2f9d232bf2750b55f17e7517a2729cdcc7f118a6d3bd61002d6bb7d95a059f": {
+      "app": "designcraft",
+      "version": "0.22.0",
+      "asset": "designcraft-0.22.0-linux-x86_64.tar.gz",
+      "archive_sha256": "cef3956cbbd4df1087bc845200e59e5c478666a40b1829d4b96592e007fd9ba6",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "60644e178416478796b9fcfac994263355103a92a952c64a08815793e8318821": {
+      "app": "effectcraft",
+      "version": "0.21.0",
+      "asset": "effectcraft-cli-0.21.0-macos-universal.zip",
+      "archive_sha256": "bb778f9db8b76e7e8c11acf4a35650a78022899542e934e11ad588e9946a6942",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "606b70f818432653217649c7be4a6ccc538d0804b396f905924876d74e93e84d": {
+      "app": "photocraft",
+      "version": "0.14.0",
+      "asset": "photocraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "3d1f60a76c25aafbf53f23cfedd3687bd99eb6f5309920e140d588bd3212c936",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6"
+      ]
+    },
+    "6173def982981c31ab37f6fab57e6492a53880aa602c8f7723a1c2e21773e12a": {
+      "app": "soundcraft",
+      "version": "0.17.1",
+      "asset": "soundcraft-cli-0.17.1-macos-universal.zip",
+      "archive_sha256": "1634dd1c63aff8fcc5704b168642be8173cc0dda631da7e4ec985a5094833af8",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "6406039fd79b91b6b2fc2af452dbdbf924bf11e570290a1dd1254ce398ebc85e": {
+      "app": "photocraft",
+      "version": "0.18.0",
+      "asset": "photocraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "f360b19576ec9cdf34c063414478ba0eae80152b7c3657da9bf2531cdc215216",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "64a467a06dceac46a7cca5990e46946faa1027d3b33228f1c42caaff9e33da87": {
+      "app": "designcraft",
+      "version": "0.6.0",
+      "asset": "designcraft-0.6.0-linux-x86_64.tar.gz",
+      "archive_sha256": "abb661cd2fc53677d040fe0be3f241bbb8c0fad9619192a83109d53bd514bfb9",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "655631c65cad886e0f3acca94073a25863b3afdadedf2f0c0d9acac464394940": {
+      "app": "lightcraft",
+      "version": "0.11.0",
+      "asset": "lightcraft-0.11.0-linux-x86_64.tar.gz",
+      "archive_sha256": "a2d1be1c52abb81f5a0736624a20ce9287183e0b0955005829f4a9dda41496ba",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "65d25a12537159ccebea162368e6545180b22f8d1136e1b230e90f4e2ef0b4b3": {
+      "app": "effectcraft",
+      "version": "0.22.0",
+      "asset": "effectcraft-cli-0.22.0-macos-universal.zip",
+      "archive_sha256": "2cdd28b03166b6ba7e364e886b3d29696e68d70dbca86b70b3922bfe4d2cda6e",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "66344eee52d888bdb2e6d00513f401be0c2927d2fa50d099e803ad2fb041ec40": {
+      "app": "gridcraft",
+      "version": "0.15.0",
+      "asset": "gridcraft-cli-0.15.0-macos-universal.zip",
+      "archive_sha256": "0fa37e85a6acdf6abc0189b25f6bfdc4bdadb1370718879892dbf7cb0a43bbec",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "66a656f6d84bcad2a6e84d72817c1b2154afb69295cfd9712b4daa5d7313e7ff": {
+      "app": "effectcraft",
+      "version": "0.19.0",
+      "asset": "effectcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "6212496ea0f208225ff09385e6d4ac95275be679b6ef61844040d9760bba13ba",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "6715c18a2ab7fa6dd7dbe9340a8da5e2dc934bf69adf83e3744daeca8f6041c2": {
+      "app": "effectcraft",
+      "version": "0.21.1",
+      "asset": "effectcraft-cli-0.21.1-macos-universal.zip",
+      "archive_sha256": "6072d7fc51f503ebfc3daef78ec2dbc3e7bbf400f4cd5f4f559a28371d8ceb1c",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "675c1d7a9888eb3a3bbfd3f705c66c79889763eea47ed89284f5416d99e9f5ac": {
+      "app": "vectorcraft",
+      "version": "0.25.1",
+      "asset": "vectorcraft-cli-0.25.1-macos-universal.zip",
+      "archive_sha256": "64afc7dc95b101957ca21b1447ddc6bf73aa09d00260ac2099dcd818d82ccb0c",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7"
+      ]
+    },
+    "67cc95d0357e087234896babc99b333947a0384c85306ab6f1ced7e02d9d17c0": {
+      "app": "gridcraft",
+      "version": "0.11.1",
+      "asset": "gridcraft-0.11.1-linux-x86_64.tar.gz",
+      "archive_sha256": "f2c83e6c26449a6c45983e903bf32c1d4c302b2042f263ead995271129c70e87",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "6ba54b21ab4dfbe72d4f6697601fc4963a955095334cef4a86e815f05506e350": {
+      "app": "vectorcraft",
+      "version": "0.22.0",
+      "asset": "vectorcraft-cli-0.22.0-macos-universal.zip",
+      "archive_sha256": "190256852e87d06dc98456323a3f614b3d3a4708cfd94148614d4c92f5085fa3",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "6ce52826068909edf9b422fa2b790729e403cae2ca08f44e029f6e95cd3e5e33": {
+      "app": "gridcraft",
+      "version": "0.19.1",
+      "asset": "gridcraft-cli-0.19.1-macos-universal.zip",
+      "archive_sha256": "7c2895ebad0bbd92b65c622ba7e22ada56e0498065dfdbd433111ba1e225eb8a",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "6d708dca522acaf07966887ab7d14d65e7efc430d42716abb327f5b31f4e37ea": {
+      "app": "effectcraft",
+      "version": "0.22.0",
+      "asset": "effectcraft-0.22.0-linux-x86_64.tar.gz",
+      "archive_sha256": "5fe9b0ae5746ac29b61f7dea10bd67b71e996c1e0188824c4f81a96623c3bee9",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "6debb4c8078557b81870c7439a89bec36bbef37740fe4c44205aa63b183ec799": {
+      "app": "effectcraft",
+      "version": "0.25.1",
+      "asset": "effectcraft-0.25.1-linux-x86_64.tar.gz",
+      "archive_sha256": "6f29ff7e0359909fe1dbf6fd3cfd8430a0362349b612c5eb2cfc8fee7b9e2760",
+      "first_reviewed_in": "v1.6.6",
+      "reviewed_in": [
+        "v1.6.6"
+      ]
+    },
+    "6e9387df1c4df7d53e9dce70fd26ea89bbc7c54da42ce0c783e69b8928cec3bc": {
+      "app": "photocraft",
+      "version": "0.18.0",
+      "asset": "photocraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "4b8ac8e1146ac9a97e7bfdef16b267d5396a77809fd4e2329b83dad78086574f",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "70cd1a5096e88e76fc53fefe501e4130c6fca8db50a9a886165ad0e578b8a3a3": {
+      "app": "designcraft",
+      "version": "0.19.0",
+      "asset": "designcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "5055531fe9f60e4da6113770fecf27dfb03984f831fa4ed70730be156a316866",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "7388c6afa7da7b35b88d79f61f93dc20215f10a0052bfd406be5a1d55655b75e": {
+      "app": "texturecraft",
+      "version": "0.6.1",
+      "asset": "texturecraft-0.6.1-linux-x86_64.tar.gz",
+      "archive_sha256": "e17d14a1ebb9f611da461708c29888750f982fdd7f0cd11e1690ec4a84068600",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "760a1b5b5437266a31ab1f8a99841da499beb140fc3785ba0f0026e52abb5acb": {
+      "app": "photocraft",
+      "version": "0.17.0",
+      "asset": "photocraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "5259f9c428c8ee3478c35500ece98713561cafc050e4c9eb354a5050f36eb2b8",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "782a951824f157e8920492fea2c4e965accf327526dfb25ded9d523e03349c4c": {
+      "app": "designcraft",
+      "version": "0.6.0",
+      "asset": "designcraft-cli-0.6.0-macos-universal.zip",
+      "archive_sha256": "bd5c43d876e51356b42360c942d35590898fc3083f367ff33c2d7c60a207ebca",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "7d588b7f1067b873905c62c5ac3c9f5bb24a6b48e82ef6f38334c02e02e9d475": {
+      "app": "soundcraft",
+      "version": "0.19.0",
+      "asset": "soundcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "89a29bf48c299eee593d7cd684b21c8483ca287abc196657ae3f959a1ebc18ad",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "7e8d46fc5e0fe8d92c8d324e84685f618df6c1ef7df5208790fea863e244d23e": {
+      "app": "soundcraft",
+      "version": "0.21.0",
+      "asset": "soundcraft-cli-0.21.0-macos-universal.zip",
+      "archive_sha256": "8f765ae92917254b5231d75e89acf903f7258f23d1604305385fbe93efcdb6a7",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "81423fa35abfcef58c9016e755d5a2d687703b8536f8e960b273d024924b90fd": {
+      "app": "texturecraft",
+      "version": "0.7.3",
+      "asset": "texturecraft-cli-0.7.3-macos-universal.zip",
+      "archive_sha256": "cd4c28da16e2b053eba2c0f7366bda4f060d00bf0d6fd7f5ace961f8339b7e42",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "81f66b1a8c8c8225ad0bf80d1ea5ea96c900732e7f3433b2515921d27d59f746": {
+      "app": "vectorcraft",
+      "version": "0.16.0",
+      "asset": "vectorcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "f68c204642c598ab76e51a773f6aa80e3ff0ed303c78fdf4c36c4dfbad2a76f6",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "8242e0df77366e51820574464d1b50ba8058bcea5fdb831c53da4fd3e81aa92c": {
+      "app": "soundcraft",
+      "version": "0.16.0",
+      "asset": "soundcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "9b45a444be1f5733a101ea592c01dea92c259508fab69b66053cac1aac5ae54b",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "8244931fd851a6a7b46fd5910f5d53d471c1b5e616f9568df968554119041cc9": {
+      "app": "photocraft",
+      "version": "0.14.0",
+      "asset": "photocraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "2ed3632ca7769ac4002943d311dcee12963d655317e1bff36e50d9421c6ed0b7",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6"
+      ]
+    },
+    "82bb1333727b3578572878e429f7829ce12e07835269b1a06a105d9f916d89f1": {
+      "app": "materialcraft",
+      "version": "0.5.0",
+      "asset": "materialcraft-cli-0.5.0-macos-universal.zip",
+      "archive_sha256": "8eb943f46ea2b32de7a54a8579f54fce3b4257cb09fc3c99fb34d786a9b75d0c",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "842779c3e88b4ebc6ee56448dce37ddb0a9e5757a67686b2ec6533e3bc69cb97": {
+      "app": "lightcraft",
+      "version": "0.6.0",
+      "asset": "lightcraft-0.6.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d738f16b3a717b1e66716981aa4f8dbd68caa5bf9d04d175801a2278f18f69f1",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "84466d199a6cb4d4924a9179fdf36b0c6d1ab3a0082b60ceed50d06f09f0b130": {
+      "app": "soundcraft",
+      "version": "0.11.0",
+      "asset": "soundcraft-0.11.0-linux-x86_64.tar.gz",
+      "archive_sha256": "3f4b0368310f10400439b4da304862a7d463231cfc51d6057e1146962a2ffa35",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "878a4affb0ca8e0b72898b351328ede60276f2bcf17ad0d9e760489b75049477": {
+      "app": "photocraft",
+      "version": "0.17.0",
+      "asset": "photocraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "6edff99cc1977508bea9b5566f551374e7b8ef42a21502ee084a1d969f0d54c0",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "87d30565692f2c620e4a94f01e1943a84a9fc74f52b0d77cf7da7d762659a8f4": {
+      "app": "texturecraft",
+      "version": "0.4.0",
+      "asset": "texturecraft-cli-0.4.0-macos-universal.zip",
+      "archive_sha256": "9d5a694bc9d63fcef4c5be66ec7f6efd9a8487e06e74de364d587fcc81d1c56d",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "884a7be8d82ea3e5534cd1c35db4ddc8880e3c3a8d2c1040a256546f84b6d125": {
+      "app": "effectcraft",
+      "version": "0.14.0",
+      "asset": "effectcraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "7f464e4cedcda418f8b84063c5b3a79bdf59a8a6c0a4e229bf7aaaf052a5d9a7",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "88cb27ff0eb360fabe105014b411c5aa28a186d6e6af149f7e91924661c6b5ea": {
+      "app": "gridcraft",
+      "version": "0.10.0",
+      "asset": "gridcraft-cli-0.10.0-macos-universal.zip",
+      "archive_sha256": "e336fce4555a3ef83d6c1aaa3779d0895470f527a35ac28e386166c9f1b850b4",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "8a2e25f5d24ad60f56546beffa7c33fdf47a17f3987d05bbb0e7f984fc7778f9": {
+      "app": "soundcraft",
+      "version": "0.8.0",
+      "asset": "soundcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "41852f04159d64d62054a9d89b35fd9177eecdfdb53b5c8b52887d31dc4cef71",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "8aa39a339f207365c3a006bfab5ebf3b4b56b8f45df73aa4305d2753e5785dc8": {
+      "app": "lightcraft",
+      "version": "0.19.0",
+      "asset": "lightcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "9485d64bdbe98c6dafbad0ea7aac0fa49430d0a008b9a66ba43dfe77b7555289",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "8bfeff9a71b3cb300836497906f4fdc614d6e7e34dc2150550a6276ab96cff26": {
+      "app": "lightcraft",
+      "version": "0.7.1",
+      "asset": "lightcraft-0.7.1-linux-x86_64.tar.gz",
+      "archive_sha256": "842881f5ad16502df11eeef4c28e5dcf2c5d66b7d4d838af7179a3fd2e0cb6c0",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "8d1533b82c4a1af1d3bf4a3904f3f95b7e6cc8fd38724498bee0c2ea7122a036": {
+      "app": "designcraft",
+      "version": "0.17.2",
+      "asset": "designcraft-0.17.2-linux-x86_64.tar.gz",
+      "archive_sha256": "b92e9067db11b8de1bb348232c0955d32469366fa3952d5dd96c18ca180a28ce",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "8d96c8a0d31503010c311ddbffd83986b30539f6e7d6b407ea5fdc0a565d8adb": {
+      "app": "soundcraft",
+      "version": "0.7.0",
+      "asset": "soundcraft-cli-0.7.0-macos-universal.zip",
+      "archive_sha256": "a4272112e9ab6e489cfab1b169741f70a5fc151ce1c1b2300cd92d66fa6f9d3d",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "8e193526bf625cd464678d2a921065347632a0ec3cf5bd592c79d5a027992500": {
+      "app": "lightcraft",
+      "version": "0.15.0",
+      "asset": "lightcraft-cli-0.15.0-macos-universal.zip",
+      "archive_sha256": "6640a8c7296fe1b3bd443593a17d96c42f549da9df5eb6598c5260455d17f85c",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "8f16ac0fb0d6c60e0e59436e020482c3fadf51fc8cc3f9a5d17757bd9e5f853b": {
+      "app": "materialcraft",
+      "version": "0.2.0",
+      "asset": "materialcraft-0.2.0-linux-x86_64.tar.gz",
+      "archive_sha256": "3c7b6c1a4755e204ce6e0ea6813f1622eb1c36c15a45d53ba3722735780b26f6",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "8f531a7aaabf4846e9500ea201188c13797992b681cc5efe68dfa1298c058643": {
+      "app": "vectorcraft",
+      "version": "0.25.3",
+      "asset": "vectorcraft-0.25.3-linux-x86_64.tar.gz",
+      "archive_sha256": "e7c331b266273792843144bbbda589ad95cdbcb79c210ff33d5e10ff353995f1",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "91aca7f55c4c1054f6ebbabedddb44e1754dbc40937d8d0e6d328efbb18a3fea": {
+      "app": "photocraft",
+      "version": "0.24.2",
+      "asset": "photocraft-cli-0.24.2-macos-universal.zip",
+      "archive_sha256": "4fef8d7f704838a402cf236b46eacf860bcf2274c68dc71d9c6b5691cad6954f",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "9218e1cb18d74d5740c9fb3267baa7c0d4a4e861b4aa5e88818737c75d0ef17a": {
+      "app": "lightcraft",
+      "version": "0.18.1",
+      "asset": "lightcraft-0.18.1-linux-x86_64.tar.gz",
+      "archive_sha256": "078f8e4fef6ca88afa257a70228630b14e21380cea58031fbb5c5a1942b406f0",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "93c94c634388447131980ff1ac85db2ea6838efbbaf2e94cfb97c0404ab00cae": {
+      "app": "photocraft",
+      "version": "0.19.0",
+      "asset": "photocraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "123385b1730ace18f12bc0f494606e6a4cd3f4ab891f93036cd4e71b8aea70f7",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "95a176297a0a1d75ef67b928a0fa7c1ef2a7d59294581942cc39d185b9167f8c": {
+      "app": "filmcraft",
+      "version": "0.14.0",
+      "asset": "filmcraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d2aa213cc08abd21e05ab511a78cc38f157caf2226992f3fc8a5e0496a3f7e7d",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "970c805b0d94ad8776a4093f67ffacd5a750b3e038b76690d33683d777f344a0": {
+      "app": "lightcraft",
+      "version": "0.19.0",
+      "asset": "lightcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "2d6cb1b8f267e96e1544d4c2fe46808cfe1ca7f2153772a73cc62dff9f0030a1",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "983b5a6ea07fabae58ebe82161b4aa1a37fcb4bf239e5ba25a27047366038247": {
+      "app": "designcraft",
+      "version": "0.8.0",
+      "asset": "designcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "e663f967d9e1c439e0eb7759147be29121da198cdd71cedd4afb3ae0e0336243",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1",
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "99aa09a826408a9b545b75f45c87e70c1c6ff2e5d308953213c5e00c23dd0fbc": {
+      "app": "designcraft",
+      "version": "0.14.0",
+      "asset": "designcraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "6e35a9e2661349b32f1e3f76bc0f98deb22d2fe71d82ae15105451e4f50bc78b",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "9a1347c3b47a4e14f3d9cb47a34bd00cc730df5ece8992dfd4c5e256ec027b38": {
+      "app": "filmcraft",
+      "version": "0.19.0",
+      "asset": "filmcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "1461679ccbef12e3f343ef24cce48b1ed473bb6285da8acdb3f8c2368cb7d3cd",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "9a4a8a51ca0426e307fb800000a887c8d82eb6827e0bfb149ecfb0094fc629aa": {
+      "app": "filmcraft",
+      "version": "0.20.1",
+      "asset": "filmcraft-cli-0.20.1-macos-universal.zip",
+      "archive_sha256": "1651d9defb54f853cbd69016428bb9f72a7bf26d56e4755b8e2a79535fd0ac82",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "9ae6ea6e6d029c02ac87bfc6a03038d820113045f57e479803457cc07c7043c9": {
+      "app": "gridcraft",
+      "version": "0.6.1",
+      "asset": "gridcraft-0.6.1-linux-x86_64.tar.gz",
+      "archive_sha256": "61163b62d9faf814b864e1b255d15dc310a71a72ca03d8791fa8024420162745",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "9bc748f2f1cc0721811ad76147c5c8ce76fef49ea69d065e649a0a0128e85fe1": {
+      "app": "filmcraft",
+      "version": "0.16.0",
+      "asset": "filmcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "588390eee5d7e1634f05794c4f877ddf29494d9cf74405111d67c16cbe215ae9",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "9be82529243657526296f320d2400c99b879dd08c02054f681158a37865fd869": {
+      "app": "filmcraft",
+      "version": "0.9.0",
+      "asset": "filmcraft-0.9.0-linux-x86_64.tar.gz",
+      "archive_sha256": "ea67953cc754bfd8272e0e5fa940518e16068ae96f6b72a2dce566ed69a61632",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "9c70b40b3be4c5163df012aa765f060b7e619580b1477431f7655a17011ebe4b": {
+      "app": "vectorcraft",
+      "version": "0.21.0",
+      "asset": "vectorcraft-cli-0.21.0-macos-universal.zip",
+      "archive_sha256": "1c645c749759654223136f9a4c0c6ea73867e79a3969b17844e3cdabaec07429",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "9ce5a253abb906f0b1d07867776e383e71a4c7111cf9c443a2046f3f18ca3dce": {
+      "app": "soundcraft",
+      "version": "0.6.1",
+      "asset": "soundcraft-cli-0.6.1-macos-universal.zip",
+      "archive_sha256": "bcc363a3f7799e3636494d0c9938a403428fa6372798341938f460a022c25c4f",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "9f42c790fc494fda951fba7c74b19d815ed28be7f9c276df5b80c28a0569ce93": {
+      "app": "vectorcraft",
+      "version": "0.14.0",
+      "asset": "vectorcraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "d28e64b1276e844a77a3a37a5f4102d348cd12234929fbef0eedcf72fd94da58",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "a15339aadcb73901f36fd89237f0882ad14bbd068c8555938825b68bf05a84e9": {
+      "app": "gridcraft",
+      "version": "0.17.0",
+      "asset": "gridcraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "d792615873fa4f742e0eb28779d92e53671191669225a11921e3cd51460259d7",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "a3defa6390202d56790739f17fd42014e3504a9272bdf5cfb6326608ad8b0972": {
+      "app": "gridcraft",
+      "version": "0.18.0",
+      "asset": "gridcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "69205fd72e48e83e763c53c8f6ca3edc01d38ba8ba0d16e2b184a9c858a4cd5f",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "a3fcca3e34c50ff55793b0e7e420eb5cdc2ce828088972e93b923d6d0dc70506": {
+      "app": "designcraft",
+      "version": "0.16.0",
+      "asset": "designcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "9985ca3ceda27bd4c59b28121fcd99e33fef088380059f69f3e7e7409ff24f1a",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "a4a4ca7a6b20f1670756c6e75020ffc0998208ad05815a380a0e212f40c9b669": {
+      "app": "texturecraft",
+      "version": "0.7.3",
+      "asset": "texturecraft-0.7.3-linux-x86_64.tar.gz",
+      "archive_sha256": "f60e0afed85e8a9a8eac5d8f880f1e0762c04ea36733cc2bd65ff2beac1e2d4e",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "a5571ccc59d0ef2985e8aafffe985c459cd184bae0ae0465300e6d46aeadef3b": {
+      "app": "vectorcraft",
+      "version": "0.12.0",
+      "asset": "vectorcraft-0.12.0-linux-x86_64.tar.gz",
+      "archive_sha256": "6750db109d3a253c51c82975af650f42384ba27a768f72529431edfb58508269",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "a6bedf721e5f26b4e2832cb39938376132d9c024481c3e142611738af643532c": {
+      "app": "gridcraft",
+      "version": "0.19.1",
+      "asset": "gridcraft-0.19.1-linux-x86_64.tar.gz",
+      "archive_sha256": "8d97bba2d5bb00fd69ed55064852c1fd914de40d5ecd55ca01c8df81b828946d",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "a6c66d4667d6b8c85bc346b97afa27ec4f3ff568e7b990f66ce6d27d98794dbe": {
+      "app": "photocraft",
+      "version": "0.10.0",
+      "asset": "photocraft-0.10.0-linux-x86_64.tar.gz",
+      "archive_sha256": "c5d455785d9c2eaf695bf8e6327c4d6d23a39ddb956a6114f0c5b64326f984e1",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "a750decccead25e41929d8a471e6c5515dd4637b5dd0c1759cca96da05bc8171": {
+      "app": "filmcraft",
+      "version": "0.17.0",
+      "asset": "filmcraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "df3f8ab23481a28eefb7c9fd8d3899fbd94bb143e197068b4613fe050297bfbf",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "a7bff9fb5164ca94d03bfba781df88cc3ce9abe835c608a39093095c05812780": {
+      "app": "gridcraft",
+      "version": "0.20.0",
+      "asset": "gridcraft-0.20.0-linux-x86_64.tar.gz",
+      "archive_sha256": "c990bb81168d50382ac5194b09cb93db4cd37a21ccd517c190f5557f57233165",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "a8701e33e09ff7478dbb75ebf05d108e51eb29ded44ca90a8ce8964847df010e": {
+      "app": "photocraft",
+      "version": "0.22.0",
+      "asset": "photocraft-cli-0.22.0-macos-universal.zip",
+      "archive_sha256": "60e5bf1e689e58a800763867fbed193b7297d6366bbece57b6b78abd9ada875b",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "a909c1f303b9779b8287d4464c5ac694e165f6326f143c8cc8a9e55e16a8faf2": {
+      "app": "soundcraft",
+      "version": "0.18.0",
+      "asset": "soundcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "e511ff45a5b5b755b7ef8b54e5edf8d5fffdc3e8a1a545972f2bcab18c11efdc",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "a959f37827853af6c3b42dfa7521ac21d9af8d093d6783270aa4fe637fdbed45": {
+      "app": "designcraft",
+      "version": "0.17.2",
+      "asset": "designcraft-cli-0.17.2-macos-universal.zip",
+      "archive_sha256": "3d3b0ad3cda23344dbfba5f08a46dbfc81a02477dc644ca2b1266dee23198372",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "a991ed009b0736f98080abd2849f54e2de068d657296fb49c51fee0a5c20a588": {
+      "app": "gridcraft",
+      "version": "0.16.1",
+      "asset": "gridcraft-cli-0.16.1-macos-universal.zip",
+      "archive_sha256": "09ab14008c219541474487f77d250c00e07975a63efc1e4ea7bd21139b329a74",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "aa26a8cb7523085d86c56a7ca276e5b2e209e925a8b583b3b2d6d1e4135f8acd": {
+      "app": "gridcraft",
+      "version": "0.13.0",
+      "asset": "gridcraft-0.13.0-linux-x86_64.tar.gz",
+      "archive_sha256": "20c6c56ec1ffd6bbcffee6cdee58cf6b5cadd2f4a04a4360dd7cc64d53ad97e5",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "ac76e57158d2d361ed9e65b8be859405ea1fa9a4dfd78b926d7ba314dde5d564": {
+      "app": "lightcraft",
+      "version": "0.21.1",
+      "asset": "lightcraft-0.21.1-linux-x86_64.tar.gz",
+      "archive_sha256": "b123de16915809a79e64ba4ee3aee9e1cded6ef23b737c06f81cdc7e2f286d62",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "ae238fe5aa53d4172a501230f6fdf33a5bc8967f2653ff50efb2ffb6c33c6419": {
+      "app": "filmcraft",
+      "version": "0.14.0",
+      "asset": "filmcraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "c9dc8dfd9c63edb2f793f0727dc9816e4432ea545fa8cd7331d242944d843087",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "ae7213abc30b1e3a6e70e30b3cac0b7d664ada3d9c9774cdd1e856c1572060ed": {
+      "app": "lightcraft",
+      "version": "0.18.0",
+      "asset": "lightcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "f2dcaa287d510f9125273d9d16089e713943aef005bd03d9848d95ac55d8750f",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "b03572ee8b829d17446c4c3cf40c4a62d593077e81b056da690cf980cf93c9fc": {
+      "app": "photocraft",
+      "version": "0.15.1",
+      "asset": "photocraft-cli-0.15.1-macos-universal.zip",
+      "archive_sha256": "fe86eb4fc52c926b1b33301705c496df1767580f2ac5d241992de14a6f437511",
+      "first_reviewed_in": "v1.5.7",
+      "reviewed_in": [
+        "v1.5.7"
+      ]
+    },
+    "b07d05ee46bcdf71c9f372cb62118b7792aee3f98379549b95a821dea92e676e": {
+      "app": "photocraft",
+      "version": "0.12.0",
+      "asset": "photocraft-0.12.0-linux-x86_64.tar.gz",
+      "archive_sha256": "fb2b830230e3202a1ee18ec20e3f6d250d276b165d78811e83eb6a75725f9ce2",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "b0be78681df6fdcf12934051cc3331d2402d252ed025cb0abb72dbf7e2249a48": {
+      "app": "gridcraft",
+      "version": "0.16.0",
+      "asset": "gridcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "d5ca5bf587b633ec63922e39b9d9ecd5cf665c3dae4b55c8a470e2ae9315a66f",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "b212a5bb34c9ba24925f545aef2c9834685746400587128a8acf30b3c94c5030": {
+      "app": "texturecraft",
+      "version": "0.3.2",
+      "asset": "texturecraft-cli-0.3.2-macos-universal.zip",
+      "archive_sha256": "9c7dd000cf01c2e1e685ed1e86eeb72e4035d367ee580f6c3c195c799dbaa99d",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "b46bf73f590e2778021437ebeb0d749aeb7b0b9f60137e789b7ff841a3663c25": {
+      "app": "vectorcraft",
+      "version": "0.16.0",
+      "asset": "vectorcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "651fac17255271ad1dbc8ba1e8287db9f28e529ba9a14dd0383eca93a2cc5aa6",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "b4a26eedf90bd091bf316765b088e2933e4c905baeb22e244c32f9b8e2e3dfe7": {
+      "app": "vectorcraft",
+      "version": "0.18.0",
+      "asset": "vectorcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "694d216cc0ac8ff32dc1c32ffa318da9e5229d58bc821e378eef6f3739286744",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "b541c64ade7152af926f89501662e3cb089e7ad53c0ec8c67b078554fbc41235": {
+      "app": "effectcraft",
+      "version": "0.10.0",
+      "asset": "effectcraft-0.10.0-linux-x86_64.tar.gz",
+      "archive_sha256": "76fbfc0a9ad34399701a18efeb1c178557d01d0a0f4b403514f2dac5d887572e",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "b58fa2b90d63d18d4638cddbe787e8c878745b6d3c8d43c71f0b3d63d953376a": {
+      "app": "soundcraft",
+      "version": "0.15.0",
+      "asset": "soundcraft-cli-0.15.0-macos-universal.zip",
+      "archive_sha256": "b9a7d2db129b77e9e254a813225f935d8e0aa032443c70c10af054dd6b1827b2",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "b5984fed420c6abcbb6d17c8d7aeafbc396fa29affaf24c0e3d242548b7502f8": {
+      "app": "soundcraft",
+      "version": "0.12.1",
+      "asset": "soundcraft-cli-0.12.1-macos-universal.zip",
+      "archive_sha256": "fda1f1abb6998629f10449516ee705439a668c88dd8b7b28b41be54bad7732e5",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "b70ff70451c43502b55ab7fe26b9ae3821dc93195e5427cb24baa04856a17b88": {
+      "app": "designcraft",
+      "version": "0.20.1",
+      "asset": "designcraft-cli-0.20.1-macos-universal.zip",
+      "archive_sha256": "a178783b31e1af48f7af2b516568ec85537a484dfbcc5057b0f03cadee90c0ab",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5"
+      ]
+    },
+    "b7e8011bf23cf3580f411592c23ca75b700da1094df9259591ea916484281d47": {
+      "app": "lightcraft",
+      "version": "0.21.1",
+      "asset": "lightcraft-cli-0.21.1-macos-universal.zip",
+      "archive_sha256": "58086b9d224d02b5ec9ed08e76da04ba1dc5d51d3c285cdea417358fa7ea06e2",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "b7f09c65ec1c3bde2f765a00190942cea26791ece3294d23510d6b7237c45615": {
+      "app": "designcraft",
+      "version": "0.20.1",
+      "asset": "designcraft-0.20.1-linux-x86_64.tar.gz",
+      "archive_sha256": "e91630d4cdf578ccb1e2f39f88e24e8520f1482d51ae4714657ee471e2237f44",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5"
+      ]
+    },
+    "b8f40944e3c40e47a679e06d98ff749f82d90367bffcfeee8d4ca8ed08565edb": {
+      "app": "effectcraft",
+      "version": "0.26.0",
+      "asset": "effectcraft-0.26.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d176035efd5abb0a8b55e387504aa9cf71d00b4fbd562d20f68fadf6fec73757",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "b9c15d686b9c09c3f60364c07d51518458245618b3d0c79b6010a7f4fc24e298": {
+      "app": "filmcraft",
+      "version": "0.15.0",
+      "asset": "filmcraft-cli-0.15.0-macos-universal.zip",
+      "archive_sha256": "e34e2356ff7629b67f2aee092d7a1b7ea5e649f54354d2804909e33e67777512",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "bbd954f937d97b64b016468e47c600879a0b8da47b0ae23a54125e57037dc289": {
+      "app": "lightcraft",
+      "version": "0.15.0",
+      "asset": "lightcraft-0.15.0-linux-x86_64.tar.gz",
+      "archive_sha256": "0b1acdefc085babb334b9add290dd1a69b50e96efbdad2ec15d44bd6d64bfd3d",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "bbda5aaa99de564ce0f8c9a208e7b54307f623c6a0652c12bfca36a4d6e08fdd": {
+      "app": "vectorcraft",
+      "version": "0.19.0",
+      "asset": "vectorcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "939bc7ccf225852a941375f45951ca3ad7645cfb3d6d3d75007e68b4c7dd7169",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "bd717c7f6a7b0a22ae2d1c654abbcacf498fef73ffe87df502d70355924666f4": {
+      "app": "lightcraft",
+      "version": "0.18.0",
+      "asset": "lightcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "b38631b85a9b4b822db462339a6ba88344dc7768ea1614cb195cbdc9d8a95e75",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "be5f20c0fd2f671010c72dba483a3f7936e81ff003abc74be8baeb1bbd6eb4ca": {
+      "app": "vectorcraft",
+      "version": "0.11.0",
+      "asset": "vectorcraft-0.11.0-linux-x86_64.tar.gz",
+      "archive_sha256": "83ca62a455bbb1d1c61c6b05133bc41ceda1d1d99e4be7509d287c364ceb8f39",
+      "first_reviewed_in": "v1.5.1",
+      "reviewed_in": [
+        "v1.5.1"
+      ]
+    },
+    "befad51684d5bc917b737743e9989bc0716fef12fbc70d518a50b395d84e9ff0": {
+      "app": "texturecraft",
+      "version": "0.7.1",
+      "asset": "texturecraft-0.7.1-linux-x86_64.tar.gz",
+      "archive_sha256": "477c69eb7fc859b301ad2998d3ed4ef0bf2ee661446a7247613e27b371d39ec1",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "bf2128e8de3917900b41caa50de406e5f566df45e392734bc3b569b2f3db5433": {
+      "app": "lightcraft",
+      "version": "0.7.1",
+      "asset": "lightcraft-cli-0.7.1-macos-universal.zip",
+      "archive_sha256": "0b87e0d29bd828de9eab31a527d18f4702fdfd2db53fb594849c12d07e865758",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "c02c45ace0bb089b0b5b1b189e68d51b614840cc97af67538b4970fdde3ca164": {
+      "app": "texturecraft",
+      "version": "0.3.2",
+      "asset": "texturecraft-0.3.2-linux-x86_64.tar.gz",
+      "archive_sha256": "4f8febc4af593dee1bacb51293aefcf102d7a898136d3cccc44f5ad4c19bc0d0",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "c191a71e8b4eff7782ba4c6c6372c98b73d7fbc004e7790533de39be1db62f28": {
+      "app": "effectcraft",
+      "version": "0.24.1",
+      "asset": "effectcraft-0.24.1-linux-x86_64.tar.gz",
+      "archive_sha256": "5ce0393690144227fa9186e82308ad638a6ef6d9f976c996e6d03b5b51b65a7b",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5"
+      ]
+    },
+    "c240115d0a2794688939d2f7b20f1530d4f0e523555858a830ca142550394d8f": {
+      "app": "soundcraft",
+      "version": "0.19.0",
+      "asset": "soundcraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "d0bd08082292f972e3435834df437f5d9c8b8f4913586138509d1e1c0ab7d986",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "c40b12e216502766feb27723cfdfe3ccbb490011dbe0aae52e855232b3d8a6df": {
+      "app": "gridcraft",
+      "version": "0.16.1",
+      "asset": "gridcraft-0.16.1-linux-x86_64.tar.gz",
+      "archive_sha256": "429e0334cdd30ed75ebff59453a644114c3cb7e3347991a81b32041d75f41fe4",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "c79a61b4d5d6915efbe84580904d3daae9f7045d357101f2fdc7b6d4189fb34a": {
+      "app": "materialcraft",
+      "version": "0.2.0",
+      "asset": "materialcraft-cli-0.2.0-macos-universal.zip",
+      "archive_sha256": "a852ee3cc7b3ba9f6742d52df2b9c18c65564488ce2eec4b82344e00f9379058",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "c86a84c231c0d23703e7da8c021ac50568ac84846f13c6215ca5efd09efc3e02": {
+      "app": "vectorcraft",
+      "version": "0.21.1",
+      "asset": "vectorcraft-cli-0.21.1-macos-universal.zip",
+      "archive_sha256": "1812e57498785d39485865d8fc7d9f6990f313217a2411c3d303ad17fe6e9181",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "c937545b9a4b8006a935772d6fb4a90d4f7d9b0e3304e9270074b3a758669ded": {
+      "app": "photocraft",
+      "version": "0.9.0",
+      "asset": "photocraft-0.9.0-linux-x86_64.tar.gz",
+      "archive_sha256": "91300c1485ad710839604b085531c90e77ac7ebdb2a30259309ad74afcfdb90d",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "cca6c33b7b675c9252277c22606ac9c3c1eea22beffd64b593eba97a7500d7f1": {
+      "app": "effectcraft",
+      "version": "0.18.0",
+      "asset": "effectcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "e47937e21c060c1f7435669526e44ebb458ef3c762e904d701b733212bd8584d",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "cd098cb7fcd5b776ceb9ffb002fdcb7c77d6af1fdc26b776a3c811a2860e5c7f": {
+      "app": "filmcraft",
+      "version": "0.6.0",
+      "asset": "filmcraft-cli-0.6.0-macos-universal.zip",
+      "archive_sha256": "7ede2aa3e8994ca8363618ef649526546cf951b11a8eaf895b9471101cf5bd32",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "ce38f187934f8983a27c8ef12fd9ca5f435838110910c607b06c09782d07e702": {
+      "app": "vectorcraft",
+      "version": "0.10.0",
+      "asset": "vectorcraft-0.10.0-linux-x86_64.tar.gz",
+      "archive_sha256": "a55735a192877038c9b4c3069504f7a73a05433a48edddd8e94fc7d2995aa6fc",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0"
+      ]
+    },
+    "cf2ac0fd18d99c5a64964243223625e468f1e0d8cc94768efdb30cf087439d3e": {
+      "app": "vectorcraft",
+      "version": "0.11.0",
+      "asset": "vectorcraft-cli-0.11.0-macos-universal.zip",
+      "archive_sha256": "e8044f9f14a29b81d9563bd0b90cb655a9d7511b0f4a2e4e0c1e23ad552032af",
+      "first_reviewed_in": "v1.5.1",
+      "reviewed_in": [
+        "v1.5.1"
+      ]
+    },
+    "cf533594eb7285c76d6472b864bf5cb1d17a6ac1e1f1841f1585b0ac3b45f063": {
+      "app": "vectorcraft",
+      "version": "0.10.0",
+      "asset": "vectorcraft-cli-0.10.0-macos-universal.zip",
+      "archive_sha256": "0744d0d606747eaf521e6529d02477f07ca6d04fb64c7c03247aab0dd4c19968",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0"
+      ]
+    },
+    "cf8606bc14024b1d78a8326362908a6171af736bfcb50ef39455ffb190e18aea": {
+      "app": "designcraft",
+      "version": "0.11.0",
+      "asset": "designcraft-0.11.0-linux-x86_64.tar.gz",
+      "archive_sha256": "12076f89ce445af5cf96c0048701a7d48373dccbd524de19fe2308601b554d58",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "d0a7ef44c0a9773545eb23a65e57726569c15c42a9f26e5c97d4839c646b1e1e": {
+      "app": "lightcraft",
+      "version": "0.20.0",
+      "asset": "lightcraft-cli-0.20.0-macos-universal.zip",
+      "archive_sha256": "b73900c6a3bb71d5b1720e9e779bd50ec551abfb02c952d29ed3756a564be605",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "d12e655d6935a0a2a7784d5843f13b27c1785d071558fe607dfb34536dc6ec42": {
+      "app": "materialcraft",
+      "version": "0.3.0",
+      "asset": "materialcraft-cli-0.3.0-macos-universal.zip",
+      "archive_sha256": "9854d9efda5188ad5295c624f0350d34ee6c9b6d412ba96bc1c2d3bd5b21e632",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "d1ff5c73252067eb0259d068e8c64d60ac87a3ca35ff5947118aa8e4158fac44": {
+      "app": "soundcraft",
+      "version": "0.14.0",
+      "asset": "soundcraft-0.14.0-linux-x86_64.tar.gz",
+      "archive_sha256": "2f83503feda6aa2c8d4bc12c44f571422c4389fc664a92bbed092d2bf1d500ad",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "d40e68ac59768c3957abe23c674484ad46a3abbe606e92a747001c8e4082edc4": {
+      "app": "vectorcraft",
+      "version": "0.24.1",
+      "asset": "vectorcraft-cli-0.24.1-macos-universal.zip",
+      "archive_sha256": "7f0c8261e5c831d9681e48272f9ba73bf8702dbf6ceb84f98177c7c007faddf2",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "d4104441ab23b01516866efa5e36d5c28cb4d8739452d780fa646bee3fa68176": {
+      "app": "lightcraft",
+      "version": "0.6.0",
+      "asset": "lightcraft-cli-0.6.0-macos-universal.zip",
+      "archive_sha256": "e87014d49d4dbf00851f5ff3005ecd0d5418ccd77af4f72aa750374e3f4803ce",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "d51ee549ac0257a48249f077839974a809f94f52c5ff3eeb854b04e011585946": {
+      "app": "filmcraft",
+      "version": "0.12.0",
+      "asset": "filmcraft-cli-0.12.0-macos-universal.zip",
+      "archive_sha256": "04f4001afaef16b31f245696808a0393f28d4569e7eda3ee324ae30bf7906310",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "d5ebc007157599e82cf8e9f7553361badccf7d2135d37938d71308bd955416ca": {
+      "app": "designcraft",
+      "version": "0.17.0",
+      "asset": "designcraft-cli-0.17.0-macos-universal.zip",
+      "archive_sha256": "5c7f71f5602f90f2e7334933d2c6ea443f998161828b7992ecce9de84d2008f8",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "d90f9f14af57080a56fc0e68971d1fee687a84f7cc57fdeb36f00140deff0d7f": {
+      "app": "lightcraft",
+      "version": "0.9.1",
+      "asset": "lightcraft-0.9.1-linux-x86_64.tar.gz",
+      "archive_sha256": "7f6297d3a159aa391b13aac049397730305cc04a8dbf12ab0ff61f86f551f7a9",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "d9dd1a822b18e588e84186e4a3ad7c5788cae2529801259ec6004dd9cecffe4f": {
+      "app": "soundcraft",
+      "version": "0.18.0",
+      "asset": "soundcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "338d1fe72b9692a5d99ff435503df58c853f5b96c2e95b2821d883f31f8b5a66",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "da10114f882e7fcca6f79467765968f3dd1e64a15ecc72a00b0e532df0833bd5": {
+      "app": "gridcraft",
+      "version": "0.6.1",
+      "asset": "gridcraft-cli-0.6.1-macos-universal.zip",
+      "archive_sha256": "9995ed7f132a596a456591faef825e304e69596488422d777275e03af38d5fca",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0",
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "daa1712e0eb332d24391901a0f5c77e11f9004076308fc0b7aae50f23c89d28a": {
+      "app": "filmcraft",
+      "version": "0.10.0",
+      "asset": "filmcraft-cli-0.10.0-macos-universal.zip",
+      "archive_sha256": "e5fc1c292ef8a768f2557845163bb930aa8a292e9f3b942f3c36b44b60806a72",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "dbf4db505c4bd46c5e4e221b8feecb8f4c804bcfcf57feee99f7563fbe6d06d3": {
+      "app": "vectorcraft",
+      "version": "0.25.2",
+      "asset": "vectorcraft-cli-0.25.2-macos-universal.zip",
+      "archive_sha256": "8961ff1b74fe508cd115a860e48d1697167eeb8e3b8e66e477c37d09837a5607",
+      "first_reviewed_in": "v1.6.8",
+      "reviewed_in": [
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "dd539b2200e81c9857c44515669ccf2a26d7f1c532c7b2bc1bf4e8222ebd9bc0": {
+      "app": "effectcraft",
+      "version": "0.14.0",
+      "asset": "effectcraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "e32f4c5b735d2573ce5ddbc831ed9c96fdb22f7c56a484f2e0ddd31fc24d84fe",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "dde35f1324d121fa61bb97d01729e745af84760fc210de57ed423f811492ed63": {
+      "app": "filmcraft",
+      "version": "0.21.1",
+      "asset": "filmcraft-cli-0.21.1-macos-universal.zip",
+      "archive_sha256": "97580c16a9ec5f45ca2748fd5d59d689317f947a4776b17a7e236401db877b75",
+      "first_reviewed_in": "v1.6.9",
+      "reviewed_in": [
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11",
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "de5a334c0519b7f90fa65965b98a8c2c444bbe4460b937e1902beb84dd47259d": {
+      "app": "vectorcraft",
+      "version": "0.24.1",
+      "asset": "vectorcraft-0.24.1-linux-x86_64.tar.gz",
+      "archive_sha256": "a090514252fde145495ac6fc65d6ff1311d698998e57ba434d5d0896c3d1fbfa",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "de6c11b78aee5803fcdded51ae7f6c5b6dd19ef59f56e7898346c5488d5e545a": {
+      "app": "effectcraft",
+      "version": "0.23.1",
+      "asset": "effectcraft-cli-0.23.1-macos-universal.zip",
+      "archive_sha256": "405ea3a2ead24ae4dabfda3bf383fc61baa6c2ad4414666eb419d9594df94721",
+      "first_reviewed_in": "v1.6.4",
+      "reviewed_in": [
+        "v1.6.4"
+      ]
+    },
+    "def5bcece12d7d002f42892b221a97298b32856480cc1d757763151e1bbd875c": {
+      "app": "photocraft",
+      "version": "0.23.1",
+      "asset": "photocraft-0.23.1-linux-x86_64.tar.gz",
+      "archive_sha256": "4383aef67a07cc370ad250a6ed60015205d3e6c463faf3ff4b0f67b8178ccfc8",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "dff209dbd98a975ed67d066e68376c8c330f0ddeb65ab2c0cf2a6a16945323d5": {
+      "app": "designcraft",
+      "version": "0.15.2",
+      "asset": "designcraft-cli-0.15.2-macos-universal.zip",
+      "archive_sha256": "e8b9c5e960876a424c66b9981ede24efe06854353d2dd475cd61ef7bf0d6e648",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "e21ff591d4f0e080522230759d1e916f4f663252f89f1f6626edd61f2e36c428": {
+      "app": "effectcraft",
+      "version": "0.23.1",
+      "asset": "effectcraft-0.23.1-linux-x86_64.tar.gz",
+      "archive_sha256": "a330d1406fde71d07ac55ad37fe81f5de37ec7ea7ca7c3b9fa02aacd04502db1",
+      "first_reviewed_in": "v1.6.4",
+      "reviewed_in": [
+        "v1.6.4"
+      ]
+    },
+    "e323ee2226fcd96f7684f935aed8fc92014c842f0f261d3d0b054afe06243b7d": {
+      "app": "filmcraft",
+      "version": "0.18.0",
+      "asset": "filmcraft-cli-0.18.0-macos-universal.zip",
+      "archive_sha256": "21d2da36d57cb311dd3b73db17213d3167d5a9110b68d00c2e2bd0585fd50395",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "e358026e2feaa9ca62b7787226d7c1afcdfdf72ffa4a4023525fe7aa622dcd74": {
+      "app": "designcraft",
+      "version": "0.18.0",
+      "asset": "designcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "53987cb66be7de93854ed57000427fbe1c072a0427bc8cbaf501ff3672d5432c",
+      "first_reviewed_in": "v1.6.2",
+      "reviewed_in": [
+        "v1.6.2"
+      ]
+    },
+    "e3c202699f8dd135014e5e4f14e62664fdece3986131bb94185bb4f8de417421": {
+      "app": "lightcraft",
+      "version": "0.13.0",
+      "asset": "lightcraft-cli-0.13.0-macos-universal.zip",
+      "archive_sha256": "5c456eefc93558db123ed2203f60c7819fa8ed3607bf715404a71005f9342200",
+      "first_reviewed_in": "v1.5.6",
+      "reviewed_in": [
+        "v1.5.6",
+        "v1.5.7"
+      ]
+    },
+    "e461a91334509199fc4f21e3a582d41fc8c53289fe8d352f3e1dc5977659c1fb": {
+      "app": "filmcraft",
+      "version": "0.7.2",
+      "asset": "filmcraft-cli-0.7.2-macos-universal.zip",
+      "archive_sha256": "1edb5ba5391bd7439ebd0cda059f81d1a6e0327be59aeb91a5a532b1ee1a287e",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "e6f0eec0d0731acda11c61e193240010b46e01f8e27f0ec7b4758234b95fd794": {
+      "app": "texturecraft",
+      "version": "0.5.0",
+      "asset": "texturecraft-cli-0.5.0-macos-universal.zip",
+      "archive_sha256": "eb38936f25ef3bf266133e7b30fe81a7fa27db67036a10edb0104a4ac3df8a2d",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "e7bbba6f94fba0dd978a74b5665735451a84ce846d6169176123b3edcf456bfb": {
+      "app": "lightcraft",
+      "version": "0.22.0",
+      "asset": "lightcraft-cli-0.22.0-macos-universal.zip",
+      "archive_sha256": "ebe8f7f8f8e552d95cb46a5c698c4841e6028430882b5c30f2efed01ea4d6fb0",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "e827c414651e37957a709f5ac370eb5a8590221916dc3c3fdcaa61f122283931": {
+      "app": "photocraft",
+      "version": "0.9.0",
+      "asset": "photocraft-cli-0.9.0-macos-universal.zip",
+      "archive_sha256": "eaa662e0eef8f1aa27fa7c4aebdc242f6e2834f1eef62eb2589ddadede128982",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "e89b54615af01e169961ed4cdaea456194faffec4f018217351d25088f232308": {
+      "app": "designcraft",
+      "version": "0.15.2",
+      "asset": "designcraft-0.15.2-linux-x86_64.tar.gz",
+      "archive_sha256": "e7b782f7464977efe935ad68e3c908b0939f3b666070c88df2046198dc6e8944",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "e8e0f94d72c34ded7fe8bea206889aafcc05dd0f382823d1920eda4238d2e46e": {
+      "app": "materialcraft",
+      "version": "0.1.2",
+      "asset": "materialcraft-cli-0.1.2-macos-universal.zip",
+      "archive_sha256": "e734037da5dfd41a5ebf5324d2a09b7f945281e71c1097cea0277b5a0a06a011",
+      "first_reviewed_in": "v1.6.1",
+      "reviewed_in": [
+        "v1.6.1"
+      ]
+    },
+    "e907301c16b60cf76cef3b3fee941a46a9a783adec9fd76d82bcf7f6029ca6a5": {
+      "app": "filmcraft",
+      "version": "0.21.0",
+      "asset": "filmcraft-cli-0.21.0-macos-universal.zip",
+      "archive_sha256": "edabb29c2e2ff310e34fde6507283d2f56bda784231ac487719c2f755bfe0085",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8"
+      ]
+    },
+    "e90c9abb810108c10e3cf64e298bdf38e40e78e1381d8f9349b8b4c66a87ddb1": {
+      "app": "gridcraft",
+      "version": "0.7.0",
+      "asset": "gridcraft-cli-0.7.0-macos-universal.zip",
+      "archive_sha256": "be76dda3e81828f8d4a96965eac5df905dc20712bafd3cfe703ffad32cfa0ed9",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "e97cba0f0d4903f38fc700b2148c21ff65d02ae493f2e1ee6173993a6a3f81aa": {
+      "app": "materialcraft",
+      "version": "0.3.0",
+      "asset": "materialcraft-0.3.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d1439d1f073e2bacd8e18a123d7b8c24c0c41743919b3ccae32a932183f76285",
+      "first_reviewed_in": "v1.6.3",
+      "reviewed_in": [
+        "v1.6.3",
+        "v1.6.4"
+      ]
+    },
+    "eaf2e9e458720a90d578a6f84159ad08a7541779ffbc6e6681d18dd9ef7ce689": {
+      "app": "lightcraft",
+      "version": "0.23.0",
+      "asset": "lightcraft-cli-0.23.0-macos-universal.zip",
+      "archive_sha256": "bfbc70891314a1f6486d23c1e2f0264d3b6b294cd0531041be4097fadc76b0ba",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "ec5a44fffa9a319cb207bdf30f8e116c026a50d37989e323a1888bf988bc41cb": {
+      "app": "soundcraft",
+      "version": "0.11.0",
+      "asset": "soundcraft-cli-0.11.0-macos-universal.zip",
+      "archive_sha256": "6868fec480ea7d10638f277ebc8eb2fd6097b12b064a127f493d0522140eea01",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "ece737a60400e64205a5b49316f448950179b7d980b29417206ebe2f5c3b139d": {
+      "app": "soundcraft",
+      "version": "0.14.0",
+      "asset": "soundcraft-cli-0.14.0-macos-universal.zip",
+      "archive_sha256": "104e5674cf741e3579166b84fd7a687332f0de885165f50a05e46cc502660b75",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "ed816a799e0d98f241cb27010d0d20d255aa1f72e3335e77f1d7202fc7e73f45": {
+      "app": "lightcraft",
+      "version": "0.16.0",
+      "asset": "lightcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d22edf5ac40100291d8c3d8dde8bf1c91cae21a0b56d4ca9cc0026db3139a926",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "ee50e37b1f10e0442cd8f0790a09ae8d6b21c1eeee7705913081801820822277": {
+      "app": "designcraft",
+      "version": "0.17.0",
+      "asset": "designcraft-0.17.0-linux-x86_64.tar.gz",
+      "archive_sha256": "bb6f9cec404655350266e98ee10d9b5a154507ed998ad7af47b25335afad1872",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "ef62b93dcba615c58c9d01f89da0661e5f087d667c8ae5c0999ff0d0d59a2f58": {
+      "app": "effectcraft",
+      "version": "0.9.2",
+      "asset": "effectcraft-cli-0.9.2-macos-universal.zip",
+      "archive_sha256": "957c39106f18d6bf4fc0a8b2ab8a084e334b183992390347a09dc04869dfd505",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "ef6f58b98fe7cd547236d3044e5de02760d91bc96bb524ac3ec7676a5a625e90": {
+      "app": "soundcraft",
+      "version": "0.20.1",
+      "asset": "soundcraft-cli-0.20.1-macos-universal.zip",
+      "archive_sha256": "866fcbfe32179e6652159385b4f676ba756e1cadb88fac3e9173e9643f763b51",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6"
+      ]
+    },
+    "f0140a060462d35fcc0ce888cbf7ab05cd7dfbb52da96f8472f207f00cb3b2eb": {
+      "app": "photocraft",
+      "version": "0.8.2",
+      "asset": "photocraft-0.8.2-linux-x86_64.tar.gz",
+      "archive_sha256": "16c3089976eee2d290dbe73986db4835c1ec5a043c5c16b017b24848ff5ea827",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1"
+      ]
+    },
+    "f0610115db02323c6e7916d6a7abfd9b665323af2b08244788d332d9041b458e": {
+      "app": "gridcraft",
+      "version": "0.15.0",
+      "asset": "gridcraft-0.15.0-linux-x86_64.tar.gz",
+      "archive_sha256": "6810f8ce7394b5a7cdfaf39838257b6384dceb9f8325024d475db895ee59daaa",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "f13697f6042a79f72293fd3a37514f604e6ee9a41fc6d2e6db5d0b797c07c2e1": {
+      "app": "gridcraft",
+      "version": "0.16.0",
+      "asset": "gridcraft-0.16.0-linux-x86_64.tar.gz",
+      "archive_sha256": "4c5c223186bd1e94fed9fedaf3cbf77a9ac96dd45a32bf36448fc023066f13df",
+      "first_reviewed_in": "v1.5.11",
+      "reviewed_in": [
+        "v1.5.11",
+        "v1.5.12",
+        "v1.6.0"
+      ]
+    },
+    "f194d647be3e7e0e9db0f783e968671ac5632a5d61a599765740255e7695dffb": {
+      "app": "lightcraft",
+      "version": "0.11.0",
+      "asset": "lightcraft-cli-0.11.0-macos-universal.zip",
+      "archive_sha256": "29e057886ef22d22fc48db515d4f6a863d5a5991889c0c8d8e0d4f63fdd095f3",
+      "first_reviewed_in": "v1.5.5",
+      "reviewed_in": [
+        "v1.5.5"
+      ]
+    },
+    "f230e3b143c0202335ce932ac35ba8f54f82b32bfe36085e81b67919bc92b1b4": {
+      "app": "photocraft",
+      "version": "0.10.0",
+      "asset": "photocraft-cli-0.10.0-macos-universal.zip",
+      "archive_sha256": "57b2bfa6514beb9f85177fbb6832f8aa3aebee08561d78d54a3182c404220927",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "f5eea41a1d6fb40dcf858d268e689e9a6f62c0fd83201449b094abcde0569600": {
+      "app": "vectorcraft",
+      "version": "0.25.3",
+      "asset": "vectorcraft-cli-0.25.3-macos-universal.zip",
+      "archive_sha256": "b5ade5891b24b27aed8a4f854d8a06fe95c24c2031d334a6e579f82bd0fc3631",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "f74a6264d264aba320911dfd7025e416b5fada173b8bb15d422b666412cbb966": {
+      "app": "designcraft",
+      "version": "0.9.0",
+      "asset": "designcraft-0.9.0-linux-x86_64.tar.gz",
+      "archive_sha256": "9c57880889d6b5c399c450b5321ba6c37c9e54e58ac08161d7857a1115d89755",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "f9047a53d72e3b395ca3eb649d9622f74634a9657ddfadd5d7694a27b74833f6": {
+      "app": "vectorcraft",
+      "version": "0.20.0",
+      "asset": "vectorcraft-0.20.0-linux-x86_64.tar.gz",
+      "archive_sha256": "d38d83d9e59fdcf7a100414e22b3094094fe4fe2dd43a105f042978012610e86",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "f95af4087c117984dab24c7564d6cb421d9c1542666ef15c9551113bf0380b7b": {
+      "app": "materialcraft",
+      "version": "0.5.0",
+      "asset": "materialcraft-0.5.0-linux-x86_64.tar.gz",
+      "archive_sha256": "f7a3edc749fb650e0504d7256019d9f54fb9f626b420f29c94b8f8225ff03f39",
+      "first_reviewed_in": "v1.6.12",
+      "reviewed_in": [
+        "v1.6.12",
+        "v1.6.13"
+      ]
+    },
+    "f9c837a0c1cac7c0dfb25301fbab97b9fc934182e3ab8e0d392059cd9e8119a4": {
+      "app": "vectorcraft",
+      "version": "0.19.0",
+      "asset": "vectorcraft-0.19.0-linux-x86_64.tar.gz",
+      "archive_sha256": "ae537888f496919aa8b3193ea26f05fd2584be00eff86d80a07e2644f1061e92",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    },
+    "f9e09996e82d95644655141663b06be2402cc3114ca26286715dd1a039991907": {
+      "app": "filmcraft",
+      "version": "0.16.0",
+      "asset": "filmcraft-cli-0.16.0-macos-universal.zip",
+      "archive_sha256": "5182a2dbd9044a6e9f985665122e38f4d7e607af4fb9b7309c0aa91aec682bb5",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "fb742a8a5954e9e6a5d7f9aac4fb77b25601e10bb162245f972a8e99cb80e959": {
+      "app": "materialcraft",
+      "version": "0.4.1",
+      "asset": "materialcraft-cli-0.4.1-macos-universal.zip",
+      "archive_sha256": "bcf0e87191dfca39ba14c8110823b21ed5bc5078ad7ae8e4cff380d83fec6edc",
+      "first_reviewed_in": "v1.6.5",
+      "reviewed_in": [
+        "v1.6.5",
+        "v1.6.6",
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "fc073d7882dfda5fd54ae64a3bb404782bad56e8c829d51bd1b1c77acf6e1924": {
+      "app": "designcraft",
+      "version": "0.8.0",
+      "asset": "designcraft-0.8.0-linux-x86_64.tar.gz",
+      "archive_sha256": "96a835fd89ebf6970b7dec93652e1b2f081123a69c78e19998ca6c84ca322d77",
+      "first_reviewed_in": "v1.4.1",
+      "reviewed_in": [
+        "v1.4.1",
+        "v1.5.0",
+        "v1.5.1",
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "fc622e9d757c9db0de7455dfa14e69aca05ec31431054dd09b864fe2b575ef3a": {
+      "app": "lightcraft",
+      "version": "0.22.0",
+      "asset": "lightcraft-0.22.0-linux-x86_64.tar.gz",
+      "archive_sha256": "103b3178047be768d29f88616308604a3474c305575bd42f922103939f15246c",
+      "first_reviewed_in": "v1.6.7",
+      "reviewed_in": [
+        "v1.6.7",
+        "v1.6.8",
+        "v1.6.9",
+        "v1.6.10",
+        "v1.6.11"
+      ]
+    },
+    "fcd99f465f16b61e493f0bfc358e2a83d844a945e7465ae692bd8fe5ea15efde": {
+      "app": "lightcraft",
+      "version": "0.8.0",
+      "asset": "lightcraft-cli-0.8.0-macos-universal.zip",
+      "archive_sha256": "e6734be20cb0cfc714d872b37a33c9c945c5a09f22f4c441c09facef8fcbbce0",
+      "first_reviewed_in": "v1.5.2",
+      "reviewed_in": [
+        "v1.5.2",
+        "v1.5.3"
+      ]
+    },
+    "fcf2c956bdbc7b825317c43148b1df0a416fe31620fcda5fd27bf6a9127c3df6": {
+      "app": "photocraft",
+      "version": "0.19.0",
+      "asset": "photocraft-cli-0.19.0-macos-universal.zip",
+      "archive_sha256": "69f321313156728d4a372579dac9b443bc2f9494d3824d3186f536c98aa4388c",
+      "first_reviewed_in": "v1.5.10",
+      "reviewed_in": [
+        "v1.5.10"
+      ]
+    },
+    "fd04ef07eb5f94d4b4735aafe19d2743492e521a355380f510f2f5e7ffd36112": {
+      "app": "photocraft",
+      "version": "0.7.0",
+      "asset": "photocraft-0.7.0-linux-x86_64.tar.gz",
+      "archive_sha256": "641f831252fd31b43ee1a12e572d7442e5652c2e5bf623de085741c370f0c91d",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "fdcb845f8c082091be71ba7f4033b5c1ea718a5a01a88654c83682c126adc201": {
+      "app": "vectorcraft",
+      "version": "0.13.1",
+      "asset": "vectorcraft-cli-0.13.1-macos-universal.zip",
+      "archive_sha256": "fc2c1f0163a7de37904556ee1c56d726d9ee738accd3c9dfc2f913d6ae2459fc",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "fe226009c6fe64415ecf1a512bbc1b7a3c90801370fd421f897ca8b14c752ae9": {
+      "app": "filmcraft",
+      "version": "0.6.0",
+      "asset": "filmcraft-0.6.0-linux-x86_64.tar.gz",
+      "archive_sha256": "b3d706d599699ead76b46a29d5697287b9f75a0bc9eb40f7733db7657dae8204",
+      "first_reviewed_in": "v1.2.1",
+      "reviewed_in": [
+        "v1.2.1",
+        "v1.3.0",
+        "v1.3.1",
+        "v1.3.2",
+        "v1.4.0"
+      ]
+    },
+    "fe2c47d0c5815aa979d01bb14c2d5eaa48523e2a380560d17664a22f9d617a48": {
+      "app": "vectorcraft",
+      "version": "0.18.0",
+      "asset": "vectorcraft-0.18.0-linux-x86_64.tar.gz",
+      "archive_sha256": "76948b50ef78dd482a6ece06f10b7047937bbc0c05f5cf6bc43d88b07f74d826",
+      "first_reviewed_in": "v1.5.8",
+      "reviewed_in": [
+        "v1.5.8"
+      ]
+    },
+    "fe78d8df0221d06d5519e02f3c382c1dfcd3241217a0e46644b4598a215b8d61": {
+      "app": "effectcraft",
+      "version": "0.11.1",
+      "asset": "effectcraft-0.11.1-linux-x86_64.tar.gz",
+      "archive_sha256": "b9cb2ce68dd66458cc164437e431376e94e38e33e3b6529fa8fd45f8cf968934",
+      "first_reviewed_in": "v1.5.4",
+      "reviewed_in": [
+        "v1.5.4"
+      ]
+    },
+    "ff734f72a27e9b3feeb4b42074169bab8bb4eac7be06f4b8f8e030d57096fabe": {
+      "app": "gridcraft",
+      "version": "0.14.2",
+      "asset": "gridcraft-0.14.2-linux-x86_64.tar.gz",
+      "archive_sha256": "9c8153b7630adfbdef8021aa9b982e1ef187b6cf27cd2233280cfaf0ba6a1842",
+      "first_reviewed_in": "v1.5.9",
+      "reviewed_in": [
+        "v1.5.9"
+      ]
+    }
+  },
+  "release_tags": {
+    "v1.2.1": "2b99e681eb5614abe3f6b4dea705f6e566e251f9",
+    "v1.3.0": "6be631b34ea709aa933a580e79f4e49b26d46de6",
+    "v1.3.1": "a1d98ef4dc1e49d828db0c7eb1830ba0d0080fc4",
+    "v1.3.2": "af8f3435c13b8e9c7601d78c474b8a81595428ce",
+    "v1.4.0": "e3ecb5d5c0a15b863775b9a68ad249cb6f200fa9",
+    "v1.4.1": "7c536a4c1f63108588549ef2374a60cc918c4634",
+    "v1.5.0": "77d0bfad0d84abb38265be9bdebb7559b439ee0c",
+    "v1.5.1": "ef61b54a37de1c400449dce218c38246ac5f2f8b",
+    "v1.5.2": "58f8895aa593ad06cfb594cee508443983d8526e",
+    "v1.5.3": "48d03b159ebce922cedbaff082e0162de4fa9250",
+    "v1.5.4": "ff5f146c3d33445c5c9ae7230f1133abca7c7696",
+    "v1.5.5": "93db299e25d5ae0007313c804a2053cbf3045f17",
+    "v1.5.6": "8678deac97c22041c6075699e7333bea23a12e69",
+    "v1.5.7": "d3764802623b825f1632617101cccc2634874dad",
+    "v1.5.8": "bb3fe6226dc6f1f2b2dd47d2b790264ee029462e",
+    "v1.5.9": "17e02eae209c38310262229faa6cc464a5c7e617",
+    "v1.5.10": "aacbf0ac994f13280daee22bfc02ba073350c9a5",
+    "v1.5.11": "3b9d9652813eb1b41ab3c2d3e46c46b915bd3df5",
+    "v1.5.12": "27e53ad8bcf1fb1684c65401a92c68a6df5cc8f1",
+    "v1.6.0": "3ade7281d4861e3625ff4aa5ae2533e9eff59d03",
+    "v1.6.1": "de5f89ec10edb115fc62181ff734cc90db16cce6",
+    "v1.6.2": "217060452e56a9bed7f07274d27afa5b1f4f2b2c",
+    "v1.6.3": "24f4aa45853bf0592cc4b03a3906641b23b7889d",
+    "v1.6.4": "fd7954448ca670746340058bbfbc7dca3ed0dc88",
+    "v1.6.5": "3c89bf16f194fd440478d67edd6974c4e7dda3e6",
+    "v1.6.6": "7ad381afb4f95ac7440cf2af52bd4ef133141f62",
+    "v1.6.7": "b3b4e4a7f406670a167432672a5d1e3f2faed72b",
+    "v1.6.8": "068d722e4ad992f9fd076c4a1990470ce95a14e6",
+    "v1.6.9": "a460f6d69568c281f01f9c1107f5e8a1e05f832c",
+    "v1.6.10": "b027f131b4e3677c67e5837f306526edb33b03e7",
+    "v1.6.11": "025ed4cae3490b19ee17195475e773d50a29ccbb",
+    "v1.6.12": "e13c251573bf1ebfadf4c66aeadb437a4c3dd827",
+    "v1.6.13": "45a02ec38d2bbe64009db8aa262b6a2efebb07c6"
+  }
+}

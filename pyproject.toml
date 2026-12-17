@@ -1,0 +1,145 @@
+[build-system]
+# setuptools ships breaking removals only in major releases; keep in step with
+# the `dev` extra, which builds the wheel without isolation.
+requires = ["setuptools>=84.2.1,<85"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "storytold-video"
+dynamic = ["version"]
+description = "MCP-first video production with native ArtCraft apps"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "NOTICE.md"]
+# Ranges: `>=latest,<next major` for packages with a stable major version;
+# `>=latest,<next minor` for 0.x packages (FastAPI, Uvicorn and Diffusers break
+# between minors) and for the PyTorch set (2.x minors carry BC-breaking
+# changes). Calendar-versioned trust stores keep a floor only.
+dependencies = [
+    "pyyaml>=6.0.5,<7",
+    "pydantic>=2.14.4,<3",
+    "jsonschema>=4.26.0,<5",
+    "python-dotenv>=1.2.4,<2",
+    "Pillow>=13.0.0,<14",
+    # NumPy 2.5 requires Python 3.12; Python 3.11 stays on the 2.4 line.
+    "numpy>=2.4.6,<2.5; python_version < '3.12'",
+    "numpy>=2.5.5,<3; python_version >= '3.12'",
+    "requests>=2.34.2,<3",
+    # Trust roots: never below 2026.10.19 (eMudhra intermediate CA compromise).
+    # No upper bound: certifi is calendar-versioned and a cap would block new roots.
+    "certifi>=2026.11.20",
+    # Backlot, the living storyboard (local board server).
+    "fastapi>=0.168.1,<0.169",
+    "uvicorn>=0.58.0,<0.59",
+    "watchfiles>=1.3.0,<2",
+    # Thai word segmentation for karaoke captions.
+    "pythainlp>=5.4.1,<6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2.0,<10",
+    "pytest-asyncio>=1.5.0,<2",
+    # TestClient backend: Starlette builds TestClient on httpx2 (Pydantic's
+    # continuation of httpx) and deprecates plain httpx. API breaks are kept for
+    # majors; 2.x minors only drop Python versions.
+    "httpx2>=2.18.1,<3",
+    "build>=1.6.1,<2",
+    # Lets the packaging tests build the wheel offline (--no-isolation).
+    "setuptools>=84.2.1,<85",
+    # Formatter (make format). Ruff changes its stable formatting style only in
+    # minor releases, so the cap keeps formatting identical across machines.
+    "ruff>=0.17.7,<0.18",
+]
+# Matched PyTorch set: torchvision 0.29.2 supports torch 2.14+, torchaudio 2.11.1
+# supports torch 2.11+ (both now ship one py3 wheel per platform). PyPI's Linux
+# torch wheels use CUDA 13.2; see README "Optional extras" for CPU-only and CUDA 13.4.
+gpu = [
+    "torch>=2.15.0,<2.16",
+    "torchvision>=0.29.2,<0.30",
+    "torchaudio>=2.11.1,<2.12",
+    "diffusers>=0.43.0,<0.44",
+    "transformers>=5.27.1,<6",
+    "accelerate>=1.16.0,<2",
+]
+# Piper needs onnxruntime, which has no CPython 3.15 wheels yet
+# (microsoft/onnxruntime#33271): on 3.15 this extra does not resolve.
+tts = [
+    "piper-tts>=1.9.2,<2",
+]
+
+[project.scripts]
+storytold-backlot = "storytold_video.backlot.__main__:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "storytold_video.__version__" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["storytold_video*"]
+
+# Runtime resources ship inside the package and are listed explicitly; nothing
+# outside these patterns is package data. Writable data (.env, projects/,
+# music_library/, styles/custom/, caches) lives in the workspace instead.
+[tool.setuptools]
+include-package-data = false
+
+[tool.setuptools.package-data]
+storytold_video = [
+    "resources/config.yaml",
+    "resources/pipelines/*.yaml",
+    "resources/native/native_apps.json",
+    "resources/comfyui/workflows/*.json",
+    "schemas/*/*.json",
+    "playbooks/*.yaml",
+    "backlot/ui/*.html",
+    "backlot/ui/*.css",
+    "backlot/ui/*.js",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# pytest-asyncio warns while this is unset; "function" is its future default.
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+# The target Python version comes from requires-python.
+line-length = 100
+# .agents/ and .claude/ hold copies of third-party agent skills, kept as
+# published. The rest are generated output, listed because ruff reads
+# .gitignore only inside a git checkout.
+extend-exclude = [
+    ".agents",
+    ".claude",
+    ".ci",
+    ".venv-wan",
+    "build",
+    "dist",
+    "projects",
+    "output",
+    "pipeline",
+    "scratch",
+    "internal",
+]
+
+[tool.ruff.format]
+# Code examples in docs and skills are laid out for readers; format .py only.
+exclude = ["*.md"]
+
+[tool.ruff.lint]
+# Explicit rules rather than Ruff's default set, which grows between minors.
+# Pyflakes and pycodestyle errors, import order, pyupgrade (Python 3.11+) and
+# bugbear.
+select = ["E4", "E7", "E9", "F", "I", "UP", "B"]
+ignore = [
+    # (str, Enum) -> StrEnum changes str() and format() of members.
+    "UP042",
+]
+# Lint .py only, like the formatter: Markdown examples are left as written.
+exclude = ["*.md"]
+
+[tool.ruff.lint.per-file-ignores]
+# A staged script-style run: load_env() comes first and each stage imports its
+# tool when it starts.
+"tests/qa/test_08_end_to_end.py" = ["E402"]

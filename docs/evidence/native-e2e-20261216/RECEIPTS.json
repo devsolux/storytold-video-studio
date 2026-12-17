@@ -1,0 +1,33 @@
+{
+ "pre_export_missing": {
+  "missing": []
+ },
+ "export_result": {
+  "cancel": "jobs.cancel",
+  "job": 1,
+  "offlineMedia": [],
+  "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+  "poll": "jobs.list",
+  "result": {
+   "bytes": 338522,
+   "frames": 84,
+   "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4"
+  },
+  "warnings": []
+ },
+ "reopen_sequence": {
+  "durationFrames": 84,
+  "id": 6
+ },
+ "reopen_missing": {
+  "missing": []
+ },
+ "spot_frames": [
+  {
+   "seconds": 2.0,
+   "ok": true,
+   "note": "mid-dissolve: test pattern into blue card"
+  }
+ ],
+ "project_sha256": "edae0b2f2e62951f1192c02cad58e2d72a8ce0b9937c306d93ff9ae66a4445dd"
+}

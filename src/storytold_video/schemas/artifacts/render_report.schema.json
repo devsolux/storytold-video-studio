@@ -1,0 +1,183 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "storytold-video/artifacts/render_report",
+  "title": "Render Report",
+  "description": "Output report produced by the Composer agent after rendering.",
+  "type": "object",
+  "required": [
+    "version",
+    "outputs"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "outputs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "path",
+          "format",
+          "resolution",
+          "duration_seconds"
+        ],
+        "properties": {
+          "path": {
+            "type": "string"
+          },
+          "format": {
+            "type": "string"
+          },
+          "codec": {
+            "type": "string"
+          },
+          "audio_codec": {
+            "type": "string"
+          },
+          "resolution": {
+            "type": "string"
+          },
+          "fps": {
+            "type": "number"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "file_size_bytes": {
+            "type": "integer"
+          },
+          "platform_target": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "minItems": 1
+    },
+    "render_time_seconds": {
+      "type": "number",
+      "minimum": 0
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "verification_notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "render_grammar": {
+      "type": "string",
+      "description": "Which renderer family was used for this render",
+      "enum": [
+        "explainer-data",
+        "explainer-teacher",
+        "cinematic-trailer",
+        "documentary",
+        "product-reveal",
+        "screen-demo",
+        "presenter",
+        "animation-first"
+      ]
+    },
+    "slideshow_risk_score": {
+      "type": "object",
+      "description": "Final slideshow risk assessment",
+      "properties": {
+        "average": {
+          "type": "number"
+        },
+        "verdict": {
+          "type": "string"
+        }
+      }
+    },
+    "decision_log_ref": {
+      "type": "string",
+      "description": "Path to the project's cumulative decision log"
+    },
+    "final_review_ref": {
+      "type": "string",
+      "description": "Path or inline reference to the final_review artifact produced by post-render self-review. Provides durable audit linkage between the render output and its quality inspection."
+    },
+    "metadata": {
+      "type": "object"
+    },
+    "render_runtime": {
+      "type": "string",
+      "enum": [
+        "native"
+      ],
+      "description": "Runtime that produced the outputs: always native (FilmCraft export verified by src/storytold_video/native/filmcraft.verify_export)."
+    },
+    "native": {
+      "type": "object",
+      "description": "FilmCraft provenance for a native render: the plan that was executed, the editable project the export came from, and the deterministic verification result (src/storytold_video/native/filmcraft.verify_export). A 'verified' status is not a quality approval.",
+      "required": [
+        "plan_id",
+        "project_path",
+        "verification_status"
+      ],
+      "properties": {
+        "plan_id": {
+          "type": "string"
+        },
+        "plan_path": {
+          "type": "string"
+        },
+        "project_path": {
+          "type": "string",
+          "description": "Saved FilmCraft project (the editable deliverable)"
+        },
+        "project_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "export_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "app_version": {
+          "type": "string",
+          "description": "Version established by binary SHA-256 against Storytold-reviewed releases"
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "incomplete",
+            "failed"
+          ]
+        },
+        "failed_gates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "pending_gates": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "verification_path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
+}

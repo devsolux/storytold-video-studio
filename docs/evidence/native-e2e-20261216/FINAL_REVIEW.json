@@ -1,0 +1,73 @@
+{
+  "version": "1.0",
+  "output_path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+  "status": "pass",
+  "checks": {
+    "technical_probe": {
+      "valid_container": true,
+      "duration_seconds": 3.52,
+      "resolution": "320x180",
+      "fps": 24.0,
+      "has_audio": true,
+      "codec": "h264",
+      "file_size_bytes": 338522,
+      "issues": [
+        "Resolution 320x180 is very low"
+      ]
+    },
+    "visual_spotcheck": {
+      "frames_sampled": 4,
+      "frame_paths": [
+        "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/.final_review_frames/review_frame_0.png",
+        "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/.final_review_frames/review_frame_1.png",
+        "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/.final_review_frames/review_frame_2.png",
+        "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/.final_review_frames/review_frame_3.png"
+      ],
+      "black_frames_detected": true,
+      "broken_overlays": false,
+      "missing_assets": false,
+      "unreadable_text": false,
+      "issues": [
+        "Black frame detected — possible missing asset or failed render segment"
+      ]
+    },
+    "audio_spotcheck": {
+      "narration_present": true,
+      "music_present": true,
+      "unexpected_silence": false,
+      "clipping_detected": false,
+      "mix_intelligible": true,
+      "issues": []
+    },
+    "promise_preservation": {
+      "delivery_promise_honored": true,
+      "silent_downgrade_detected": false,
+      "runtime_swap_detected": false,
+      "issues": [],
+      "renderer_family_used": "explainer-data",
+      "render_runtime_used": "native",
+      "runtime_swap_check": "skipped — no proposal_packet or proposal_render_runtime metadata provided. Reviewer skill does cross-artifact comparison separately."
+    },
+    "subtitle_check": {
+      "subtitles_expected": false,
+      "subtitles_present": false,
+      "issues": []
+    },
+    "transcript_comparison": {
+      "transcript_matches_script": false,
+      "word_accuracy": null,
+      "script_word_count": 0,
+      "transcript_word_count": 0,
+      "spurious_punctuation_words": [],
+      "issues": [
+        "transcript_comparison skipped: narration_transcript not provided"
+      ]
+    }
+  },
+  "issues_found": [
+    "Resolution 320x180 is very low",
+    "Black frame detected — possible missing asset or failed render segment",
+    "transcript_comparison skipped: narration_transcript not provided"
+  ],
+  "recommended_action": "present_to_user"
+}

@@ -1,0 +1,11 @@
+# gitleaks configuration (used by `make security` and the pre-commit hook).
+title = "storytold-video"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Placeholder key in the DashScope error-redaction test"
+condition = "AND"
+paths = ['''^tests/contracts/test_dashscope_tools\.py$''']
+regexes = ['''secret-key-12345''']

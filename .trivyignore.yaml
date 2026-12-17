@@ -1,0 +1,23 @@
+# Trivy findings reviewed as not applicable (used by `make security` and `make audit`).
+# Each entry is scoped to one package version and expires, so it is reviewed again.
+vulnerabilities:
+  # pip 26.3.1 (the bootstrap floor and latest release) bundles only pkg_resources
+  # from setuptools 70.3.0 (pip/_vendor/vendor.txt). These advisories are in
+  # setuptools modules pip does not ship: package_index.py (CVE-2025-47273), the
+  # sdist FileList (CVE-2026-59890) and setuptools/wheel.py (GHSA-xmj3-9gf7-h52w).
+  # The project's own setuptools (84.2.x) is still scanned.
+  - id: CVE-2025-47273
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: pip vendors only pkg_resources; PackageIndex is not shipped
+    expired_at: 2027-03-31
+  - id: CVE-2026-59890
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: pip vendors only pkg_resources; sdist FileList is not shipped
+    expired_at: 2027-03-31
+  - id: GHSA-xmj3-9gf7-h52w
+    purls:
+      - pkg:pypi/setuptools@70.3.0
+    statement: pip vendors only pkg_resources; setuptools/wheel.py is not shipped
+    expired_at: 2027-03-31

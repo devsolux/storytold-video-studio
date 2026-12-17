@@ -1,0 +1,89 @@
+{
+  "note": "Deliberate negative case: the real receipts with one offline-media placeholder injected. Not a FilmCraft result.",
+  "version": "1.0",
+  "kind": "native_export_verification",
+  "plan_id": "6e68f58733958dcd",
+  "status": "failed",
+  "failed_gates": [
+    "export_result"
+  ],
+  "pending_gates": [],
+  "gates": [
+    {
+      "gate": "pre_export_media",
+      "status": "passed",
+      "detail": "media.findMissing before export",
+      "missing": []
+    },
+    {
+      "gate": "export_result",
+      "status": "failed",
+      "detail": "1 item(s) rendered as MEDIA NOT FOUND placeholders",
+      "offline_media": [
+        {
+          "path": "missing.mp4",
+          "note": "injected for the negative test"
+        }
+      ],
+      "warnings": [],
+      "encoder": null
+    },
+    {
+      "gate": "file",
+      "status": "passed",
+      "detail": "export file exists and is non-empty",
+      "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+      "sha256": "3f0dd23521ee640ac24ce366685c758c73b56236bd529d4179fa923431f4c606",
+      "bytes": 338522
+    },
+    {
+      "gate": "probe",
+      "status": "passed",
+      "detail": "format, timing and streams match the plan",
+      "width": 320,
+      "height": 180,
+      "fps": "24",
+      "frames": 84,
+      "duration_seconds": 3.52,
+      "video_codec": "h264",
+      "audio_streams": 1,
+      "sample_rate": 48000,
+      "channels": 2
+    },
+    {
+      "gate": "reopen",
+      "status": "passed",
+      "detail": "reopened project matches the plan"
+    },
+    {
+      "gate": "spot_frames",
+      "status": "passed",
+      "detail": "frames rendered for visual review; quality judgment stays with the host/user"
+    },
+    {
+      "gate": "freshness",
+      "status": "passed",
+      "detail": "export made from the current saved project",
+      "project_path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/native/e2e.fcproj"
+    }
+  ],
+  "output": {
+    "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+    "sha256": "3f0dd23521ee640ac24ce366685c758c73b56236bd529d4179fa923431f4c606",
+    "width": 320,
+    "height": 180,
+    "fps": "24",
+    "frames": 84,
+    "duration_seconds": 3.52,
+    "video_codec": "h264",
+    "audio_streams": 1,
+    "sample_rate": 48000,
+    "channels": 2
+  },
+  "native_project": {
+    "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/native/e2e.fcproj",
+    "sha256": "edae0b2f2e62951f1192c02cad58e2d72a8ce0b9937c306d93ff9ae66a4445dd"
+  },
+  "verified_at": "2026-12-16T15:45:01+00:00",
+  "notice": "Deterministic gates only. A verified status is not a quality approval."
+}

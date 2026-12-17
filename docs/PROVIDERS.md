@@ -1,0 +1,549 @@
+# storytold-video Provider Guide
+
+storytold-video does not call hosted generation APIs directly. It works with
+two kinds of providers:
+
+1. **MCP servers your AI host has connected.** All remote generation (video,
+   image, 3D, TTS, music, sound effects, avatars, voice conversion, upscaling)
+   happens through them. The host discovers them and reports them in a
+   capability inventory; their credentials stay with the host.
+2. **Tools in this repository** that run on your machine (local inference) or
+   fetch existing media (stock search, downloads, transcripts, music library).
+
+No API key is required to start. There are no provider-specific Python
+wrappers for hosted generation APIs: each hosted capability is an MCP server
+the host connects. What each production capability uses, with status and
+evidence, is in [CAPABILITY_MATRIX.md](CAPABILITY_MATRIX.md).
+
+---
+
+## Quick Start
+
+| You want | Set up |
+|----------|--------|
+| Remote video, image, voice, music, sound effects, avatars, 3D or upscaling | Connect an MCP server for that capability in your AI host. Nothing to configure here. |
+| Free offline narration | `make setup` or `pip install -e ".[tts]"` (see [Piper TTS](#piper-tts)) |
+| Free stock footage and photos | `PIXABAY_API_KEY` and/or `PEXELS_API_KEY` (free keys; Pexels has paused new keys), plus the keyless and optional sources in [Source Acquisition](#source-acquisition) |
+| Free music and sound clips | `FREESOUND_API_KEY`, `PIXABAY_API_KEY`, or a local `music_library` folder |
+| Local AI video on your GPU | `STORYTOLD_LOCAL_ENABLED=true` and `STORYTOLD_LOCAL_MODEL` (see [Local video generation](#local-video-generation-gpu-required)) |
+| Local AI images | `local_diffusion`, `qwen_image_21` or a local ComfyUI server |
+| Transcription | `pip install faster-whisper` for the local `transcriber` |
+
+All variables are listed with comments in [`.env.example`](../.env.example).
+
+---
+
+## Remote Generation Through Host-Connected MCP Servers
+
+### How discovery works
+
+The AI host owns every MCP connection. During Discover it records the servers
+and tools it observes in `projects/<id>/state/capability_inventory.json`.
+Refresh the inventory before Execute. It expires after two hours. The inventory
+records observations, and authorization comes from the user. See the
+[inventory schema](../src/storytold_video/schemas/artifacts/capability_inventory.schema.json)
+and [validation and policy checks](../src/storytold_video/native/inventory.py).
+
+Each server entry records:
+
+| Field | Values | Meaning |
+|-------|--------|---------|
+| `capabilities` | inventory categories (below) | What the host classified the server as able to do |
+| `execution` | `local` / `remote` / `unknown` | Whether the work runs on this machine. A localhost endpoint can still call a cloud service, so only host-verified local execution counts as `local`. |
+| `cost` | `free` / `paid` / `unknown` | Whether a call can spend money. **Unknown cost is never treated as free.** |
+| `data_transfer` | `none` / `uploads_inputs` / `unknown` | Whether your prompts, images, audio or footage leave the machine |
+| `authorized` | `true` / `false` / text | Whether the user has authorized using the server. A server marked `false` is never used. |
+
+Inventory categories: `image_generation`, `image_edit`, `video_generation`,
+`image_to_video`, `video_extension`, `tts`, `voice_clone`, `music_generation`,
+`sound_effects`, `lip_sync`, `avatar`, `upscale`, `background_removal`,
+`3d_generation`, `transcription`, `analysis`, `translation`, `research`,
+`stock_media`, `source_acquisition`, `3d_scene_rendering`.
+
+### Policies
+
+The user's constraints are independent and all apply at once
+(`storytold_video.native.inventory.policy_admits`):
+
+| Policy | A server is admitted only if |
+|--------|------------------------------|
+| `no_paid` | `cost` is `free` (a server with `paid` or `unknown` cost is excluded) |
+| `local_only` | `execution` is `local` |
+| `no_external_asset_transfer` | `data_transfer` is `none` (`uploads_inputs` or `unknown` is excluded) |
+| `fully_offline` | `execution` is `local` |
+
+Whatever the policy, a server the user has not authorized is not used, and
+spending still follows the budget and approval rules of the pipeline.
+
+### What the selectors do
+
+`video_selector`, `image_selector` and `tts_selector` rank **local tools only**.
+They never ask for an API key and never call a hosted API. When no local tool
+fits the request (none installed, none ready, or none that supports the
+operation or requested model), the selector returns a structured route instead
+of a result:
+
+```json
+{
+  "route": "host_mcp",
+  "capability": "video_generation",
+  "reason": "No local video_generation tool is ready on this machine (cogvideo_video, comfyui_video, hunyuan_video, ltx_video_local, wan_video not set up).",
+  "operation": "image_to_video",
+  "inventory_categories": ["image_to_video", "video_generation"],
+  "local_tools_considered": ["cogvideo_video", "comfyui_video", "hunyuan_video", "ltx_video_local", "wan_video"]
+}
+```
+
+The call reports `success: false` (nothing was generated). The agent then
+picks a connected server from the capability inventory for that capability,
+applying the policies above. The selector does not name a server; it cannot
+see the host's connections.
+
+Stock search tools (`pexels_*`, `pixabay_*`) are listed under the
+`image_generation` / `video_generation` capabilities for discovery, but the
+selectors do not rank them as generators. They stay available as explicit
+source tools and as degraded fallbacks.
+
+### Which capability to look for
+
+| You want | Capability to look for in the inventory | Local alternative in this repo |
+|-----------------|------------------------------------------|--------------------------------|
+| Hosted text-to-video | `video_generation` | `wan_video`, `hunyuan_video`, `ltx_video_local`, `cogvideo_video`, `comfyui_video` |
+| Hosted image-to-video | `image_to_video` (or `video_generation`) | `wan_video`, `hunyuan_video`, `ltx_video_local`, `cogvideo_video` (5B), `comfyui_video` |
+| Hosted video extension | `video_extension` | `wan_video` (chained segments, `first_last_frame`) |
+| Hosted image generation | `image_generation` | `local_diffusion`, `qwen_image_21`, `comfyui_image` |
+| Hosted image editing | `image_edit` | none |
+| Cloud TTS | `tts` | `piper_tts` |
+| Voice cloning / voice conversion | `voice_clone` | none |
+| Music generation | `music_generation` | `comfyui_music`; existing tracks via `music_library`, `freesound_music`, `pixabay_music` |
+| Sound effects | `sound_effects` | none (`freesound_music` searches existing Freesound audio) |
+| Avatars / talking heads | `avatar` | `talking_head` (SadTalker, MuseTalk) |
+| Lip sync | `lip_sync` | `lip_sync` (Wav2Lip) |
+| Upscaling | `upscale` | `upscale` (Real-ESRGAN) |
+| Background removal | `background_removal` | `bg_remove` (rembg) |
+| 3D asset generation | `3d_generation` | none |
+
+### Hosted providers and their MCP servers
+
+These providers offer hosted generation. storytold-video reaches each one only
+through an MCP server connected to your AI host, and holds no keys for them:
+connecting a server is your (or your administrator's) action in the host, and
+the agent records it in the capability inventory. Only servers published by the
+provider itself are listed; community servers exist for many of them.
+
+Servers change often. This table reflects each provider's own documentation as
+checked on 17 December 2026; confirm the linked page and the server's live tool
+list before you rely on a capability. **Remote** is a hosted endpoint the host
+connects to. **Local** is a server process the host starts on your machine;
+it still calls the provider's API. A key a server needs goes in the host's MCP
+server configuration, not in this repository's `.env`.
+
+Every generation call sends prompts and input assets to the provider and is
+usually billed, so it needs the approvals described under
+[Policies](#policies): unknown cost is never free.
+
+**Multi-model platforms**
+
+| Provider | What the server offers | Server | Access and billing |
+|---|---|---|---|
+| [fal.ai](https://fal.ai/docs/documentation/setting-up/mcp) | Search, price and run any model in the fal catalogue (image, video and audio) | Remote: `https://mcp.fal.ai/mcp-relay` | Sign in with fal; runs use fal credits at API prices |
+| [muapi.ai](https://muapi.ai/docs/mcp) | Image generation and editing, text- and image-to-video, lip sync, music, sound effects, upscaling and background removal across many models (Veo, Kling, Wan, Seedance, FLUX and others); see [Using muapi.ai](#using-muapiai) | Remote: `https://api.muapi.ai/mcp`; local: `muapi mcp serve` from the `muapi-cli` package | muapi API key, set in the host; muapi credits |
+| [Replicate](https://replicate.com/docs/reference/mcp) | Search, compare and run any Replicate model | Remote: `https://mcp.replicate.com/sse`; local: `npx -y replicate-mcp` | Replicate API token; usage billed by Replicate |
+| [Atlas Cloud](https://www.atlascloud.ai/docs/mcp-server) | Image (including Hunyuan 3D), video and text-to-speech models | Local: `npx -y atlascloud-mcp` | `ATLASCLOUD_API_KEY`; pay per use |
+| [Runway](https://runway.com/mcp) | Image, video, music, sound effects and 3D; models include Gen-4.5, Seedance, Kling, Veo and Nano Banana | Remote: `https://mcp.runwayml.com/mcp` | Sign in with Runway; Runway credits; model access depends on the plan |
+| [Comfy Cloud](https://docs.comfy.org/agent-tools/mcp) (Comfy Org) | ComfyUI templates and workflows, plus partner models (Black Forest Labs, Gemini, OpenAI, Ideogram, Seedance and others) | Remote: `https://cloud.comfy.org/mcp`; local `comfy-mcp` for a ComfyUI on your machine | Sign in or API key; generation needs a Comfy Cloud subscription, partner models spend credits |
+
+**Video, image, avatars and 3D**
+
+| Provider | What the server offers | Server | Access and billing |
+|---|---|---|---|
+| [Kling AI](https://kling.ai/blog/kling-mcp-cinematic-performance-workflow) | Image generation and image-to-video | Remote: `https://kling.ai/mcp` (global accounts; China accounts use klingai.com) | Sign in with Kling; Kling credits |
+| [MiniMax](https://github.com/MiniMax-AI/MiniMax-MCP) | Text-to-speech, voice cloning and design, image and video generation | Local: `uvx minimax-mcp` or `npx -y minimax-mcp-js` | `MINIMAX_API_KEY` and a `MINIMAX_API_HOST` matching the key's region; usage billed |
+| [Pika](https://pika.art/mcp) | Images, video, music, sound effects and speech | Remote: `https://mcp.pika.art/mcp` | Sign in with Pika; Pika credits |
+| [Higgsfield](https://higgsfield.ai/mcp) | Image and video across Higgsfield's models, audio and upscaling | Remote: `https://mcp.higgsfield.ai/mcp` | Sign in; every MCP generation spends credits, whatever the plan |
+| [HeyGen](https://developers.heygen.com/docs/mcp/overview) | Avatar video, text- and image-to-video, voice cloning and design, translation and lip sync | Remote: `https://mcp.heygen.com/mcp/v1/` | Sign in; plan credits; 5 to 30 second videos; HeyGen recommends its API, not MCP, for automation |
+| [Black Forest Labs](https://docs.bfl.ai/api_integration/mcp_integration) | FLUX image generation and editing, video generation and upscaling | Remote: `https://mcp.bfl.ai` | Sign in; billed by Black Forest Labs |
+| [Ideogram](https://ideogram.ai/features/mcp/) | Image generation and editing (upscale, background removal, vectorise), plus partner image and video models | Remote: `https://mcp.ideogram.ai/mcp` | Sign in; workspace credits |
+| [Bria AI](https://docs.bria.ai/mcp-authentication) | Image generation and editing, background removal, upscaling, video background removal | Remote: `https://mcp.prod.bria-api.com/mcp`; local: `uvx bria-mcp` | Bria API token or sign-in; your plan's limits |
+| [Meshy](https://docs.meshy.ai/en/api/remote-mcp) | Text- and image-to-3D, retexturing, rigging and animation | Remote: `https://mcp.meshy.ai/mcp` (`mcp.meshy.cn` in China) | Sign in or API key; Meshy credits |
+| [Google Cloud Vertex AI](https://docs.cloud.google.com/gemini-enterprise-agent-platform/reference/mcp) | Gemini `generate_content`, which can return images; no Imagen, Veo, Chirp or Lyria tools | Remote: `https://aiplatform.googleapis.com/mcp/generate` | Google Cloud IAM or an API key |
+| [Google GenMedia servers](https://github.com/GoogleCloudPlatform/vertex-ai-creative-studio/tree/main/experiments/mcp-genmedia) | Veo video, Gemini image, Gemini TTS, Chirp 3 HD speech and Lyria music | Local binaries from Google's installer | Google Cloud credentials and a Cloud Storage bucket; Google marks them "not an officially supported Google product" |
+| [Alibaba Cloud Model Studio](https://help.aliyun.com/zh/model-studio/cli/mcp-skill) (DashScope) | Image generation, video generation, speech synthesis and speech recognition | Remote: `https://dashscope.aliyuncs.com/api/v1/mcps/<name>/mcp` with `TextGenerateImage`, `VideoGenerate`, `TextGenerateSpeech` or `SpeechGenerateText` | DashScope API key; usage may incur fees; documented on the China site |
+| [Tencent Hunyuan](https://cloud.tencent.com/developer/mcp/server/11765) | Hunyuan text-to-image, image-to-image, outpainting and refinement (no video) | Hosted on Tencent Cloud | Tencent Cloud SecretId and SecretKey |
+
+**Speech and music**
+
+| Provider | What the server offers | Server | Access and billing |
+|---|---|---|---|
+| [ElevenLabs](https://elevenlabs.io/docs/eleven-creative/mcp) | Text-to-speech, voice design, speech-to-text, dubbing, music, sound effects, image and video | Remote: `https://api.elevenlabs.io/v1/mcp-creative` (EU, India and Singapore regions also available) | Sign in; credits as in the ElevenLabs app |
+| [Fish Audio](https://docs.fish.audio/overview/mcp) | Text-to-speech, voice cloning, speech-to-text, image and video | Remote: `https://api.fish.audio/mcp` | Sign in; billed like the web app; outputs are public, permanent links |
+| [Cartesia](https://docs.cartesia.ai/tools/ai/mcp) | Text-to-speech, speech-to-text, voice cloning and localisation | Remote: `https://mcp.cartesia.ai/mcp`; local: `uvx cartesia-mcp` | Sign in, or `CARTESIA_API_KEY` for the local server |
+| [Inworld AI](https://docs.inworld.ai/router/resources/vibe-coding) | Text-to-speech, voice cloning and design, speech-to-text | Local: `inworld mcp` from the `@inworld/cli` package | `INWORLD_API_KEY` or `inworld login` |
+| [Azure AI Speech](https://learn.microsoft.com/en-us/azure/developer/azure-mcp-server/tools/ai-services-speech) | Speech-to-text and text-to-speech | Local: Azure MCP Server (`npx -y @azure/mcp@latest server start`); a remote Speech MCP endpoint is documented for Foundry Agent Service | Microsoft Entra ID; Speech usage billed by Azure |
+| [Suno](https://suno.com/mcp) | Songs from a text idea or uploaded audio, covers, extensions and visuals (beta) | Remote: `https://api.suno.com/mcp` | Sign in; plan credits |
+
+**No generation server found** (as of 17 December 2026):
+
+- **OpenAI, xAI and LTX (Lightricks)** publish documentation-only MCP servers.
+- **Mistral AI's** server manages Mistral Studio workspaces and has no speech or
+  transcription tools. storytold-video calls Mistral transcription directly
+  (`mistral_stt`).
+- **Microsoft Foundry's** server manages agents, models and deployments, with no
+  image or speech tools; for speech, use Azure AI Speech above.
+- **Modal's** server runs code in Modal sandboxes and has no generation tools.
+- **Volcengine** (Ark/Seedance, Jimeng, Doubao speech) has no official
+  generation server. Seedance models are offered through Runway, Ideogram and
+  Comfy Cloud.
+
+### Using muapi.ai
+
+[muapi.ai](https://muapi.ai/docs/mcp) offers one MCP server for many hosted
+image, video and audio models. This section shows how it fits the inventory,
+cost and approval flow; muapi's own page is the reference for setup and models.
+
+**Connect it in the host.** Connecting a server is your action, not the
+agent's. Put your muapi API key (from the [muapi dashboard](https://muapi.ai/dashboard))
+in the host's server configuration, never in this repository. In Claude Code,
+for example, either the remote server:
+
+```bash
+claude mcp add --transport http muapi https://api.muapi.ai/mcp --header "Authorization: Bearer $MUAPI_API_KEY"
+```
+
+or the local server from the `muapi-cli` package, which muapi's MCP page
+recommends for Claude Code:
+
+```bash
+claude mcp add muapi -e MUAPI_API_KEY="$MUAPI_API_KEY" -- muapi mcp serve
+```
+
+Don't use the endpoint variant that puts the key in the URL: muapi notes that
+the key then ends up in logs.
+
+**Record it in the inventory.** The host lists every tool it observes; the
+list is shortened here. muapi is a paid remote service that receives your
+prompts and any uploaded inputs:
+
+```json
+{
+  "name": "muapi",
+  "status": "connected",
+  "tools": ["muapi_image_generate", "muapi_image_edit", "muapi_video_generate", "muapi_video_from_image", "muapi_edit_lipsync", "muapi_audio_create", "muapi_audio_from_text", "muapi_enhance_upscale", "muapi_enhance_bg_remove", "muapi_upload_image", "muapi_predict_result", "muapi_account_balance"],
+  "capabilities": ["image_generation", "image_edit", "video_generation", "image_to_video", "lip_sync", "music_generation", "sound_effects", "upscale", "background_removal"],
+  "execution": "remote",
+  "cost": "paid",
+  "data_transfer": "uploads_inputs",
+  "authorized": true
+}
+```
+
+Set `authorized` to `true` only after you approve its use. Under the
+`no_paid`, `local_only`, `no_external_asset_transfer` or `fully_offline` policy
+muapi is not admitted.
+
+| Tool | Inventory category or role |
+|------|----------------------------|
+| `muapi_image_generate` | `image_generation` (FLUX, HiDream, Midjourney, Seedream, Qwen and others) |
+| `muapi_image_edit` | `image_edit` (FLUX Kontext, SeedEdit, Qwen and others) |
+| `muapi_video_generate` | `video_generation` (Veo, Kling, Wan, Seedance, HunyuanVideo, Runway, PixVerse, Vidu, MiniMax) |
+| `muapi_video_from_image` | `image_to_video` (Veo, Kling, Wan, Seedance, Midjourney, MiniMax) |
+| `muapi_edit_lipsync` | `lip_sync` (sync, LatentSync, Creatify, VEED) |
+| `muapi_audio_create` | `music_generation` (Suno) |
+| `muapi_audio_from_text` | `sound_effects` (MMAudio) |
+| `muapi_enhance_upscale` | `upscale` |
+| `muapi_enhance_bg_remove` | `background_removal` |
+| `muapi_upload_image`, `muapi_upload_file` | Uploads an input file to muapi; needs the external asset transfer approval |
+| `muapi_predict_result` | Job status and output URLs |
+| `muapi_account_balance` | Credit balance, to check before a paid run |
+
+muapi has no text-to-speech, voice cloning, avatar or 3D tools; use another
+server or a local tool for those.
+
+**Run a job.** muapi's generation tools are asynchronous: they return a
+`request_id` and the status `processing`, and the output comes later.
+
+1. Estimate and reserve the cost with `CostTracker.estimate` and `reserve`,
+   and get the paid MCP approval (and the external asset transfer approval if
+   you upload inputs).
+2. Call the generation tool, then record its `request_id` straight away with
+   `CostTracker.record_job(entry_id, request_id)`.
+3. Poll `muapi_predict_result` with the request id until the status is
+   `completed`. The output URLs are in `outputs`. Treat any other final status
+   as a failure.
+4. Download each output into the project promptly (muapi does not state how
+   long the URLs last). Then call `CostTracker.reconcile` with the actual
+   charge, and add the asset to the asset manifest with `source_tool` (the tool
+   the host called, such as `mcp__muapi__muapi_video_generate`), `provider`
+   (`muapi`), `model`, `provider_job_id` and `original_url`.
+
+If a run is interrupted, `CostTracker.pending_jobs()` lists the jobs that were
+submitted but not reconciled. Poll those with `muapi_predict_result` before
+submitting again, so a job is never paid for twice. A submitted job cannot be
+refunded in the tracker; reconcile it with the actual charge (zero if muapi did
+not charge).
+
+**Tools the agent never calls.** Pipelines use only the generation, upload,
+job status and balance tools. `muapi_account_topup` opens a payment,
+`muapi_keys_*` create and delete API keys, and `muapi_social_*` publish to
+your connected social accounts: those are your actions. The data API tools
+(`muapi_data_api_*`) are not media generation and are not used.
+`muapi_enhance_face_swap` puts a real person's face on other images or
+footage: use it only with that person's documented consent, as for voice
+cloning.
+
+### Hosted model examples
+
+These operations are documented by the providers. Availability in a project
+depends on the connected MCP server, its live tool schema and account access.
+Use the model identifier exposed by the tool when requesting a specific model.
+
+| Model | Inventory category | Documented operations and controls |
+|-------|--------------------|------------------------------------|
+| Ideogram 4.6 | `image_generation`, `image_edit` | Ideogram's MCP server documents generation, editing and Precise Edit. fal publishes separate generation and edit routes. Check the selected operation for mask support, background controls, quality and resolution. [Ideogram MCP](https://ideogram.ai/features/mcp/), [fal generation](https://fal.ai/models/ideogram/v4.6), [fal edit](https://fal.ai/models/ideogram/v4.6/edit) |
+| HeyGen Avatar 6 and Avatar 6 Turbo | `avatar` | HeyGen documents `heygen-avatar-6` and `heygen-avatar-6-turbo` at 1080p or 2K. For an avatar look, confirm workspace access and engine eligibility. A reference look must be an eligible digital twin in the same avatar group with completed consent. Verify that the connected tool exposes the requested engine and any motion or fast-render options. [Avatar 6 reference](https://developers.heygen.com/docs/models/avatar-6), [HeyGen MCP](https://developers.heygen.com/docs/mcp/overview) |
+| Sand AI MAGI-2 via fal | `video_generation`, `image_to_video` | fal lists separate text-to-video, image-to-video and reference-to-video routes for the hosted MAGI-2 flagship. The image route accepts a starting frame and an optional ending frame. The reference route accepts images, video and audio. Confirm the specific route and its input limits in the host. [Sand AI model](https://sand.ai/blog/magi-2/), [fal text-to-video](https://fal.ai/models/sand-ai/magi-2/text-to-video), [fal image-to-video](https://fal.ai/models/sand-ai/magi-2/image-to-video), [fal reference-to-video](https://fal.ai/models/sand-ai/magi-2/reference-to-video) |
+
+Before an authorized call, check current pricing and what the tool sends
+off-machine. Ideogram's MCP calls consume workspace credits, HeyGen's fast tier
+changes the rate, and fal bills MAGI-2 by requested duration. Use the actual
+operation and account for the estimate. Record unknown costs as unquoted and
+follow the pipeline's budget, paid MCP and external asset transfer approvals.
+[Ideogram MCP billing](https://ideogram.ai/features/mcp/),
+[HeyGen service tiers](https://developers.heygen.com/docs/service-tier),
+[fal MAGI-2 billing](https://fal.ai/models/sand-ai/magi-2/text-to-video)
+
+<details>
+<summary>AI prompt for verifying a hosted model</summary>
+
+> Read `docs/AGENT_GUIDE.md`, `docs/PROJECT_CONTEXT.md` and the selected pipeline manifest
+> and director skills. Audit the requested models and operations using the
+> provider's current documentation and the live schema of the host-connected
+> MCP tool. Report which operations are documented upstream, exposed in the
+> host and tested end to end. Include model identifiers, account eligibility,
+> price or quote status, data transfer and any missing controls. Use the
+> existing inventory and approval flow. Preserve current defaults and route
+> hosted generation through the AI host. Make a targeted documentation update
+> or fix a demonstrated repository-owned gap and test it offline. Reserve paid
+> calls and asset uploads for a separately authorized live sample. For an
+> interrupted submission, reconcile the existing attempt from job or output
+> evidence before submitting again. Report the checks run and any host setup
+> still needed.
+
+</details>
+
+---
+
+## Local Inference
+
+These tools run on your machine. They need no API key and cost nothing per
+call. Some need a GPU, and model weights that are not cached yet must be
+downloaded once (the tool tells you which and where).
+
+### Piper TTS
+
+**Tool:** `piper_tts` | **Runtime:** CPU | **Env var:** none
+
+```bash
+python -m pip install -e ".[tts]"
+python -m piper.download_voices --download-dir ~/.piper/models en_US-lessac-medium
+```
+
+Run the install in the project's environment. Check the Python and platform
+wheel limitations for `[tts]` before installing. `tts_selector` routes to
+installed Piper when `piper` is on `PATH`. If Piper is unavailable, the selector
+returns a `host_mcp` route for `tts`. [Optional extras](../README.md#optional-extras)
+
+### Local video generation (GPU required)
+
+**Tools:** `wan_video`, `hunyuan_video`, `ltx_video_local`, `cogvideo_video`
+**Env vars:** `STORYTOLD_LOCAL_ENABLED=true`, `STORYTOLD_LOCAL_MODEL=<variant>`
+
+```bash
+make install-gpu
+# or, in the project's environment: pip install -e ".[gpu]"
+```
+
+See [optional extras](../README.md#optional-extras) for Windows, alternate CUDA
+versions and CPU-only wheels, or [Apple Silicon setup](APPLE_SILICON_MPS.md)
+for MPS.
+
+`STORYTOLD_LOCAL_MODEL` names your preferred local model **variant**.
+`video_selector` prefers the local tool that declares that variant (within the
+usual score gap) and passes it to that tool as `model_variant`. A variant is
+never sent to a tool that does not declare it, an explicit `model_variant` from
+the caller always wins, and no variant ever routes to a remote service. When
+the tool that owns the variant is not ready, the selector picks another ready
+local tool (with its own default variant) or returns a `host_mcp` route.
+
+VRAM figures are the variants' resource profiles in `src/storytold_video/tools/video/_shared.py`.
+
+| `STORYTOLD_LOCAL_MODEL` | Tool | VRAM | Notes |
+|-------------------------|------|------|-------|
+| `wan2.2-ti2v-5b` | `wan_video` | 12GB | Default. 720p @ 24fps, one checkpoint for T2V/I2V/V2V |
+| `wan2.2-t2v-a14b` | `wan_video` | 40GB | Wan 2.2 A14B text-to-video |
+| `wan2.2-i2v-a14b` | `wan_video` | 40GB | Wan 2.2 A14B image-to-video |
+| `wan2.1-1.3b` | `wan_video` | 8GB | Entry-level, text-to-video only |
+| `wan2.1-14b` | `wan_video` | 24GB | Best Wan 2.1 quality |
+| `hunyuan-1.5` | `hunyuan_video` | 14GB | Mid-range GPUs |
+| `ltx2-local` | `ltx_video_local` | 12GB | Fastest, quick drafts |
+| `cogvideo-5b` | `cogvideo_video` | 12GB | Balanced; image-to-video needs this variant |
+| `cogvideo-2b` | `cogvideo_video` | 6GB | Lightest, text-to-video only |
+
+Image-to-video is not universal: Wan 2.1 has no 1.3B I2V weights and
+CogVideo 2B is text-only. Each variant's real operation list is `operations`
+in `src/storytold_video/tools/video/_shared.py`, and the tools refuse an operation the selected
+checkpoint cannot do.
+
+#### WAN: the operation matrix
+
+| `operation` | What it does | Extra inputs |
+|-------------|--------------|--------------|
+| `text_to_video` | Prompt to clip | none |
+| `image_to_video` | Animate a still | `reference_image_path` / `reference_image_url` |
+| `video_to_video` | Restyle an existing clip | `source_video_path`, `strength` |
+| `first_last_frame` | Interpolate between two stills | `reference_image_*` + `last_image_*` |
+| `text_to_image` | Single frame, saved as PNG | none |
+
+Geometry is snapped to what the VAE can encode: frame counts land on `4k + 1`,
+and width/height on a multiple of 32 for the TI2V line (720p is **1280x704**)
+or 16 elsewhere.
+
+Wan is trained for roughly five-second passes. Ask for more with
+`duration_seconds` and the tool chains segments, each seeded with the previous
+segment's last frame:
+
+```python
+wan_video.execute({
+    "prompt": "A red convertible on a coastal road at golden hour",
+    "duration_seconds": 30,          # -> 720 frames @ 24fps -> 6 chained segments
+    "width": 704, "height": 480,
+    "num_inference_steps": 20,
+    "offload_mode": "sequential",
+    "segment_prompts": [...],        # optional shot list, one entry per segment
+})
+```
+
+`correct_drift` (on by default) re-grades each segment to the opening
+segment's colour statistics. `precision` (`auto`/`bf16`/`int8`/`int4`) and
+`offload_mode` (`auto`/`model`/`sequential`) default to `auto` and are picked
+from visible VRAM; on a 12GB card `auto` selects sequential offload.
+
+> **NVIDIA driver note.** If the loaded kernel module and the installed
+> userspace libraries are different versions, `nvmlInit` fails and real OOMs
+> surface as an internal assert. Compare `cat /proc/driver/nvidia/version` with
+> `nvidia-smi`; if they disagree, reboot. `wan_video` detects this and says so.
+
+### ComfyUI (image, video, music)
+
+**Tools:** `comfyui_image`, `comfyui_video`, `comfyui_music`
+**Env vars (optional):** `COMFYUI_SERVER_URL` (default `http://localhost:8188`),
+`COMFYUI_VIDEO_SERVER_URL` (video-specific override)
+
+Bundled and caller-supplied workflows run on the ComfyUI machine; every
+`comfyui_video` model family is local:
+
+| `model_family` | Workflow |
+|----------------|----------|
+| `wan2.2` (default) | Bundled WAN 2.2 workflow (WAN 2.2 models and LightX2V LoRAs) |
+| `minimax_h3_local` | The official open-weight MiniMax H3 workflow, passed in API format with `workflow_json` or `workflow_path`, plus its `output_node` |
+| `ltx_2.5_local` | An installed LTX-2.5 model stack and an exported API workflow via `workflow_json` or `workflow_path`, plus `output_node` |
+
+An unknown family is refused, never substituted. The tool exposes the official
+download URLs and destination folders in its metadata rather than downloading
+large weights silently; uncached weights need a `model_download` approval.
+Hosted video models are reached through a host-connected MCP server, not
+through ComfyUI.
+
+### Local Diffusion
+
+**Tool:** `local_diffusion` | **Runtime:** local GPU (Apple Silicon MPS and CPU also work, slowly)
+
+```bash
+make install-gpu   # or: pip install -e ".[gpu]"
+```
+
+Stable Diffusion text-to-image with negative prompts, seeds and custom sizes.
+The `model` input accepts any diffusers model id; the default is a small,
+reachable SD 2.1 base checkpoint (about 4GB on first download).
+
+### Qwen Image 2.1 (local weights)
+
+**Tool:** `qwen_image_21` | **Env var:** `QWEN_IMAGE_21_PATH`
+
+Point `QWEN_IMAGE_21_PATH` at an already-downloaded Diffusers model directory.
+Without it the tool reports itself unavailable; it never downloads weights on
+its own.
+
+### Other local tools
+
+| Tool | Install | What it does |
+|------|---------|--------------|
+| `transcriber` | `pip install faster-whisper`; install `whisperx` and configure `HF_TOKEN` for optional diarization | Speech-to-text with word-level timestamps |
+| `video_understand` | `make install-gpu` | CLIP, BLIP-2 or LLaVA visual analysis |
+| `lip_sync` | Clone [Wav2Lip](https://github.com/Rudrabha/Wav2Lip), set `WAV2LIP_PATH` | Audio-driven lip synchronization |
+| `talking_head` | Clone [SadTalker](https://github.com/OpenTalker/SadTalker), set `SADTALKER_PATH` | Avatar animation from photo + audio |
+| `upscale` | `make install-gpu`, then `pip install realesrgan` | Real-ESRGAN image/video upscaling |
+| `face_restore` | `make install-gpu`, then `pip install gfpgan` | CodeFormer/GFPGAN face restoration |
+| `bg_remove` | `pip install rembg` (or `rembg[gpu]`) | Remove image/video backgrounds |
+
+---
+
+## Source Acquisition
+
+These tools find or fetch existing media. Search requests go to the named
+service; nothing is generated.
+
+| Tool | Env var | Notes |
+|------|---------|-------|
+| `pexels_image`, `pexels_video` | `PEXELS_API_KEY` | Free key. No attribution required, commercial use allowed. About 200 requests/hour, 20,000/month. |
+| `pixabay_image`, `pixabay_video` | `PIXABAY_API_KEY` | Free key. Standard API images are limited to 1280px. |
+| `pixabay_music` | `PIXABAY_API_KEY` | Royalty-free music search |
+| `freesound_music` | `FREESOUND_API_KEY` | Free key. Check each clip's Creative Commons license. |
+| `music_library` | `MUSIC_LIBRARY_DIR` (optional) | Your own local tracks |
+| Unsplash source (used by `corpus_builder`, `direct_clip_search`) | `UNSPLASH_ACCESS_KEY` | Free developer key |
+| Coverr, Videvo, Pond5 Public Domain, NARA sources (same users) | `COVERR_API_KEY` (optional), `VIDEVO_API_KEY`, `POND5_API_KEY`, `NARA_API_KEY` | Stock and archival video; NARA keys are requested by email |
+| Openverse source (same users) | `OPENVERSE_CLIENT_ID`, `OPENVERSE_CLIENT_SECRET` (optional), `OPENVERSE_LICENSE_TYPE` | Openly licensed images; anonymous use is rate-limited |
+| Internet Archive, Wikimedia Commons, Library of Congress, NASA, ESA, JAXA, NOAA, Mixkit, Dareful sources (same users) | none | Open-licensed and public-domain media |
+| `video_downloader` | none (`yt-dlp`) | Download footage you have the rights to use |
+| `transcript_fetcher` | none | Fetch existing video transcripts |
+| `clip_search`, `corpus_builder`, `direct_clip_search` | stock keys above | Build and search a clip corpus from stock sources |
+
+Get the free keys at [pexels.com/api](https://www.pexels.com/api/) (new keys
+paused as of December 2026), [pixabay.com/api/docs](https://pixabay.com/api/docs/),
+[freesound.org/apiv2/apply](https://freesound.org/apiv2/apply/) and
+[unsplash.com/developers](https://unsplash.com/developers). The sign-up page for
+every other source is next to its variable in [`.env.example`](../.env.example).
+
+---
+
+## Direct-Remote Speech-to-Text Tools
+
+Three speech-to-text analysis tools call a vendor API directly. They are
+optional, need their own key, and upload the audio you give them. The local
+`transcriber` is the default and the only choice under `fully_offline`,
+`local_only` or `no_external_asset_transfer`.
+
+| Tool | Env vars | Notes |
+|------|----------|-------|
+| `azure_stt` | `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` (or `AZURE_SPEECH_ENDPOINT`) | Azure AI Speech Fast Transcription: local file upload, word timestamps, diarization, language identification. Billed per audio hour. |
+| `dashscope_asr` | `DASHSCOPE_API_KEY` | Qwen ASR (`qwen3-asr-flash-filetrans`) with word timestamps. Audio must be at a public URL; local files are not supported. |
+| `mistral_stt` | `MISTRAL_API_KEY` | Mistral speech-to-text. Price needs a quote, so dry runs report the cost as unknown, never as free. |
+
+---
+
+## FAQ
+
+**Do I need any API key to start?** No. Without keys you can use local tools,
+your own media, and whatever MCP servers your host has connected.
+
+**Where do I put a key for a hosted generation service?** Nowhere in this
+repository. Connect an MCP server that offers the service to your AI host; the
+host keeps the credentials.
+
+**Why did the selector return `route: host_mcp` instead of a video?** No local
+tool could do the job on this machine. Pick a connected server for the named
+capability from the capability inventory, or install or enable a local tool
+(for example set `STORYTOLD_LOCAL_ENABLED=true`).
+
+**A server reports `cost: unknown`. Is it free?** No. Under `no_paid` it is
+excluded, and otherwise it needs the same spending approval as a paid server.

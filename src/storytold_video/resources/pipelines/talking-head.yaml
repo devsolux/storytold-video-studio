@@ -1,0 +1,222 @@
+name: talking-head
+version: "2.0"
+description: >
+  End-to-end talking-head video pipeline. Takes raw footage of a person speaking,
+  transcribes it, makes edit decisions, generates subtitles, mixes audio,
+  and composes the final output.
+  Native production (render_runtime native): FilmCraft owns the timeline (jump cuts from
+  transcript word gaps, reframes from face_tracker data as motion keyframes, colour effect,
+  caption import, showcase/title cards as graphics or rendered plates) and the export;
+  SoundCraft optionally cleans speech and owns the mix; face_restore handles face cleanup
+  where needed. Eye enhancement has no native replacement and is not offered.
+category: talking_head
+stability: beta
+default_checkpoint_policy: guided
+
+extensions:
+  custom_scripts: true
+  custom_playbooks: true
+  custom_skills: true
+  custom_tools: false
+
+required_skills:
+  - pipelines/talking-head/executive-producer
+  - pipelines/talking-head/idea-director
+  - pipelines/talking-head/script-director
+  - pipelines/talking-head/scene-director
+  - pipelines/talking-head/asset-director
+  - pipelines/talking-head/edit-director
+  - pipelines/talking-head/compose-director
+  - pipelines/talking-head/publish-director
+  - meta/reviewer
+  - meta/checkpoint-protocol
+
+orchestration:
+  mode: executive-producer
+  skill: pipelines/talking-head/executive-producer
+  budget_default_usd: 0.50
+  max_revisions_per_stage: 3
+  max_send_backs: 3
+
+compatible_playbooks:
+  recommended:
+    - clean-professional
+  also_works: []
+  custom_allowed: true
+
+stages:
+  - name: idea
+    skill: pipelines/talking-head/idea-director
+    produces:
+      - brief
+      - decision_log
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Brief accurately reflects footage content
+      - Target platform is appropriate
+      - Duration target is realistic
+      - "Native plan explicit: FilmCraft cuts, reframes, grades, captions and exports (render_runtime native); mix owner (SoundCraft or FilmCraft gain) named"
+    success_criteria:
+      - Schema-valid brief artifact
+      - Brief references the provided raw footage
+
+  - name: script
+    skill: pipelines/talking-head/script-director
+    required_artifacts_in:
+      - brief
+    optional_artifacts_in:
+      - source_media_review
+    produces:
+      - script
+    required_tools:
+      - transcriber      # speech-to-text
+    optional_tools: []
+    tools_available:
+      - transcriber
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Transcription accuracy (spot-check key sections)
+      - Section boundaries align with topic changes
+      - Timestamps match actual speech
+    success_criteria:
+      - Schema-valid script artifact
+      - Script sections have valid timestamps from transcript data
+
+  - name: scene_plan
+    skill: pipelines/talking-head/scene-director
+    required_artifacts_in:
+      - script
+    optional_artifacts_in:
+      - brief
+    produces:
+      - scene_plan
+    required_tools: []
+    optional_tools:
+      - frame_sampler    # representative frame extraction
+      - face_tracker     # face position analysis for reframing decisions
+      - audio_energy     # quiet-section detection for jump cut planning (with transcript word gaps)
+    tools_available:
+      - frame_sampler
+      - face_tracker
+      - audio_energy
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Scenes cover full footage duration
+      - Enhancement opportunities identified
+      - Overlay scenes are feasible
+    success_criteria:
+      - Schema-valid scene_plan artifact
+      - Scenes cover the full duration of the raw footage
+
+  - name: assets
+    skill: pipelines/talking-head/asset-director
+    required_artifacts_in:
+      - scene_plan
+    optional_artifacts_in:
+      - script
+    produces:
+      - asset_manifest
+    required_tools:
+      - subtitle_gen     # captions
+    optional_tools:
+      - image_selector
+      - face_restore     # face cleanup on source frames where needed
+      - audio_probe      # loudness and level inspection
+    tools_available:
+      - subtitle_gen
+      - image_selector
+      - face_restore
+      - audio_probe
+    native_apps:
+      - {app: soundcraft, role: speech_cleanup_and_loudness, required: false}
+      - {app: vectorcraft, role: showcase_and_title_cards, required: false}
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Subtitle file exists and matches transcript timing
+      - Audio cleaned and loudness-set (SoundCraft bounce or FilmCraft gain plan)
+      - All asset paths resolve to existing files
+    success_criteria:
+      - Schema-valid asset_manifest artifact
+      - All referenced asset files exist on disk
+
+  - name: edit
+    skill: pipelines/talking-head/edit-director
+    required_artifacts_in:
+      - scene_plan
+      - asset_manifest
+    optional_artifacts_in:
+      - script
+    produces:
+      - edit_decisions
+    optional_tools:
+      - audio_energy     # quiet sections to cut, confirmed against transcript word gaps
+    tools_available:
+      - audio_energy
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Cuts reference valid source files
+      - Subtitles enabled with proper styling
+      - Audio configuration is complete
+      - "render_runtime 'native', renderer_family and composition_mode carried unchanged from the planning stage"
+    success_criteria:
+      - Schema-valid edit_decisions artifact
+      - All cuts reference valid source files
+      - Timestamps are within source duration bounds
+
+  - name: compose
+    skill: pipelines/talking-head/compose-director
+    required_artifacts_in:
+      - edit_decisions
+      - asset_manifest
+    optional_artifacts_in:
+      - scene_plan
+    produces:
+      - render_report
+      - final_review
+    required_tools:
+      - video_compose    # native plan / preflight / verify (FilmCraft executes)
+    optional_tools:
+      - face_tracker     # face position data for reframe keyframes
+      - frame_sampler    # frame extraction for review
+      - visual_qa        # frame extraction + quality validation
+    tools_available:
+      - video_compose
+      - face_tracker
+      - frame_sampler
+      - visual_qa
+    native_apps:
+      - {app: filmcraft, role: timeline_and_export, required: true}
+      - {app: soundcraft, role: audio_mix, required: false}
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Output video exists and is playable
+      - Subtitles are synced with speech
+      - Audio is clear with balanced levels
+      - "Native loop followed: video_compose plan -> preflight -> host executes FilmCraft steps with verbatim receipts -> verify; offlineMedia in the export result is a failed export"
+    success_criteria:
+      - Schema-valid render_report artifact
+      - "video_compose verify status is 'verified' (ffprobe gates, reopened project, no offline media)"
+
+  - name: publish
+    skill: pipelines/talking-head/publish-director
+    required_artifacts_in:
+      - render_report
+      - final_review
+    produces:
+      - publish_log
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Metadata is complete and compelling
+      - Export package is structured correctly
+    success_criteria:
+      - Schema-valid publish_log artifact
+      - Export package or publish URLs are present

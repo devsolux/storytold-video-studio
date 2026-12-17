@@ -1,0 +1,67 @@
+# Local git gates; CI does not run on GitHub Actions. Install with `make hooks`.
+# Every hook calls a tool already on this machine (repo: local), so pre-commit
+# downloads no hook repositories.
+#   pre-commit: ruff's safe fixes, ruff format, lint (compileall + ruff check)
+#               and gitleaks on the staged changes
+#   pre-push:   the full test suite, `make security` and `make audit` (trivy)
+default_install_hook_types: [pre-commit, pre-push]
+
+repos:
+  - repo: local
+    hooks:
+      # The ruff hooks use the project's ruff (dev extra) through make. When one
+      # changes a file the commit stops: review and stage it, then commit again.
+      - id: ruff-fix
+        name: ruff check --fix
+        entry: make --no-print-directory lint-fix
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: ruff-format
+        name: ruff format
+        entry: make --no-print-directory format
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: lint
+        name: lint (compileall + ruff check)
+        entry: make lint
+        language: system
+        types: [python]
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner -v
+        language: system
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: test
+        name: test suite
+        entry: make test
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: security
+        name: gitleaks history and trivy repository scan
+        entry: make security
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]
+
+      - id: audit
+        name: trivy dependency audit
+        entry: make audit
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push]

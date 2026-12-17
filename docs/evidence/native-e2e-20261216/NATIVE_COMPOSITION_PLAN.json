@@ -1,0 +1,343 @@
+{
+  "version": "1.0",
+  "kind": "native_composition_plan",
+  "created_at": "2026-12-16T15:02:42+00:00",
+  "timeline_owner": "filmcraft",
+  "audio_mix_owner": "filmcraft",
+  "command_evidence": "live command_list, direct FilmCraft 0.20.1 (2026-12-16); card 0.21.1 (Storytold v1.6.13)",
+  "inputs": {
+    "edit_decisions_sha256": "6c7da50af6fddf3a6d1dd88dfc8609630812611bef6dc39ddad56f3b4b087b7c",
+    "asset_manifest_sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a"
+  },
+  "sequence": {
+    "name": "e2e",
+    "width": 320,
+    "height": 180,
+    "fps": "24",
+    "sample_rate": 48000,
+    "ticks_per_second": 254016000000,
+    "duration_frames": 84,
+    "duration_seconds": "7/2"
+  },
+  "media": [
+    {
+      "ref": "m1",
+      "path": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/a.mp4",
+      "kind": "video",
+      "used_by": [
+        "c1"
+      ]
+    },
+    {
+      "ref": "m2",
+      "path": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/still.png",
+      "kind": "image",
+      "used_by": [
+        "c2"
+      ]
+    },
+    {
+      "ref": "m3",
+      "path": "/private/tmp/claude-501/s/054521593022/scratchpad/fx/n.wav",
+      "kind": "audio",
+      "used_by": [
+        "narration1"
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "n": 1,
+      "app": "filmcraft",
+      "tool": "media_import",
+      "command": null,
+      "params": {
+        "paths": [
+          "/private/tmp/claude-501/s/054521593022/scratchpad/fx/a.mp4",
+          "/private/tmp/claude-501/s/054521593022/scratchpad/fx/still.png",
+          "/private/tmp/claude-501/s/054521593022/scratchpad/fx/n.wav"
+        ]
+      },
+      "purpose": "import every referenced media file once; bind each returned item id to its $media ref",
+      "mutating": true,
+      "produces": "media_items"
+    },
+    {
+      "n": 2,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "file.newSequence",
+      "params": {
+        "name": "e2e",
+        "width": 320,
+        "height": 180,
+        "fps": 24.0,
+        "sampleRate": 48000,
+        "video": 1,
+        "audio": 1
+      },
+      "purpose": "sequence 320x180 @ 24 fps; confirm the live rate with sequence_inspect before placing",
+      "mutating": true,
+      "produces": "sequence"
+    },
+    {
+      "n": 3,
+      "app": "filmcraft",
+      "tool": "sequence_inspect",
+      "command": null,
+      "params": {},
+      "purpose": "read back the sequence rate and tick base; abort if it differs from the plan",
+      "mutating": false
+    },
+    {
+      "n": 4,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "timeline.place",
+      "params": {
+        "item": {
+          "$media": "m1"
+        },
+        "track": "V1",
+        "time": 0,
+        "insert": false,
+        "duration": 508032000000,
+        "sourceIn": {
+          "seconds": 0.0
+        },
+        "audio": false
+      },
+      "purpose": "c1: place on V1 at frame 0",
+      "mutating": true,
+      "produces": "clip:c1"
+    },
+    {
+      "n": 5,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "timeline.place",
+      "params": {
+        "item": {
+          "$media": "m2"
+        },
+        "track": "V1",
+        "time": 508032000000,
+        "insert": false,
+        "duration": 381024000000
+      },
+      "purpose": "c2: place on V1 at frame 48",
+      "mutating": true,
+      "produces": "clip:c2"
+    },
+    {
+      "n": 6,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "sequence.applyVideoTransition",
+      "params": {
+        "clip": {
+          "$clip": "c2"
+        },
+        "edge": "in",
+        "align": "center",
+        "frames": 12,
+        "effect": "cross_dissolve"
+      },
+      "purpose": "c1->c2: cross dissolve, 12 frames",
+      "mutating": true
+    },
+    {
+      "n": 7,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "timeline.place",
+      "params": {
+        "item": {
+          "$media": "m3"
+        },
+        "track": "A1",
+        "time": 0,
+        "insert": false,
+        "video": false,
+        "duration": 889056000000
+      },
+      "purpose": "n1: narration on A1",
+      "mutating": true,
+      "produces": "clip:n1"
+    },
+    {
+      "n": 8,
+      "app": "filmcraft",
+      "tool": "sequence_inspect",
+      "command": null,
+      "params": {},
+      "purpose": "read back the whole timeline: clip count per track, durationFrames, offline flags",
+      "mutating": false
+    },
+    {
+      "n": 9,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "file.saveAs",
+      "params": {
+        "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/native/e2e.fcproj"
+      },
+      "purpose": "save the editable project before export (media stays beside it)",
+      "mutating": true
+    },
+    {
+      "n": 10,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "media.findMissing",
+      "params": {},
+      "purpose": "pre-export gate: must list no missing media",
+      "mutating": false
+    },
+    {
+      "n": 11,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "file.exportMedia",
+      "params": {
+        "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+        "format": "h264",
+        "width": 320,
+        "height": 180,
+        "fps": 24.0,
+        "audio": true,
+        "audioCodec": "aac",
+        "range": "entire",
+        "wait": true
+      },
+      "purpose": "export; the result's offlineMedia must be [] and encoder/warnings are recorded",
+      "mutating": true
+    },
+    {
+      "n": 12,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "file.open",
+      "params": {
+        "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/native/e2e.fcproj"
+      },
+      "purpose": "reopen the saved project for verification",
+      "mutating": false
+    },
+    {
+      "n": 13,
+      "app": "filmcraft",
+      "tool": "sequence_inspect",
+      "command": null,
+      "params": {},
+      "purpose": "reopened timeline must match the plan (durationFrames, clips)",
+      "mutating": false
+    },
+    {
+      "n": 14,
+      "app": "filmcraft",
+      "tool": "command_run",
+      "command": "media.findMissing",
+      "params": {},
+      "purpose": "reopened project must list no missing media",
+      "mutating": false
+    },
+    {
+      "n": 15,
+      "app": "filmcraft",
+      "tool": "render_frame",
+      "command": null,
+      "params": {
+        "seconds": 0.0,
+        "max_side": 960
+      },
+      "purpose": "spot frame 0 for visual review",
+      "mutating": false
+    },
+    {
+      "n": 16,
+      "app": "filmcraft",
+      "tool": "render_frame",
+      "command": null,
+      "params": {
+        "seconds": 1.75,
+        "max_side": 960
+      },
+      "purpose": "spot frame 42 for visual review",
+      "mutating": false
+    },
+    {
+      "n": 17,
+      "app": "filmcraft",
+      "tool": "render_frame",
+      "command": null,
+      "params": {
+        "seconds": 3.4583333333333335,
+        "max_side": 960
+      },
+      "purpose": "spot frame 83 for visual review",
+      "mutating": false
+    }
+  ],
+  "required": {
+    "tools": [
+      "command_run",
+      "media_import",
+      "render_frame",
+      "sequence_inspect"
+    ],
+    "commands": [
+      "file.exportMedia",
+      "file.newSequence",
+      "file.open",
+      "file.saveAs",
+      "media.findMissing",
+      "sequence.applyVideoTransition",
+      "timeline.place"
+    ]
+  },
+  "expected": {
+    "duration_frames": 84,
+    "clips": {
+      "V1": 2,
+      "V2": 0
+    },
+    "narration_segments": 1,
+    "soundcraft_mix": false,
+    "music": false,
+    "sfx": 0,
+    "captions": false,
+    "has_audio": true,
+    "spot_frames": [
+      0,
+      42,
+      83
+    ]
+  },
+  "project_path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/native/e2e.fcproj",
+  "export": {
+    "path": "/private/tmp/claude-501/s/054521593022/scratchpad/e2e/renders/final.mp4",
+    "format": "h264",
+    "width": 320,
+    "height": 180,
+    "fps": 24.0,
+    "audio": true,
+    "audioCodec": "aac",
+    "range": "entire",
+    "wait": true
+  },
+  "gates": [
+    "pre_export_media",
+    "export_result",
+    "file",
+    "probe",
+    "reopen",
+    "spot_frames",
+    "freshness"
+  ],
+  "plan_id": "6e68f58733958dcd",
+  "warnings": [
+    "No delivery_promise in edit_decisions; promise validation skipped"
+  ],
+  "renderer_family": "explainer-data"
+}

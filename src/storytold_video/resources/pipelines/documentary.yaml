@@ -1,0 +1,199 @@
+name: documentary
+version: "1.0"
+description: >
+  Retrieval-first thematic documentary pipeline. Builds a semantic corpus of real-world
+  footage from Pexels, Archive.org (Prelinger et al.), NASA, Wikimedia Commons, and
+  Unsplash, then uses CLIP-based
+  retrieval to fill slot descriptions from a thematic brief. The edit arranges clips
+  by narrative beat with music sync and uniform color grade across mixed-era footage.
+  Inspired by Adam Curtis / Chris Marker / Errol Morris tone poems.
+  Native production (render_runtime native): FilmCraft owns the timeline, the uniform grade
+  (colour effect read live, .cube via lumetri.exportCube) and the export; the end tag is a
+  rendered file (EffectCraft movie with alpha or VectorCraft PNG) placed on V2 or appended;
+  SoundCraft optionally owns the mix. Music sync is manual: audio_energy suggests sections,
+  the agent places cuts (automatic beat sync is blocked natively).
+category: documentary
+stability: beta
+default_checkpoint_policy: guided
+
+# Reference video input support
+reference_input:
+  supported: false
+
+orchestration:
+  mode: executive-producer
+  skill: pipelines/documentary/executive-producer
+  budget_default_usd: 1.00
+  max_revisions_per_stage: 3
+  max_send_backs: 2
+  max_wall_time_minutes: 60
+
+extensions:
+  custom_scripts: true
+  custom_playbooks: true
+  custom_skills: true
+  custom_tools: false
+
+required_skills:
+  - pipelines/documentary/executive-producer
+  - pipelines/documentary/idea-director
+  - pipelines/documentary/scene-director
+  - pipelines/documentary/asset-director
+  - pipelines/documentary/edit-director
+  - pipelines/documentary/compose-director
+  - meta/reviewer
+  - meta/checkpoint-protocol
+
+compatible_playbooks:
+  custom_allowed: true
+
+stages:
+  - name: idea
+    skill: pipelines/documentary/idea-director
+    produces:
+      - brief
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Thematic question is ONE sentence
+      - Tone register is ONE value from the fixed list
+      - Duration and shape are concrete
+      - Music plan is present (MANDATORY — silent only if user explicitly opted out)
+      - End-tag plan is present (MANDATORY — one philosophical closing line, rendered as a native end-card file (EffectCraft movie with alpha or VectorCraft PNG), default mode "overlay" on final scenes, unless user explicitly opted out)
+      - "Native plan explicit: who makes each file, FilmCraft assembles, grades and exports (render_runtime native), mix owner named"
+      - Narration plan is present (narration itself is OPTIONAL — absence is fine if music + visuals + end-tag carry the register)
+    success_criteria:
+      - Schema-valid brief artifact
+      - thematic_question present in metadata
+      - music_plan present in metadata (source may be `none` ONLY with explicit user opt-out note)
+      - end_tag_plan present in metadata (text, palette, duration, mode — may be `null` ONLY with explicit user opt-out note)
+
+  - name: scene_plan
+    skill: pipelines/documentary/scene-director
+    required_artifacts_in:
+      - brief
+    produces:
+      - scene_plan
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Slot descriptions use concrete noun-and-adjective language
+      - Every slot has 2-3 short search queries
+      - At least 2 slots are marked hero
+      - Slot count and target holds match the tone/duration math
+      - era_mix is reflected in preferred_sources distribution
+    success_criteria:
+      - Schema-valid scene_plan artifact
+      - metadata.slots[] present with per-slot queries and preferred_sources
+      - Sum of target_hold_seconds within 10% of brief.duration_seconds
+
+  - name: assets
+    skill: pipelines/documentary/asset-director
+    required_artifacts_in:
+      - scene_plan
+      - brief
+    produces:
+      - asset_manifest
+    required_tools: []  # fast path needs only direct_clip_search; standard path needs corpus_builder + clip_search
+    optional_tools:
+      - direct_clip_search
+      - corpus_builder
+      - clip_search
+      - music_library
+      - pixabay_music
+      - freesound_music
+      - comfyui_music
+      - audio_energy
+    tools_available:
+      - direct_clip_search
+      - corpus_builder
+      - clip_search
+      - music_library
+      - pixabay_music
+      - freesound_music
+      - comfyui_music
+      - audio_energy
+    native_apps:
+      - {app: effectcraft, role: end_tag_with_alpha, required: false}
+      - {app: vectorcraft, role: end_tag_card, required: false}
+    host_mcp_capabilities:
+      - {capability: music_generation, role: score, required: false}
+      - {capability: stock_media, role: additional_archive_search, required: false}
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Every slot has exactly one picked clip
+      - No clip_id is picked for two slots
+      - Provenance (provider, original_url, license) present on every asset
+      - "Standard path: corpus size >= 8x slot count, scores >= 0.22, diversify ran clean"
+      - "Fast path: thumbnails inspected, cross-act reuse noted, gaps filled"
+      - rejected_picks log has reasons for passes (standard path)
+    success_criteria:
+      - Schema-valid asset_manifest artifact
+      - One video asset per scene slot
+      - metadata.corpus_stats present (standard path) OR metadata.search_stats present (fast path)
+
+  - name: edit
+    skill: pipelines/documentary/edit-director
+    required_artifacts_in:
+      - scene_plan
+      - asset_manifest
+    produces:
+      - edit_decisions
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - renderer_family is locked to documentary
+      - Hero slots hold longest; mid-sequence cutaways shortest
+      - No two adjacent cuts share subject AND scale
+      - Transition vocabulary is at most 4 distinct values
+      - Music config is present (MANDATORY — silent only if brief.metadata.music_plan.source=none with explicit opt-out note)
+      - "End-tag timing is present (MANDATORY — overlay mode: end_tag.offset_seconds in edit_decisions; concat mode: end-tag appended after body. Unless brief.metadata.end_tag_plan is null with explicit opt-out note)"
+      - total_duration_seconds matches sum of cut durations (body only — end-tag overlay does not extend duration; concat mode adds tag duration)
+      - Every cut has a reason
+      - "render_runtime 'native', renderer_family and composition_mode carried unchanged from the planning stage"
+    success_criteria:
+      - Schema-valid edit_decisions artifact
+      - Timeline duration within 10% of brief.duration_seconds
+
+  - name: compose
+    skill: pipelines/documentary/compose-director
+    required_artifacts_in:
+      - edit_decisions
+      - asset_manifest
+      - brief
+    produces:
+      - render_report
+    required_tools:
+      - video_compose
+    optional_tools:
+      - frame_sampler
+      - visual_qa
+    tools_available:
+      - video_compose
+      - frame_sampler
+      - visual_qa
+    native_apps:
+      - {app: filmcraft, role: timeline_and_export, required: true}
+      - {app: soundcraft, role: audio_mix, required: false}
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Output duration matches planned within 1s (body duration for overlay mode; body + tag for concat mode)
+      - Resolution matches target_platform canvas
+      - Uniform grade applied across the timeline (one FilmCraft colour effect setting; .cube saved with lumetri.exportCube)
+      - Music is mixed in (MANDATORY — silent output only with explicit user opt-out recorded in brief)
+      - "render_runtime is 'native' (FilmCraft owns the timeline and export) and matches the proposal. A silent swap is a CRITICAL governance violation."
+      - "End-tag present (MANDATORY — absence only with explicit opt-out). Default mode: overlay (a rendered file with alpha placed on V2 over the final scenes). Fallback: concat (opaque card appended after body)."
+      - "Overlay mode: extract a frame from the overlay region and verify text is visible over footage, not over black. Concat mode: last frame must be the end-tag card."
+      - No silent fallback from a motion-led promise
+      - "Native loop followed: video_compose plan -> preflight -> host executes FilmCraft steps with verbatim receipts -> verify; offlineMedia in the export result is a failed export"
+    success_criteria:
+      - Schema-valid render_report artifact
+      - "video_compose verify status is 'verified' (ffprobe gates, reopened project, no offline media)"
+      - render_report.end_tag_rendered = true (or explicit opt-out)
+      - render_report.end_tag_mode = "overlay" or "concat"
+      - render_report.music_mixed = true (or explicit opt-out)

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "storytold-video/capability_inventory",
+  "title": "Host capability inventory",
+  "description": "What the AI host observed connected in this session: MCP servers, their tools and, for native apps, the command ids discovered with command_list. Written by the host during Discover and refreshed before Execute. Observation data only: it grants no authority.",
+  "type": "object",
+  "required": ["version", "kind", "captured_at", "host", "servers"],
+  "additionalProperties": false,
+  "properties": {
+    "version": {"const": "1.0"},
+    "kind": {"const": "host_capability_inventory"},
+    "captured_at": {"type": "string", "description": "ISO-8601 with timezone."},
+    "host": {"type": "string", "maxLength": 128},
+    "session_note": {"type": "string", "maxLength": 1024},
+    "servers": {
+      "type": "array",
+      "maxItems": 512,
+      "items": {
+        "type": "object",
+        "required": ["name", "status"],
+        "additionalProperties": false,
+        "properties": {
+          "name": {"type": "string", "minLength": 1, "maxLength": 256, "description": "Server key as the host names it (Claude Code: the <server> in mcp__<server>__<tool>)."},
+          "status": {"enum": ["connected", "failed", "needs_auth", "absent", "unknown"]},
+          "tools": {"type": "array", "items": {"type": "string", "maxLength": 256}, "maxItems": 10000},
+          "native_commands": {"type": "array", "items": {"type": "string", "maxLength": 256}, "maxItems": 20000, "description": "Native command ids discovered live (e.g. FilmCraft command_list)."},
+          "reported_version": {"type": ["string", "null"], "maxLength": 64},
+          "capabilities": {
+            "type": "array",
+            "items": {"enum": ["image_generation", "image_edit", "video_generation", "image_to_video", "video_extension", "tts", "voice_clone", "music_generation", "sound_effects", "lip_sync", "avatar", "upscale", "background_removal", "3d_generation", "transcription", "analysis", "translation", "research", "stock_media", "source_acquisition", "3d_scene_rendering"]}
+          },
+          "execution": {"enum": ["local", "remote", "unknown"]},
+          "cost": {"enum": ["free", "paid", "unknown"]},
+          "data_transfer": {"enum": ["none", "uploads_inputs", "unknown"]},
+          "authorized": {"type": ["boolean", "string"]},
+          "error": {"type": "string", "maxLength": 2000}
+        }
+      }
+    }
+  }
+}

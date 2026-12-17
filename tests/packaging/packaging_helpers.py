@@ -1,0 +1,76 @@
+"""Helpers for packaging and relocation tests.
+
+They copy the package (and, for a checkout, its pyproject.toml) to temporary
+paths and run Python in a subprocess, so path resolution is checked from
+scratch rather than through the modules this test session already imported.
+Nothing here installs packages, uses the network or launches native apps.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_SRC = REPO_ROOT / "src" / "storytold_video"
+
+# Settings that would make a subprocess resolve paths the way this machine is
+# configured instead of from its own location.
+_PATH_ENV = (
+    "STORYTOLD_VIDEO_WORKSPACE",
+    "STORYTOLD_VIDEO_PROJECTS_DIR",
+    "PYTHONPATH",
+    "MUSIC_LIBRARY_DIR",
+)
+
+
+def _ignore(directory: str, names: list[str]) -> set[str]:
+    return {n for n in names if n == "__pycache__" or n.endswith((".pyc", ".egg-info"))}
+
+
+def copy_package(site: Path) -> Path:
+    """Copy src/storytold_video into ``site`` (a folder that goes on PYTHONPATH)."""
+    site.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(PACKAGE_SRC, site / "storytold_video", ignore=_ignore)
+    return site
+
+
+def copy_checkout(root: Path) -> Path:
+    """A minimal checkout at ``root``: pyproject.toml plus src/storytold_video."""
+    copy_package(root / "src")
+    shutil.copy2(REPO_ROOT / "pyproject.toml", root / "pyproject.toml")
+    return root
+
+
+def run_python(
+    code: str,
+    *,
+    pythonpath: Path,
+    cwd: Path,
+    env: dict[str, str] | None = None,
+    args: list[str] | None = None,
+    timeout: int = 120,
+) -> subprocess.CompletedProcess:
+    full_env = {k: v for k, v in os.environ.items() if k not in _PATH_ENV}
+    full_env["PYTHONPATH"] = str(pythonpath)
+    full_env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # A temporary home folder (HOME on macOS and Linux, USERPROFILE on Windows),
+    # so the ~/storytold/video default never reaches the real one.
+    home = str(Path(cwd) / "home")
+    full_env["HOME"] = full_env["USERPROFILE"] = home
+    full_env.update(env or {})
+    command = [sys.executable, *(args or ["-c", code])]
+    return subprocess.run(
+        command, cwd=cwd, env=full_env, capture_output=True, text=True, timeout=timeout
+    )
+
+
+def run_json(code: str, **kwargs) -> dict:
+    """Run ``code`` (which prints one JSON object last) and return that object."""
+    result = run_python(code, **kwargs)
+    assert result.returncode == 0, result.stdout + result.stderr
+    return json.loads(result.stdout.strip().splitlines()[-1])

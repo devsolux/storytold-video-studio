@@ -1,0 +1,259 @@
+name: screen-demo
+version: "2.1"
+description: >
+  Screen recording pipeline. Production modes:
+    1. REAL CAPTURE — takes raw screen capture (app demo, browser walkthrough,
+       coding tutorial, terminal session) via screen_capture_selector, screen_recorder,
+       cap_recorder, or the playwright-recording pack, and produces a polished demo
+       video with callouts, zoom crops, subtitles, and cleaned audio. Runs natively:
+       FilmCraft owns the timeline (zooms as motion keyframes, callouts on V2,
+       caption import) and the export; VectorCraft/EffectCraft make callout and mask
+       plates; SoundCraft optionally cleans and mixes the voice (render_runtime native).
+    2. SYNTHETIC TERMINAL — BLOCKED natively. No reviewed native app synthesizes
+       typed terminal animation. Record the real terminal instead (real capture), or
+       use user-supplied rendered plates.
+  The idea-director records the mode at brief time; a brief that asks for a synthetic
+  terminal is re-planned as a real terminal recording with the user's approval.
+category: screen_recording
+stability: production
+default_checkpoint_policy: guided
+
+# Production modes this pipeline supports
+production_modes:
+  - name: real_capture
+    description: "OS screen recording of a real desktop/browser session"
+    required_tools: [screen_recorder]
+    optional_tools: [cap_recorder]
+    best_for:
+      - Real app UIs (Figma, Photoshop, web apps with live state)
+      - Demos that depend on unpredictable live behavior
+      - User explicitly asked for a recording of their own screen
+  - name: synthetic_terminal
+    description: "BLOCKED natively: synthesized terminal animation. No reviewed native app animates a terminal; re-plan as a real terminal recording (screen_recorder / cap_recorder) or place user-supplied rendered plates."
+    required_tools: [screen_recorder]
+    scene_type: terminal_scene
+    best_for:
+      - Not available natively — re-plan CLI / install-flow demos as real terminal recordings
+
+orchestration:
+  mode: executive-producer
+  skill: pipelines/screen-demo/executive-producer
+  budget_default_usd: 1.00
+  max_revisions_per_stage: 3
+  max_send_backs: 3
+  max_wall_time_minutes: 10
+
+extensions:
+  custom_scripts: true
+  custom_playbooks: true
+  custom_skills: true
+  custom_tools: false
+
+required_skills:
+  - pipelines/screen-demo/executive-producer
+  - pipelines/screen-demo/idea-director
+  - pipelines/screen-demo/script-director
+  - pipelines/screen-demo/scene-director
+  - pipelines/screen-demo/asset-director
+  - pipelines/screen-demo/edit-director
+  - pipelines/screen-demo/compose-director
+  - pipelines/screen-demo/publish-director
+  - meta/reviewer
+  - meta/checkpoint-protocol
+  - meta/animation-runtime-selector
+
+compatible_playbooks:
+  recommended:
+    - minimalist-diagram
+    - clean-professional
+  also_works: []
+  custom_allowed: true
+
+stages:
+  - name: idea
+    skill: pipelines/screen-demo/idea-director
+    produces:
+      - brief
+      - decision_log
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Brief accurately describes what the screen recording demonstrates
+      - Target platform and duration are realistic
+      - Callout strategy identified (what to highlight)
+      - "Native plan explicit: capture tool, who makes callout plates, FilmCraft assembles and exports (render_runtime native); synthetic terminal stated as blocked"
+    success_criteria:
+      - Schema-valid brief artifact
+      - Brief references the provided screen recording footage
+
+  - name: script
+    skill: pipelines/screen-demo/script-director
+    required_artifacts_in:
+      - brief
+    optional_artifacts_in:
+      - source_media_review
+    produces:
+      - script
+    required_tools:
+      - transcriber
+    optional_tools:
+      - scene_detect
+      - screen_capture_selector
+      - screen_recorder
+      - cap_recorder
+    tools_available:
+      - transcriber
+      - scene_detect
+      - screen_capture_selector
+      - screen_recorder
+      - cap_recorder
+    native_apps:
+      - {app: soundcraft, role: voice_cleanup_before_transcription, required: false}
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Transcription captures any voiceover accurately
+      - Key UI actions are annotated with timestamps
+      - Sections align with logical workflow steps
+    success_criteria:
+      - Schema-valid script artifact
+      - Script sections have timestamps from transcript or manual annotation
+
+  - name: scene_plan
+    skill: pipelines/screen-demo/scene-director
+    required_artifacts_in:
+      - script
+    optional_artifacts_in:
+      - brief
+    produces:
+      - scene_plan
+    required_tools: []
+    optional_tools:
+      - frame_sampler
+    tools_available:
+      - frame_sampler
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Zoom-crop regions identified for key UI moments
+      - Callout overlay positions don't obscure important UI
+      - Pacing allows viewer to follow the workflow
+    success_criteria:
+      - Schema-valid scene_plan artifact
+      - Every key workflow step has a corresponding scene
+
+  - name: assets
+    skill: pipelines/screen-demo/asset-director
+    required_artifacts_in:
+      - scene_plan
+    optional_artifacts_in:
+      - script
+    produces:
+      - asset_manifest
+    required_tools: []
+    optional_tools:
+      - subtitle_gen
+      - tts_selector
+      - image_selector
+      - screen_capture_selector
+      - screen_recorder
+      - cap_recorder
+    tools_available:
+      - subtitle_gen
+      - tts_selector
+      - image_selector
+      - screen_capture_selector
+      - screen_recorder
+      - cap_recorder
+    native_apps:
+      - {app: vectorcraft, role: callouts_masks_and_diagrams, required: false}
+      - {app: effectcraft, role: animated_callout_plates, required: false}
+      - {app: soundcraft, role: keyboard_noise_and_hum_cleanup, required: false}
+    host_mcp_capabilities:
+      - {capability: tts, role: voiceover, required: false}
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Subtitle file exists and matches speech timing
+      - Reusable callout overlays (arrows, highlights, masks) are prepared
+      - Audio cleaned of keyboard noise and background hum
+    success_criteria:
+      - Schema-valid asset_manifest artifact
+      - All referenced asset files exist on disk
+
+  - name: edit
+    skill: pipelines/screen-demo/edit-director
+    required_artifacts_in:
+      - scene_plan
+      - asset_manifest
+    optional_artifacts_in:
+      - script
+    produces:
+      - edit_decisions
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Zoom-crop notes are smooth and minimal (no constant motion)
+      - Dead time (loading, typing pauses) trimmed or sped up
+      - Callout timing matches narration
+      - "render_runtime 'native', renderer_family and composition_mode carried unchanged from the planning stage"
+    success_criteria:
+      - Schema-valid edit_decisions artifact
+      - All cuts reference valid source files and assets
+
+  - name: compose
+    skill: pipelines/screen-demo/compose-director
+    required_artifacts_in:
+      - edit_decisions
+      - asset_manifest
+    optional_artifacts_in:
+      - scene_plan
+    produces:
+      - render_report
+      - final_review
+    required_tools:
+      - video_compose
+    optional_tools:
+      - frame_sampler
+      - visual_qa
+    tools_available:
+      - video_compose
+      - frame_sampler
+      - visual_qa
+    native_apps:
+      - {app: filmcraft, role: timeline_and_export, required: true}
+      - {app: soundcraft, role: audio_mix, required: false}
+    checkpoint_required: true
+    human_approval_default: false
+    review_focus:
+      - Output video is playable and crisp at target resolution
+      - UI text remains readable after crops and scaling
+      - Audio is clear with no keyboard/click noise
+      - "render_runtime in edit_decisions matches proposal_packet — silent swap is a CRITICAL governance violation"
+      - "Zooms and crops are FilmCraft motion keyframes on the real capture; callouts are rendered plates on V2 (synthetic terminal/UI scenes are blocked natively)"
+      - "Native loop followed: video_compose plan -> preflight -> host executes FilmCraft steps with verbatim receipts -> verify; offlineMedia in the export result is a failed export"
+    success_criteria:
+      - Schema-valid render_report artifact
+      - "video_compose verify status is 'verified' (ffprobe gates, reopened project, no offline media)"
+
+  - name: publish
+    skill: pipelines/screen-demo/publish-director
+    required_artifacts_in:
+      - render_report
+      - final_review
+    optional_artifacts_in:
+      - brief
+    produces:
+      - publish_log
+    tools_available: []
+    checkpoint_required: true
+    human_approval_default: true
+    review_focus:
+      - Metadata includes relevant software/tool keywords
+      - Chapter markers align with workflow steps
+      - Export package is complete
+    success_criteria:
+      - Schema-valid publish_log artifact
+      - Export directory contains video, metadata, and thumbnail concept
