@@ -221,9 +221,14 @@ configuration):
   devsolux/storytold-video-studio` (a `github` source), then
   `claude plugin install storytold-video@storytold-video-releases`, installed 1.0.0 from the
   published ZIP, enabled with no errors and the `backlot` skill;
-  `claude plugin marketplace update storytold-video-releases` succeeded. Adding the
-  marketplace at a tag (`@v<version>`) is documented but not run yet: no release tag holds the
-  catalog.
+  `claude plugin marketplace update storytold-video-releases` succeeded.
+- Release 1.1.0, the first whose tag holds the catalog: the same two commands installed 1.1.0,
+  and so did `devsolux/storytold-video-studio@v1.1.0` (a `github` source with `ref` `v1.1.0`),
+  each enabled with no errors. The README's Codex steps downloaded
+  `storytold-video-1.1.0-marketplace.zip`, passed `shasum -a 256 -c --ignore-missing
+  SHA256SUMS` and extracted a folder that passed `claude plugin validate --strict`, with the
+  Codex catalog listing `storytold-video` as `AVAILABLE`; `codex plugin marketplace add` itself
+  is not run (Codex is not installed). `uv tool install` from `@v1.1.0` installed 1.1.0.
 - An `archive` catalog for 1.0.0, served from `127.0.0.1` and added by URL, passed
   `claude plugin validate --strict`; `claude plugin install` downloaded the published
   `v1.0.0` ZIP from GitHub, and the plugin listed as enabled with the `backlot` skill.
