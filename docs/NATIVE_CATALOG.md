@@ -31,7 +31,10 @@ newest upstream release as approved.
 
 ## Incorporating a newer Storytold release (maintainers)
 
-Nothing syncs at runtime. To move the pin:
+Nothing syncs at runtime. The `storytold-release-sync` skill
+([`.agents/skills/storytold-release-sync/SKILL.md`](../.agents/skills/storytold-release-sync/SKILL.md))
+is the full checklist: checking for a release, what to review and every provenance record to
+update. In short, to move the pin:
 
 1. Clone or update a **clean** Storytold checkout and check out the new **release tag** (not main).
 2. Record tag commits: `git ls-remote --tags https://github.com/devsolux/storytold.git` into

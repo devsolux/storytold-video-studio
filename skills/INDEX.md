@@ -144,6 +144,7 @@ planning):
 | Layer 3 pack | Use |
 |---|---|
 | `native-filmcraft` | Pointer pack (`video_compose` declares it): read before calling `video_compose`; leads to the compose loop, the FilmCraft card, safety and handoff |
+| `storytold-release-sync` | Maintainer pack: check for a newer devsolux/storytold release, review it and move the pinned catalog, cards and provenance |
 
 ### Meta and Orchestration Skills
 

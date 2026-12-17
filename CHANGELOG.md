@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `storytold-release-sync` skill (`.agents/skills/`, mirrored in `.claude/skills/`): checks
+  whether a newer devsolux/storytold release is out, lists what to review and moves the pinned
+  native catalog, cards and provenance. `AGENTS.md` and `CLAUDE.md` point to it.
 - Host plugin: a skills-only Agent Plugins 1.0.0 package (`plugin/`, built by
   `scripts/plugin_package.py`) with `.claude-plugin/plugin.json` for Claude Code. It ships the
   explicitly invoked `backlot` skill; per-host install steps are in the README's Installation section, and contracts

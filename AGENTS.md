@@ -7,7 +7,7 @@ It contains routing rules that determine your first action based on what the use
 Skipping it WILL cause you to take the wrong action.
 
 All production instructions are in docs/AGENT_GUIDE.md. This file adds only the
-Git rules below.
+Git rules and the Storytold release rule below.
 
 ## Git workflow
 
@@ -24,3 +24,13 @@ Git rules below.
   with `--no-verify`.
 - **History.** Do not rewrite pushed history on `main`: no force pushes, and no
   amending or rebasing of pushed commits.
+
+## Storytold releases
+
+The native app catalog, launch rules, app cards and workspace staging are adopted
+from a pinned release of [devsolux/storytold](https://github.com/devsolux/storytold).
+When asked whether storytold-video is up to date with Storytold, or to adopt a new
+Storytold release, follow the `storytold-release-sync` skill
+([`.agents/skills/storytold-release-sync/SKILL.md`](.agents/skills/storytold-release-sync/SKILL.md)).
+Adopt only a reviewed, published release tag, never `main`, and commit the move
+as one change on `main`.
