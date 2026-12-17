@@ -371,6 +371,26 @@ def test_an_exact_balance_passes_and_a_one_credit_shortfall_blocks(units, status
     assert _check(offer("muapi", units=units, balance=100, outstanding=10)).status == status
 
 
+def test_no_usable_balance_blocks_paid_work_before_any_quote():
+    empty = offer("muapi", units=None, usd=None, balance=0)
+    verdict = _check(empty)
+    assert verdict.status == BLOCKED
+    assert [r.check for r in verdict.reasons if r.status == BLOCKED] == ["capacity"]
+    spoken_for = offer("muapi", units=None, usd=None, balance=25, outstanding=25)
+    assert _check(spoken_for).status == BLOCKED
+    # Some balance left: the quote decides, so the route stays pending.
+    assert _check(offer("muapi", units=None, usd=None, balance=0.5)).status == PENDING
+    # A quoted free job needs no balance.
+    assert _check(offer("muapi", units=0, usd=0.0, balance=0)).eligible
+
+
+@pytest.mark.parametrize("cost, status", [("free", PENDING), ("unknown", BLOCKED)])
+def test_only_a_free_server_skips_the_empty_balance_block(cost, status):
+    empty = offer("muapi", units=None, usd=None, balance=0)
+    inv = inventory(entry("muapi", tools=[empty.tool], cost=cost))
+    assert _check(empty, inv=inv).status == status
+
+
 def test_credits_reserved_but_still_in_the_balance_block_the_batch_not_the_sample():
     batch = offer("muapi", units=80, balance=100, outstanding=25)
     fal = offer("fal", units=80, balance=500)

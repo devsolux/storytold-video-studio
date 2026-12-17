@@ -261,7 +261,8 @@ six checks:
    hard cap. A variable charge gets a conservative bound with its assumptions.
 5. **Capacity**: the live usable balance (or remaining allowance, or verified
    pay-as-you-go headroom) minus commitments it does not reflect yet, per billing pool.
-   Account aliases share one pool; unrelated accounts never do.
+   Account aliases share one pool; unrelated accounts never do. On a route not known to
+   be free, nothing usable left is a shortfall before any quote.
 6. **Budget**: the USD quote against `CostTracker.usable_budget_usd`, which already
    counts spending, reservations and the holdback. Credits convert to USD only at a
    documented account rate.
@@ -381,6 +382,7 @@ decision.
 |---|---|
 | MuAPI, fal and a specialist expose the same qualifying model | MuAPI. If its plan excludes the required mode, fal before the specialist. |
 | MuAPI has 100 credits, 25 of them reserved locally but still in that balance; four clips cost 20 credits each | Only 75 are usable for an 80-credit batch: recommend an eligible fal. An affordable sample does not establish batch capacity. |
+| MuAPI's balance is zero and nothing is quoted yet | Blocked on capacity: any paid job exceeds an empty balance. Recommend the next eligible platform, or ask the user whether to top up; never top up for them. |
 | Two MuAPI connections share 100 credits; video needs 70 and music 40 | 110 exceeds the pool: move the unapproved operation to the next eligible platform and recheck the total. |
 | MuAPI quotes $0.48 and fal $0.38 with equivalent settings | MuAPI when both fit. fal with $0.40 of usable budget, or when the user asked for the lowest cost across providers. |
 | Runway MCP lacks credits; Atlas Cloud has verified pay-as-you-go headroom | Atlas Cloud, if no higher route is eligible. A Runway Dev MCP connection does not establish Runway MCP credits. |

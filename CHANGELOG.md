@@ -55,5 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Hosted routing: a paid route with no usable balance left is blocked before any quote,
+  instead of waiting as pending; only a server the inventory records as free is exempt.
 - `.claude/skills/d3-viz/SKILL.md` named `.js` templates that ship only as `.jsx`; it now
   matches `.agents/skills/d3-viz`, and a test keeps same-named skill packs identical.

@@ -23,7 +23,8 @@ specialist, passes the same checks:
 3. entitlement: plan, tier, features, limits and quotas;
 4. a current quote for the whole planned work, within any hard cap;
 5. capacity: the live usable balance (or verified spending headroom) minus
-   commitments it does not reflect yet;
+   commitments it does not reflect yet; on a route that is not known to be
+   free, nothing usable left is a shortfall before any quote;
 6. the project budget: ``CostTracker.usable_budget_usd``, which already counts
    spending, reservations and the holdback.
 
@@ -322,7 +323,7 @@ def _request(offer: Offer, requirement: Requirement) -> list[Reason]:
 
 
 def _account(
-    offer: Offer, requirement: Requirement, usable_budget_usd: float, now: datetime
+    offer: Offer, requirement: Requirement, usable_budget_usd: float, now: datetime, paid: bool
 ) -> list[Reason]:
     reasons = []
     if offer.entitled is False:
@@ -344,15 +345,20 @@ def _account(
         reasons.append(Reason("capacity", PENDING, "the account scope is unverified"))
     elif offer.balance is None:
         reasons.append(Reason("capacity", PENDING, "the live balance is unverified"))
-    elif offer.units is not None:
+    else:
         usable = offer.balance - offer.outstanding
-        if offer.units - usable > _TOLERANCE:
+        if offer.units is not None and offer.units - usable > _TOLERANCE:
             reasons.append(
                 Reason(
                     "capacity",
                     BLOCKED,
                     f"needs {offer.units:g} units; {usable:g} are usable",
                 )
+            )
+        elif offer.units is None and paid and usable <= _TOLERANCE:
+            # Any paid job costs more than nothing, so no quote is needed to see the shortfall.
+            reasons.append(
+                Reason("capacity", BLOCKED, f"{usable:g} units are usable for paid work")
             )
 
     if offer.usd is not None and offer.usd - usable_budget_usd > _TOLERANCE:
@@ -380,7 +386,10 @@ def check_offer(
     now = now or datetime.now(UTC)
     reasons = _admission(offer, requirement, inventory, constraints or {}, now, max_age)
     reasons += _request(offer, requirement)
-    reasons += _account(offer, requirement, usable_budget_usd, now)
+    entry = server(dict(inventory), offer.server) if inventory else None
+    # Unknown cost is never free: only a server the inventory records as free needs no balance.
+    paid = (entry or {}).get("cost") != "free"
+    reasons += _account(offer, requirement, usable_budget_usd, now, paid)
     return Verdict(tuple(reasons), checked_at=now)
 
 
