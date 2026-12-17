@@ -117,7 +117,7 @@ Python 3.11 when `uv` is available; pass `PYTHON_VERSION=3.13` (or any supported
 another, or activate an existing environment first.
 
 ```bash
-git clone <this repository> && cd storytold-video
+git clone https://github.com/devsolux/storytold-video-studio.git && cd storytold-video-studio
 make setup            # editable install of the package (pyproject.toml), .env from .env.example (every value optional)
 make test             # the test suite (no network, no native apps, no model downloads)
 ```
