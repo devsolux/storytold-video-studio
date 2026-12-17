@@ -152,12 +152,17 @@ the checkout, or `~/storytold-video` with projects in `~/storytold-video/project
 `make release-bundle [TAG=v<version>]` refuses an unclean git revision or a tag that does
 not match the version (or that points elsewhere), runs `make lint`, `make format-check` and
 `make test`, runs `make dist`, checks that the dist ZIP is byte-identical to a fresh build
-of `HEAD`, then stages and moves `dist/release/<version>/` into place:
+of `HEAD`, checks that the committed Claude Code catalog installs exactly that ZIP (below),
+then stages and moves `dist/release/<version>/` into place:
 
 - `storytold-video-<version>-plugin.zip`
-- `release.json`: name, version, source repository, revision and commit time, the ZIP's
+- `storytold-video-<version>-marketplace.zip`: the folder `make dist` writes to
+  `dist/marketplace/` (both catalogs and the extracted plugin), built just as reproducibly and
+  verified from a fresh extraction, which refuses any entry outside that layout and any
+  catalog other than the one `make dist` writes; Codex installs a release from it
+- `release.json`: name, version, source repository, revision and commit time, both ZIPs'
   SHA-256, size and file inventory (path, SHA-256, size, mode), and the routes below
-- `SHA256SUMS` for the ZIP and `release.json`
+- `SHA256SUMS` for both ZIPs and `release.json`
 
 A repeat with identical bytes succeeds and changes nothing; a bundle with different bytes
 for the same version is never overwritten; a failed run leaves no partial bundle.
@@ -169,6 +174,19 @@ cd dist/release/1.0.0 && shasum -a 256 -c SHA256SUMS
 git log -1 --oneline "$(python3 -c 'import json; print(json.load(open("release.json"))["source"]["revision"])')"
 ```
 
+**The Claude Code catalog of releases** is `.claude-plugin/marketplace.json` at the checkout
+root, named `storytold-video-releases`, so `claude plugin marketplace add
+devsolux/storytold-video-studio` finds it. Its one entry installs
+`https://github.com/devsolux/storytold-video-studio/releases/download/v<version>/storytold-video-<version>-plugin.zip`
+through an `archive` source with that ZIP's `sha256`. `make release-catalog` runs `make dist`
+and writes it; it is committed with each version bump, because the ZIP does not contain it and
+so does not change with it. Between pushing that commit and publishing the release, the
+catalog on `main` points at a ZIP GitHub does not serve yet, so `make release` follows the
+push. The catalog is not a release asset: Claude Code treats every `github.com` URL given to
+`claude plugin marketplace add` as a git repository and tries to clone it, so a catalog
+uploaded to a release could not be added by URL. Codex documents neither URL catalogs nor
+archive sources, so it installs a release from the marketplace ZIP.
+
 `make release [TAG=v<version>]` runs `make release-bundle` and then publishes that bundle
 as the GitHub release `v<version>` of the repository `plugin/plugin.toml` names, with the
 GitHub CLI (`gh`, signed in). It refuses a bundle built from another revision, a `HEAD` that
@@ -176,8 +194,8 @@ is not on `origin/main` yet, an `origin` that is not that repository, a `CHANGEL
 without a dated `## [<version>] - YYYY-MM-DD` section, and a `v<version>` tag that points
 elsewhere locally or on `origin`. It then creates the annotated tag at `HEAD` if needed,
 pushes it (the pre-push hooks run), creates the release with `--verify-tag`, titled
-`storytold-video <version>`, with the changelog section as notes and the bundle's three files
-as assets, and downloads the assets again to compare them with the bundle. A repeat finds the
+`storytold-video <version>`, with the changelog section as notes and the bundle's files as
+assets, and downloads the assets again to compare them with the bundle. A repeat finds the
 same files and changes nothing; a published release with other files, or a draft, is refused
 and left alone. A fix ships as a new version: published tags and assets are never replaced.
 No GitHub Actions workflow publishes; the release runs on this machine.
@@ -195,6 +213,26 @@ is not installed here; *blocked* = no documented way to check.
 | Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
 | VS Code with GitHub Copilot | 1.151.0 + Copilot Chat 0.79.0, macOS arm64 | root `plugin.json`; Install Plugin from Source (extracted folder) | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
 | Cursor and Windsurf | not installed | workspace only: `.cursor/`, `.windsurfrules`, `AGENTS.md` | backlot, animated-drawing (workspace) | blocked: documentation redirects to other products | n/a | blocked | blocked: no plugin offered | not run | not run |
+
+Installing a release (Claude Code 2.1.282, each in a scratch `HOME` and Claude
+configuration):
+
+- An `archive` catalog for 1.0.0, served from `127.0.0.1` and added by URL, passed
+  `claude plugin validate --strict`; `claude plugin install` downloaded the published
+  `v1.0.0` ZIP from GitHub, and the plugin listed as enabled with the `backlot` skill.
+- The same catalog with a wrong `sha256` was refused ("Plugin archive integrity check
+  failed"), and nothing was installed.
+- `storytold-video-1.0.0-marketplace.zip`, built from the same revision as the published ZIP,
+  extracted and added as a directory, passed `claude plugin validate --strict` and installed
+  enabled. Codex is not installed here, so its route from the marketplace ZIP is not run.
+- `claude plugin marketplace add` with the `releases/download/v1.0.0/release.json` and
+  `releases/latest/download/release.json` URLs tried `git clone` on both and failed: the
+  reason the catalog lives in the repository.
+- A catalog added as a single `.json` file outside a `.claude-plugin/` folder installed the
+  plugin, which then failed to load ("cache-miss"): add a catalog by URL, repository or
+  folder.
+- `uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.0.0"` installed
+  `storytold-backlot` 1.0.0.
 
 Host-independent behavior: `tests/packaging/test_plugin_installed_backlot.py` extracts
 the ZIP into a scratch plugin cache, copies the Python package to a separate folder and

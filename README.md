@@ -219,8 +219,8 @@ listed per host.
 
 | Host | Plugin route | Backlot from the plugin | Workspace entry point | Status (2026-12-17) |
 |---|---|---|---|---|
-| [Claude Code](#claude-code) | local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.0.0 installed and loaded |
-| [Codex CLI](#codex-cli) | local marketplace | `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
+| [Claude Code](#claude-code) | the release catalog in this repository, a local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.0.0 installed and loaded |
+| [Codex CLI](#codex-cli) | local marketplace (`make dist`, or a release's marketplace ZIP) | `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
 | [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `backlot` skill | `AGENTS.md` | contract checked, package validated |
 | [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/backlot` | none | contract checked, package validated |
 | [VS Code with GitHub Copilot](#vs-code-with-github-copilot) | Install Plugin from Source | `/backlot` | `AGENTS.md` | contract checked, package validated |
@@ -245,8 +245,14 @@ storytold-backlot --help          # check
 ```
 
 To use it outside a checkout, build the wheel with `make build` and install it as described in
-[Installed use](#installed-use-outside-a-checkout); projects then live in
-`~/storytold-video/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
+[Installed use](#installed-use-outside-a-checkout), or install a release straight from its tag
+as a command on your `PATH` (here 1.0.0):
+
+```bash
+uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.0.0"
+```
+
+Projects then live in `~/storytold-video/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
 
 ### 2. Build the plugin
 
@@ -259,18 +265,34 @@ prints its path and SHA-256. It also writes `dist/marketplace/`: the extracted p
 (`dist/marketplace/plugins/storytold-video/`) with a Claude Code catalog and a Codex catalog,
 both named `storytold-video-local`. The steps below install from there.
 
-`make release-bundle` prepares `dist/release/<version>/` (the ZIP, `SHA256SUMS` and
-`release.json` with the source revision) from a clean git revision; check a bundle with
+`make release-bundle` prepares `dist/release/<version>/` from a clean git revision: the plugin
+ZIP, `storytold-video-<version>-marketplace.zip` (the same folder as `dist/marketplace/`),
+`SHA256SUMS` and `release.json` with the source revision; check a bundle with
 `cd dist/release/<version> && shasum -a 256 -c SHA256SUMS`. `make release` also tags
 `v<version>` and publishes the bundle as a
-[GitHub release](https://github.com/devsolux/storytold-video-studio/releases), whose assets
-are the same three files.
+[GitHub release](https://github.com/devsolux/storytold-video-studio/releases) with the same
+files. Without a checkout, install the plugin from a release as described per host below.
 
 ### Claude Code
 
 Status: **validated** on Claude Code 2.1.282 (macOS arm64), and **installed and loaded**
 there on 2026-12-17: 1.0.0 from the GitHub release, at user scope. A new session lists the
 plugin and `/storytold-video:backlot`; the skill has not been run in the host yet.
+
+From a GitHub release, without a checkout:
+
+```bash
+claude plugin marketplace add devsolux/storytold-video-studio
+claude plugin install storytold-video@storytold-video-releases
+```
+
+The repository's catalog (`.claude-plugin/marketplace.json`, named `storytold-video-releases`)
+installs the plugin ZIP of the latest release from GitHub, pinned by its SHA-256: Claude Code
+refuses a download that does not match. To stay on one release, add the marketplace at its
+tag, `devsolux/storytold-video-studio@v<version>`, for releases after 1.0.0 (1.0.0 was tagged
+before the catalog was added).
+
+From a checkout, after `make dist`:
 
 ```bash
 claude plugin marketplace add ./dist/marketplace
@@ -283,7 +305,9 @@ plugin is installed. To try it for one session without installing anything:
 
 - **Use:** `/storytold-video:backlot [project-id]`. Claude never loads the skill on its own.
 - **Check:** `claude plugin list` shows `storytold-video`.
-- **Update:** `make dist`, then `claude plugin marketplace update storytold-video-local` and
+- **Update:** from a release, `claude plugin marketplace update storytold-video-releases`,
+  then `claude plugin update storytold-video@storytold-video-releases`; from a checkout,
+  `make dist`, then `claude plugin marketplace update storytold-video-local` and
   `claude plugin update storytold-video@storytold-video-local`. The manifest pins the
   version, so an update takes effect when the version changes.
 - **Remove:** see [Remove everything](#remove-everything-from-claude-code) below.
@@ -298,18 +322,35 @@ still uses it (`uv tool uninstall storytold-video` for a uv tool install,
 checkout):
 
 ```bash
-claude plugin uninstall storytold-video@storytold-video-local
-claude plugin marketplace remove storytold-video-local
+claude plugin uninstall storytold-video@storytold-video-releases
+claude plugin marketplace remove storytold-video-releases
 uv tool uninstall storytold-video
 ```
 
-The workspace (`~/storytold-video`, with your `.env` and `projects/`) and the caches in
+For a plugin installed from a checkout, use `storytold-video-local` in place of
+`storytold-video-releases`. The workspace (`~/storytold-video`, with your `.env` and `projects/`) and the caches in
 `~/.storytold-video/` stay; delete them yourself only once you no longer need them.
 
 ### Codex CLI
 
 Status: **contract checked and package validated** against rust-v0.178.0; Codex is not
 installed here and documents no plugin validator.
+
+From a GitHub release: releases after 1.0.0 carry the marketplace as
+`storytold-video-<version>-marketplace.zip`. Set `V` to that version, then download it, check
+it and add it:
+
+```bash
+V=1.1.0
+U=https://github.com/devsolux/storytold-video-studio/releases/download/v$V
+mkdir -p ~/.storytold-video/releases/$V && cd ~/.storytold-video/releases/$V
+curl -fL -O "$U/SHA256SUMS" -O "$U/storytold-video-$V-marketplace.zip"
+shasum -a 256 -c --ignore-missing SHA256SUMS
+unzip -q "storytold-video-$V-marketplace.zip" -d ~/.storytold-video/marketplace
+codex plugin marketplace add ~/.storytold-video/marketplace
+```
+
+From a checkout, after `make dist`:
 
 ```bash
 codex plugin marketplace add ./dist/marketplace
@@ -322,7 +363,10 @@ under `[plugins."storytold-video@storytold-video-local"]`.
 
 - **Use:** mention `$backlot`. It never runs implicitly (`agents/openai.yaml`).
 - **Check:** `/plugins` lists `storytold-video` as enabled.
-- **Update:** `make dist`, then `codex plugin marketplace upgrade storytold-video-local`.
+- **Update:** from a release, delete `~/.storytold-video/marketplace`, extract the new
+  version's marketplace ZIP there as above, then
+  `codex plugin marketplace upgrade storytold-video-local`; from a checkout, `make dist`, then
+  `codex plugin marketplace upgrade storytold-video-local`.
 - **Remove:** see [Remove everything](#remove-everything-from-codex-cli) below.
 - **Workspace:** Codex reads `AGENTS.md`; for `/backlot` and `/animated-drawing`, copy
   `.codex/prompts/` to `~/.codex/prompts/` by hand (`.codex/prompts/README.md`).
@@ -341,7 +385,8 @@ uv tool uninstall storytold-video
 ```
 
 If you copied the prompts, also delete `~/.codex/prompts/backlot.md` and
-`~/.codex/prompts/animated-drawing.md`. The workspace (`~/storytold-video`, with your `.env`
+`~/.codex/prompts/animated-drawing.md`; if you installed from a release, also delete
+`~/.storytold-video/marketplace` and `~/.storytold-video/releases`. The workspace (`~/storytold-video`, with your `.env`
 and `projects/`) and the caches in `~/.storytold-video/` stay; delete them yourself only once
 you no longer need them.
 

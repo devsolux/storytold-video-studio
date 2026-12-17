@@ -32,14 +32,17 @@ storytold-video is published as a GitHub release of
 and only `make release` publishes one. Release only when the user asks. To release
 version X.Y.Z:
 
-1. Set `__version__` in `src/storytold_video/__init__.py` to X.Y.Z and move the
+1. Set `__version__` in `src/storytold_video/__init__.py` to X.Y.Z, move the
    `## [Unreleased]` entries of `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD`
-   (today's date). Commit that on `main` as `Release X.Y.Z`, with `make ci`
-   passing, and push it.
-2. Run `make release` on that clean, pushed checkout. It checks the revision, runs
-   lint, format-check and the tests, builds and verifies the plugin bundle in
-   `dist/release/X.Y.Z/`, tags `vX.Y.Z` at `HEAD`, pushes the tag (the pre-push
-   hooks run) and creates the GitHub release with the ZIP, `SHA256SUMS` and
+   (today's date) and run `make release-catalog`, which writes
+   `.claude-plugin/marketplace.json` for X.Y.Z. Commit all three on `main` as
+   `Release X.Y.Z`, with `make ci` passing, and push it.
+2. Run `make release` right after the push, on that clean checkout: until the release
+   exists, the pushed catalog points at a ZIP that GitHub does not serve yet. It checks
+   the revision, runs lint, format-check and the tests, builds and verifies the bundle
+   in `dist/release/X.Y.Z/`, refuses a catalog that does not install exactly that ZIP,
+   tags `vX.Y.Z` at `HEAD`, pushes the tag (the pre-push hooks run) and creates the
+   GitHub release with the plugin ZIP, the marketplace ZIP, `SHA256SUMS` and
    `release.json`, using the changelog section as release notes. It needs `gh`,
    signed in. A repeat with the same bytes changes nothing.
 3. Report the release URL that `make release` prints.

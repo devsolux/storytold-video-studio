@@ -4,6 +4,7 @@
     python scripts/plugin_package.py dist [--out dist]
     python scripts/plugin_package.py verify <zip>
     python scripts/plugin_package.py release-check [--tag v1.2.3]
+    python scripts/plugin_package.py catalog [--out dist]
     python scripts/plugin_package.py release [--tag v1.2.3] [--out dist]
     python scripts/plugin_package.py publish [--tag v1.2.3] [--out dist]
 
@@ -17,12 +18,15 @@ and every other file from the allowlist in ``plugin/plugin.toml``.
 timestamps, modes and entry order, verifies the ZIP from a fresh extraction, then writes
 ``dist/<name>-<version>-plugin.zip`` and a local marketplace in ``dist/marketplace/``.
 ``release`` needs a clean git revision, checks that the dist ZIP is exactly what that
-revision builds, and moves a staged bundle (ZIP, ``SHA256SUMS``, ``release.json``) into
+revision builds, and moves a staged bundle (see ``release_files``) into
 ``dist/release/<version>/``: a repeat with identical bytes succeeds, different bytes fail,
-and a failed run leaves no partial bundle. ``publish`` takes that bundle, built from the
-clean ``HEAD`` that is already on the remote's ``main``, tags ``v<version>`` there, pushes the
-tag and creates the GitHub release with the bundle's three files and the version's
-CHANGELOG.md section as notes; a published release with the same bytes is left alone, one
+and a failed run leaves no partial bundle. The bundle also holds the local marketplace as
+``<name>-<version>-marketplace.zip`` (for Codex). ``catalog`` writes the committed Claude Code
+catalog ``.claude-plugin/marketplace.json``, which installs the version's plugin ZIP from its
+GitHub release by URL, pinned by SHA-256; ``release`` refuses a catalog that does not.
+``publish`` takes that bundle, built from the clean ``HEAD`` that is already on the remote's
+``main``, tags ``v<version>`` there, pushes the tag and creates the GitHub release with the
+bundle's files and the version's CHANGELOG.md section as notes; a published release with the same bytes is left alone, one
 with different bytes is refused. Contracts and evidence: docs/PLUGIN_DISTRIBUTION.md.
 """
 
@@ -160,6 +164,10 @@ class Source:
     @property
     def zip_name(self) -> str:
         return f"{self.name}-{self.version}-plugin.zip"
+
+    @property
+    def marketplace_zip_name(self) -> str:
+        return f"{self.name}-{self.version}-marketplace.zip"
 
 
 def _read_version(init_py: Path) -> str:
@@ -508,7 +516,9 @@ def write_zip(pkg: Path, records: list[dict], zip_path: Path) -> None:
             archive.writestr(info, (pkg / record["path"]).read_bytes(), compresslevel=9)
 
 
-def extract_zip(zip_path: Path, dest: Path) -> None:
+def extract_zip(
+    zip_path: Path, dest: Path, check: Callable[[str], None] = check_package_path
+) -> None:
     """Extract after checking every entry; refuses links, folders-as-files and traversal."""
     with zipfile.ZipFile(zip_path) as archive:
         names = archive.namelist()
@@ -519,7 +529,7 @@ def extract_zip(zip_path: Path, dest: Path) -> None:
         for info in archive.infolist():
             if info.is_dir():
                 continue
-            check_package_path(info.filename)
+            check(info.filename)
             kind = (info.external_attr >> 16) & 0o170000
             if kind and kind != stat.S_IFREG:
                 raise PackageError(f"{zip_path.name}: {info.filename} is not a regular file")
@@ -632,6 +642,54 @@ def write_marketplace(src: Source, zip_path: Path, dest: Path) -> None:
         shutil.rmtree(partial, ignore_errors=True)
 
 
+def _marketplace_path_check(src: Source) -> Callable[[str], None]:
+    """Entries of a marketplace ZIP: the two catalogs, and the plugin under plugins/<name>/."""
+    catalogs = set(marketplace_catalogs(src))
+    prefix = f"plugins/{src.name}/"
+
+    def check(rel: str) -> None:
+        if rel in catalogs:
+            return
+        if not rel.startswith(prefix):
+            raise PackageError(f"{rel}: not part of the marketplace layout")
+        check_package_path(rel[len(prefix) :])
+
+    return check
+
+
+def _folder_records(root: Path) -> list[dict]:
+    records = [
+        file_record(p.relative_to(root).as_posix(), p.read_bytes())
+        for p in root.rglob("*")
+        if p.is_file()
+    ]
+    return sorted(records, key=lambda r: r["path"])
+
+
+def verify_marketplace_zip(zip_path: Path, src: Source) -> list[dict]:
+    """Extract into a fresh folder: exactly the catalogs ``make dist`` writes and the plugin."""
+    with tempfile.TemporaryDirectory(prefix="storytold-marketplace-verify-") as tmp:
+        root = Path(tmp)
+        extract_zip(zip_path, root, _marketplace_path_check(src))
+        for rel, catalog in marketplace_catalogs(src).items():
+            if not (root / rel).is_file() or (root / rel).read_bytes() != _dump_json(catalog):
+                raise PackageError(f"{zip_path.name}: {rel} is not the catalog make dist writes")
+        check_marketplace(root, src)
+        return _folder_records(root)
+
+
+def build_marketplace_zip(src: Source, plugin_zip: Path, zip_path: Path) -> list[dict]:
+    """The local marketplace of ``plugin_zip`` as a reproducible ZIP, verified once written."""
+    with tempfile.TemporaryDirectory(prefix="storytold-marketplace-stage-") as tmp:
+        root = Path(tmp) / "marketplace"
+        write_marketplace(src, plugin_zip, root)
+        records = _folder_records(root)
+        write_zip(root, records, zip_path)
+    if verify_marketplace_zip(zip_path, src) != records:
+        raise PackageError(f"{zip_path.name}: the extracted ZIP does not match the marketplace")
+    return records
+
+
 # ---- Release ----
 
 
@@ -666,7 +724,68 @@ def release_preflight(src: Source, tag: str | None) -> str:
     return revision
 
 
-def release_manifest(src: Source, revision: str, zip_path: Path, records: list[dict]) -> dict:
+# The Claude Code catalog of the released plugin, committed at the checkout root so that
+# `claude plugin marketplace add <owner>/<repo>` finds it (Claude Code clones every
+# github.com URL as a repository, so a catalog uploaded as a release asset can't be added).
+REPO_CATALOG = ".claude-plugin/marketplace.json"
+
+
+def release_files(src: Source) -> tuple[str, ...]:
+    """Every file of a release bundle, in ``SHA256SUMS`` order (``SHA256SUMS`` last)."""
+    return (src.zip_name, src.marketplace_zip_name, "release.json", "SHA256SUMS")
+
+
+def release_url(src: Source, name: str) -> str:
+    """Where the GitHub release ``v<version>`` serves the asset ``name``."""
+    slug = github_slug(src.config["plugin"]["repository"])
+    return f"https://github.com/{slug}/releases/download/v{src.version}/{name}"
+
+
+def release_catalog(src: Source, zip_path: Path) -> dict:
+    """The Claude Code catalog that installs ``zip_path`` from its release, pinned by SHA-256."""
+    return {
+        "name": src.config["release"]["catalog_name"],
+        "owner": {"name": src.config["marketplace"]["owner"]["name"]},
+        "description": src.config["release"]["catalog_description"],
+        "plugins": [
+            {
+                "name": src.name,
+                "source": {
+                    "source": "archive",
+                    "url": release_url(src, zip_path.name),
+                    "sha256": sha256_file(zip_path),
+                },
+                "description": src.config["plugin"]["description"],
+                "version": src.version,
+            }
+        ],
+    }
+
+
+def write_release_catalog(src: Source, zip_path: Path) -> Path:
+    """Write the committed catalog for the release of ``zip_path``."""
+    path = src.root / REPO_CATALOG
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(_dump_json(release_catalog(src, zip_path)))
+    return path
+
+
+def check_release_catalog(src: Source, zip_path: Path) -> None:
+    """The committed catalog must install exactly ``zip_path`` from this version's release."""
+    path = src.root / REPO_CATALOG
+    expected = release_catalog(src, zip_path)
+    if not path.is_file() or load_json_strict(path) != expected:
+        raise PackageError(
+            f"{REPO_CATALOG} does not install {zip_path.name} from "
+            f"{release_url(src, zip_path.name)}: run make release-catalog and commit it"
+        )
+
+
+def release_manifest(
+    src: Source, revision: str, bundle: Path, records: list[dict], market_records: list[dict]
+) -> dict:
+    zip_path = bundle / src.zip_name
+    market_zip = bundle / src.marketplace_zip_name
     return {
         "format": 1,
         "name": src.name,
@@ -684,7 +803,16 @@ def release_manifest(src: Source, revision: str, zip_path: Path, records: list[d
                 "layout": "Agent Plugins 1.0.0 plugin root at the archive root, "
                 "plus .claude-plugin/plugin.json for Claude Code",
                 "files": records,
-            }
+            },
+            {
+                "name": market_zip.name,
+                "sha256": sha256_file(market_zip),
+                "size": market_zip.stat().st_size,
+                "layout": "Claude Code and Codex marketplace root: "
+                ".claude-plugin/marketplace.json, .agents/plugins/marketplace.json and the "
+                f"plugin ZIP extracted into plugins/{src.name}/",
+                "files": market_records,
+            },
         ],
         "routes": src.config["routes"],
     }
@@ -717,15 +845,21 @@ def release(src: Source, out: Path, tag: str | None) -> Path:
     staging = Path(tempfile.mkdtemp(prefix=f".staging-{src.version}-", dir=releases))
     try:
         shutil.copyfile(zip_path, staging / zip_path.name)
-        (staging / zip_path.name).chmod(FILE_MODE)
-        manifest = release_manifest(src, revision, staging / zip_path.name, records)
+        market_records = build_marketplace_zip(
+            src, staging / zip_path.name, staging / src.marketplace_zip_name
+        )
+        manifest = release_manifest(src, revision, staging, records, market_records)
         (staging / "release.json").write_bytes(_dump_json(manifest))
         sums = "".join(
-            f"{sha256_file(staging / name)}  {name}\n" for name in (zip_path.name, "release.json")
+            f"{sha256_file(staging / name)}  {name}\n" for name in release_files(src)[:-1]
         )
         (staging / "SHA256SUMS").write_text(sums, encoding="utf-8")
+        for name in release_files(src):
+            (staging / name).chmod(FILE_MODE)
         verify_checksums(staging)
         verify_zip(staging / zip_path.name, src)
+        verify_marketplace_zip(staging / src.marketplace_zip_name, src)
+        check_release_catalog(src, staging / zip_path.name)
         if final.exists():
             if _same_tree(staging, final):
                 print(f"==> {final} already holds these exact artifacts; nothing to do.")
@@ -746,7 +880,6 @@ def verify_checksums(bundle: Path) -> None:
 
 # ---- Publishing ----
 
-BUNDLE_FILES = ("SHA256SUMS", "release.json")
 _CHANGELOG_LINK = re.compile(r"^\[[^\]]+\]: ")
 
 
@@ -835,12 +968,13 @@ def publish(
         raise PackageError(f"a GitHub release of {src.version} is tagged {expected_tag}, not {tag}")
     revision = release_preflight(src, tag)
     bundle = out / "release" / src.version
-    names = (src.zip_name, *BUNDLE_FILES)
+    names = release_files(src)
     if not bundle.is_dir():
         raise PackageError(f"{_display(bundle)} is missing: run make release-bundle first")
     if sorted(p.name for p in bundle.iterdir()) != sorted(names):
         raise PackageError(f"{_display(bundle)} must hold exactly {', '.join(names)}")
     verify_checksums(bundle)
+    check_release_catalog(src, bundle / src.zip_name)
     built_from = load_json_strict(bundle / "release.json")["source"]["revision"]
     if built_from != revision:
         raise PackageError(
@@ -923,6 +1057,8 @@ def main(argv: list[str] | None = None) -> int:
     p_verify.add_argument("zip", type=Path)
     p_check = sub.add_parser("release-check", help="check the revision and tag for a release")
     p_check.add_argument("--tag", default=None)
+    p_catalog = sub.add_parser("catalog", help=f"write {REPO_CATALOG} for this version")
+    p_catalog.add_argument("--out", type=Path, default=None)
     p_release = sub.add_parser("release", help="write dist/release/<version>/")
     p_release.add_argument("--tag", default=None)
     p_release.add_argument("--out", type=Path, default=None)
@@ -949,6 +1085,15 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "release-check":
             revision = release_preflight(src, args.tag)
             print(f"==> Releasing {src.name} {src.version} from {revision}")
+        elif args.command == "catalog":
+            zip_path = out / src.zip_name
+            if not zip_path.is_file():
+                raise PackageError(f"{_display(zip_path)} is missing: run make dist first")
+            verify_zip(zip_path, src)
+            path = write_release_catalog(src, zip_path)
+            print(f"==> Claude Code catalog: {_display(path)}")
+            print(f"    installs {release_url(src, src.zip_name)}")
+            print(f"    sha256 {sha256_file(zip_path)}")
         elif args.command == "release":
             final = release(src, out, args.tag)
             print(f"==> Release bundle: {_display(final)}")

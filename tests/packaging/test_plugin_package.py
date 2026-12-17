@@ -13,6 +13,7 @@ import re
 import shutil
 import stat
 import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 
@@ -74,7 +75,13 @@ def git(root: Path, *args: str) -> str:
 
 
 def git_checkout(root: Path) -> Path:
+    """A committed checkout whose Claude Code catalog installs the ZIP it builds."""
     make_checkout(root)
+    src = pp.load_source(root)
+    with tempfile.TemporaryDirectory(prefix="storytold-catalog-") as tmp:
+        zip_path = Path(tmp) / src.zip_name
+        pp.build_zip(src, zip_path)
+        pp.write_release_catalog(src, zip_path)
     (root / ".gitignore").write_text("dist/\n")
     git(root, "init", "-q", "-b", "main")
     git(root, "add", "-A")
@@ -443,14 +450,178 @@ def release(repo: Path, tag: str | None = None) -> Path:
     return pp.release(src, repo / "dist", tag)
 
 
+def commit_with_catalog(repo: Path, message: str) -> None:
+    """Commit the working tree with the catalog of the ZIP it builds, as a release would."""
+    zip_path, _ = build(repo)
+    pp.write_release_catalog(pp.load_source(repo), zip_path)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-m", message)
+
+
+BUNDLE = [
+    "SHA256SUMS",
+    "release.json",
+    "storytold-video-1.0.0-marketplace.zip",
+    "storytold-video-1.0.0-plugin.zip",
+]
+MARKETPLACE_FILES = sorted(
+    [
+        ".agents/plugins/marketplace.json",
+        ".claude-plugin/marketplace.json",
+        *(f"plugins/storytold-video/{path}" for path in EXPECTED_FILES),
+    ]
+)
+RELEASE_ZIP_URL = (
+    "https://github.com/devsolux/storytold-video-studio/releases/download/v1.0.0/"
+    "storytold-video-1.0.0-plugin.zip"
+)
+
+
+def test_release_catalog_installs_the_zip_of_the_same_release(repo):
+    build(repo)
+    final = release(repo)
+    catalog = json.loads((repo / ".claude-plugin" / "marketplace.json").read_text())
+    assert catalog["name"] == "storytold-video-releases"
+    [entry] = catalog["plugins"]
+    assert entry["name"] == "storytold-video"
+    assert entry["version"] == "1.0.0"
+    assert entry["source"] == {
+        "source": "archive",
+        "url": RELEASE_ZIP_URL,
+        "sha256": pp.sha256_file(final / "storytold-video-1.0.0-plugin.zip"),
+    }
+
+
+def test_release_marketplace_zip_is_the_local_marketplace(repo):
+    build(repo)
+    final = release(repo)
+    src = pp.load_source(repo)
+    with zipfile.ZipFile(final / "storytold-video-1.0.0-marketplace.zip") as archive:
+        infos = archive.infolist()
+        assert [i.filename for i in infos] == MARKETPLACE_FILES
+        assert all(i.date_time == (1980, 1, 1, 0, 0, 0) for i in infos)
+        with zipfile.ZipFile(final / "storytold-video-1.0.0-plugin.zip") as plugin:
+            for path in EXPECTED_FILES:
+                assert archive.read(f"plugins/storytold-video/{path}") == plugin.read(path)
+        for rel, data in pp.marketplace_catalogs(src).items():
+            assert json.loads(archive.read(rel)) == data
+    assert [
+        r["path"]
+        for r in pp.verify_marketplace_zip(final / "storytold-video-1.0.0-marketplace.zip", src)
+    ] == MARKETPLACE_FILES
+
+
+@pytest.mark.parametrize(
+    "entry, message",
+    [
+        ("plugins/storytold-video/hooks/hooks.json", "hooks"),
+        ("plugins/other/plugin.json", "not part of the marketplace layout"),
+        ("README.md", "not part of the marketplace layout"),
+        ("plugins/storytold-video/../../escape.txt", "unsafe package path"),
+    ],
+)
+def test_marketplace_zip_refuses_entries_outside_its_layout(repo, tmp_path, entry, message):
+    build(repo)
+    final = release(repo)
+    src = pp.load_source(repo)
+    bad = tmp_path / "bad-marketplace.zip"
+    with zipfile.ZipFile(final / "storytold-video-1.0.0-marketplace.zip") as good:
+        with zipfile.ZipFile(bad, "w") as archive:
+            for info in good.infolist():
+                archive.writestr(info, good.read(info))
+            archive.writestr(entry, b"{}")
+    with pytest.raises(pp.PackageError, match=re.escape(message)):
+        pp.verify_marketplace_zip(bad, src)
+
+
+def test_marketplace_zip_refuses_a_changed_catalog(repo, tmp_path):
+    build(repo)
+    final = release(repo)
+    bad = tmp_path / "changed-catalog.zip"
+    with zipfile.ZipFile(final / "storytold-video-1.0.0-marketplace.zip") as good:
+        with zipfile.ZipFile(bad, "w") as archive:
+            for info in good.infolist():
+                data = good.read(info)
+                if info.filename == ".claude-plugin/marketplace.json":
+                    data = data.replace(b"storytold-video-local", b"someone-else")
+                archive.writestr(info, data)
+    with pytest.raises(pp.PackageError, match="is not the catalog make dist writes"):
+        pp.verify_marketplace_zip(bad, pp.load_source(repo))
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda entry: entry["source"].update(sha256="0" * 64),
+        lambda entry: entry["source"].update(url=entry["source"]["url"].replace("v1.0.0", "v0.9")),
+        lambda entry: entry.update(version="0.9.0"),
+    ],
+)
+def test_release_refuses_a_catalog_for_another_zip(repo, change):
+    catalog = repo / ".claude-plugin" / "marketplace.json"
+    data = json.loads(catalog.read_text())
+    change(data["plugins"][0])
+    catalog.write_text(json.dumps(data, indent=2) + "\n")
+    git(repo, "commit", "-q", "-am", "Stale catalog")
+    build(repo)
+    with pytest.raises(pp.PackageError, match="run make release-catalog and commit it"):
+        release(repo)
+    releases = repo / "dist" / "release"
+    assert not releases.exists() or not any(releases.iterdir())
+
+
+def test_release_refuses_a_missing_catalog(repo):
+    git(repo, "rm", "-q", ".claude-plugin/marketplace.json")
+    git(repo, "commit", "-q", "-m", "No catalog")
+    build(repo)
+    with pytest.raises(pp.PackageError, match="does not install"):
+        release(repo)
+
+
+def test_catalog_command_writes_the_catalog_of_the_dist_zip(checkout, capsys):
+    zip_path, _ = build(checkout)
+    assert pp.main(["--root", str(checkout), "catalog"]) == 0
+    written = json.loads((checkout / ".claude-plugin" / "marketplace.json").read_text())
+    assert written == pp.release_catalog(pp.load_source(checkout), zip_path)
+    assert RELEASE_ZIP_URL in capsys.readouterr().out
+
+
+def test_catalog_command_needs_the_dist_zip(checkout, capsys):
+    assert pp.main(["--root", str(checkout), "catalog"]) == 1
+    assert "run make dist first" in capsys.readouterr().err
+
+
+def test_committed_catalog_installs_a_release_of_this_repository():
+    """The checkout's catalog points at a published version: its ZIP URL and SHA-256."""
+    src = pp.load_source(REPO_ROOT)
+    catalog = pp.load_json_strict(REPO_ROOT / ".claude-plugin" / "marketplace.json")
+    assert catalog["name"] == src.config["release"]["catalog_name"]
+    [entry] = catalog["plugins"]
+    assert entry["name"] == src.name
+    assert entry["description"] == src.config["plugin"]["description"]
+    url = re.fullmatch(
+        r"https://github\.com/devsolux/storytold-video-studio/releases/download/"
+        r"v(\d+\.\d+\.\d+)/storytold-video-(\d+\.\d+\.\d+)-plugin\.zip",
+        entry["source"]["url"],
+    )
+    assert url and url[1] == url[2] == entry["version"], entry
+    assert entry["source"]["source"] == "archive"
+    assert re.fullmatch(r"[0-9a-f]{64}", entry["source"]["sha256"])
+
+
 def test_release_writes_a_checked_bundle_and_repeats(repo, capsys):
     build(repo)
     final = release(repo)
 
     names = sorted(p.name for p in final.iterdir())
-    assert names == ["SHA256SUMS", "release.json", "storytold-video-1.0.0-plugin.zip"]
-    for line in (final / "SHA256SUMS").read_text().splitlines():
-        digest, name = line.split("  ")
+    assert names == BUNDLE
+    sums = [line.split("  ") for line in (final / "SHA256SUMS").read_text().splitlines()]
+    assert [name for _, name in sums] == [
+        "storytold-video-1.0.0-plugin.zip",
+        "storytold-video-1.0.0-marketplace.zip",
+        "release.json",
+    ]
+    for digest, name in sums:
         assert hashlib.sha256((final / name).read_bytes()).hexdigest() == digest
     manifest = json.loads((final / "release.json").read_text())
     assert manifest["source"]["revision"] == git(repo, "rev-parse", "HEAD")
@@ -458,6 +629,10 @@ def test_release_writes_a_checked_bundle_and_repeats(repo, capsys):
     artifact = manifest["artifacts"][0]
     assert artifact["sha256"] == pp.sha256_file(final / artifact["name"])
     assert [f["path"] for f in artifact["files"]] == EXPECTED_FILES
+    [market] = manifest["artifacts"][1:]
+    assert market["name"] == "storytold-video-1.0.0-marketplace.zip"
+    assert market["sha256"] == pp.sha256_file(final / market["name"])
+    assert [f["path"] for f in market["files"]] == MARKETPLACE_FILES
     assert [r["host"] for r in manifest["routes"]] == [
         "Claude Code",
         "Codex CLI",
@@ -517,8 +692,7 @@ def test_release_keeps_an_accepted_bundle_with_different_bytes(repo):
     accepted = {p.name: p.read_bytes() for p in final.iterdir()}
 
     skill_md(repo).write_text(skill_md(repo).read_text() + "\nsame version, new bytes\n")
-    git(repo, "commit", "-q", "-am", "Change the skill without a version bump")
-    build(repo)
+    commit_with_catalog(repo, "Change the skill without a version bump")
     with pytest.raises(pp.PackageError, match="different bytes"):
         release(repo)
     assert {p.name: p.read_bytes() for p in final.iterdir()} == accepted
@@ -567,6 +741,16 @@ def test_make_release_checks_then_validates_then_builds():
 
 
 @pytest.mark.skipif(shutil.which("make") is None, reason="make is not installed")
+def test_make_release_catalog_builds_then_writes_the_catalog():
+    plan = subprocess.run(
+        ["make", "-n", "release-catalog"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert plan.returncode == 0, plan.stderr
+    lines = [line for line in plan.stdout.splitlines() if "plugin_package.py" in line]
+    assert [line.split("plugin_package.py ")[1] for line in lines] == ["dist", "catalog"]
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make is not installed")
 def test_make_release_bundle_stops_before_publishing():
     plan = subprocess.run(
         ["make", "-n", "release-bundle"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60
@@ -592,7 +776,6 @@ CHANGELOG = """# Changelog
 [1.0.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.0.0
 """
 NOTES = "### Added\n\n- The first release.\n"
-BUNDLE = ["SHA256SUMS", "release.json", "storytold-video-1.0.0-plugin.zip"]
 
 
 class FakeGitHub:
@@ -770,9 +953,8 @@ def test_publish_refuses_a_bundle_from_another_revision(published):
 def test_publish_needs_head_on_the_remote_main(published):
     repo, remote = published
     (repo / "NOTICE.md").write_text((repo / "NOTICE.md").read_text() + "\nMore.\n")
-    git(repo, "commit", "-q", "-am", "Not pushed yet")
+    commit_with_catalog(repo, "Not pushed yet")
     shutil.rmtree(repo / "dist" / "release")
-    build(repo)
     release(repo)
     gh = FakeGitHub()
     with pytest.raises(pp.PackageError, match="push main first"):

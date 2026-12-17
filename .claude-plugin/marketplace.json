@@ -1,0 +1,19 @@
+{
+  "name": "storytold-video-releases",
+  "owner": {
+    "name": "Devsolux"
+  },
+  "description": "The storytold-video host plugin, installed from its GitHub releases.",
+  "plugins": [
+    {
+      "name": "storytold-video",
+      "source": {
+        "source": "archive",
+        "url": "https://github.com/devsolux/storytold-video-studio/releases/download/v1.0.0/storytold-video-1.0.0-plugin.zip",
+        "sha256": "5d56645e4a323c053ae4a5b6241234fbe1d515877b3df23b47fbed9b235f36ac"
+      },
+      "description": "Explicitly invoked storytold-video workflows for AI coding hosts. This release ships the Backlot skill, which opens the living storyboard of a storytold-video project; it needs the storytold-video Python package, installed separately.",
+      "version": "1.0.0"
+    }
+  ]
+}

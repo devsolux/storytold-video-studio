@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Installing from a GitHub release. Claude Code:
+  `claude plugin marketplace add devsolux/storytold-video-studio` reads the committed catalog
+  `.claude-plugin/marketplace.json` (`make release-catalog`), which installs the version's
+  plugin ZIP from its release, pinned by SHA-256; `make release` refuses a catalog that does
+  not match the ZIP it publishes. Codex: each release also carries
+  `storytold-video-<version>-marketplace.zip`, the local marketplace to extract and add. The
+  README shows both, and how to install the Python package from a release tag with
+  `uv tool install`.
+
 ## [1.0.0] - 2026-12-17
 
 ### Added

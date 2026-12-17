@@ -26,15 +26,24 @@ repository = "https://github.com/devsolux/storytold-video-studio"
 "plugin/skills/backlot/agents/openai.yaml" = "skills/backlot/agents/openai.yaml"
 
 # The local marketplace `make dist` writes to dist/marketplace/ (Claude Code and Codex
-# catalogs pointing at the extracted, verified package in dist/marketplace/plugins/).
+# catalogs pointing at the extracted, verified package in dist/marketplace/plugins/). A
+# release ships the same folder as storytold-video-<version>-marketplace.zip.
 [marketplace]
 name = "storytold-video-local"
 owner = { name = "Devsolux", url = "https://github.com/devsolux" }
-description = "Local build of the storytold-video host plugin (make dist)."
+description = "The storytold-video host plugin, from make dist or a GitHub release."
 # Codex requires policy.installation, policy.authentication and category on every entry.
 codex_installation = "AVAILABLE"
 codex_authentication = "ON_INSTALL"
 codex_category = "Productivity"
+
+# The Claude Code catalog `make release-catalog` writes to .claude-plugin/marketplace.json
+# at the checkout root: it installs the version's plugin ZIP from its GitHub release by URL
+# (an archive source pinned by SHA-256), so `claude plugin marketplace add
+# devsolux/storytold-video-studio` installs the released plugin.
+[release]
+catalog_name = "storytold-video-releases"
+catalog_description = "The storytold-video host plugin, installed from its GitHub releases."
 
 # Official schemas used offline, pinned by SHA-256 (the build refuses a changed copy).
 [schemas.agent-plugins-1_0_0]

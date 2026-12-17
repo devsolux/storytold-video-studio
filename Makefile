@@ -10,7 +10,7 @@ PIP = "$(RUN_PYTHON)" -m pip
 .DEFAULT_GOAL := setup
 
 .PHONY: setup install install-dev install-gpu bootstrap test test-contracts lint lint-fix format format-check clean clean-all \
-	check-base-python preflight venv ensure-venv build verify-package dist release release-bundle \
+	check-base-python preflight venv ensure-venv build verify-package dist release release-bundle release-catalog \
 	ci ci-matrix ci-extras check-python-floor security audit hooks
 
 # ---- Virtual environment ----
@@ -139,8 +139,14 @@ verify-package: ensure-venv
 dist: ensure-venv
 	"$(RUN_PYTHON)" scripts/plugin_package.py dist
 
-# dist/release/<version>/: the ZIP, SHA256SUMS and release.json, from a clean git
-# revision after lint, format-check and the tests. TAG=v<version> also checks the tag.
+# .claude-plugin/marketplace.json: the Claude Code catalog that installs this version's
+# plugin ZIP from its GitHub release, pinned by SHA-256. Commit it with the version bump.
+release-catalog: dist
+	"$(RUN_PYTHON)" scripts/plugin_package.py catalog
+
+# dist/release/<version>/: the plugin ZIP, the marketplace ZIP, SHA256SUMS and release.json,
+# from a clean git revision after lint, format-check and the tests, once the committed
+# catalog installs exactly that ZIP. TAG=v<version> also checks the tag.
 TAG ?=
 release-bundle: ensure-venv
 	"$(RUN_PYTHON)" scripts/plugin_package.py release-check $(if $(TAG),--tag "$(TAG)")
@@ -152,7 +158,7 @@ release-bundle: ensure-venv
 
 # The GitHub release: make release-bundle, then tag v<version> at HEAD (which must
 # already be on origin/main), push the tag and create the release with the bundle's
-# three files and the version's CHANGELOG.md section as notes (needs gh, signed in).
+# files and the version's CHANGELOG.md section as notes (needs gh, signed in).
 release: release-bundle
 	"$(RUN_PYTHON)" scripts/plugin_package.py publish $(if $(TAG),--tag "$(TAG)")
 
