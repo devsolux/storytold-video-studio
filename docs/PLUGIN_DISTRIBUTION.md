@@ -217,6 +217,13 @@ is not installed here; *blocked* = no documented way to check.
 Installing a release (Claude Code 2.1.282, each in a scratch `HOME` and Claude
 configuration):
 
+- Once the catalog was on `main`: `claude plugin marketplace add
+  devsolux/storytold-video-studio` (a `github` source), then
+  `claude plugin install storytold-video@storytold-video-releases`, installed 1.0.0 from the
+  published ZIP, enabled with no errors and the `backlot` skill;
+  `claude plugin marketplace update storytold-video-releases` succeeded. Adding the
+  marketplace at a tag (`@v<version>`) is documented but not run yet: no release tag holds the
+  catalog.
 - An `archive` catalog for 1.0.0, served from `127.0.0.1` and added by URL, passed
   `claude plugin validate --strict`; `claude plugin install` downloaded the published
   `v1.0.0` ZIP from GitHub, and the plugin listed as enabled with the `backlot` skill.
