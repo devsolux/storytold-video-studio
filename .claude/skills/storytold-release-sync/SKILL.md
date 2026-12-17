@@ -89,14 +89,15 @@ Replace the old tag and commit wherever they describe the current pin:
 
 - `NOTICE.md`, the README's native-app section and `docs/NATIVE_CATALOG.md` (the pinned table
   and the date on which `main` was compared with the release);
-- the pin row in `docs/ENGINEERING_REPORT.md` (leave dated evidence and past runs as they were);
 - `tests/native/test_catalog_and_registration.py`: the expected tag and commit and the drift
   test's commit;
 - `src/storytold_video/native/workspace.py` when ported code changed;
 - docs that repeat a changed upstream default, such as the work root;
 - `CHANGELOG.md`, under Unreleased, naming the release and what changed for storytold-video.
 
-`git grep` for the old tag and the first 12 characters of the old commit to find the rest.
+`git grep` for the old tag and the first 12 characters of the old commit to find the rest. Leave
+dated records as they were: `docs/ENGINEERING_REPORT.md` (the 1.0.0 snapshot), `docs/evidence/`
+and recorded run evidence such as the command evidence in `src/storytold_video/native/filmcraft.py`.
 
 ## 6. Verify and commit
 
