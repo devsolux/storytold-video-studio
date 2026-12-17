@@ -45,11 +45,25 @@ GIT = [
 ]
 
 
+# Test checkouts build this version whatever this checkout's version is, so a release
+# changes no test.
+TEST_VERSION = "1.0.0"
+
+
 def make_checkout(root: Path) -> Path:
-    """The files a plugin build reads, copied from this checkout."""
+    """The files a plugin build reads, copied from this checkout, at ``TEST_VERSION``."""
     for rel in ("pyproject.toml", "LICENSE", "NOTICE.md", "src/storytold_video/__init__.py"):
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / rel, root / rel)
+    init = root / "src" / "storytold_video" / "__init__.py"
+    pinned, count = re.subn(
+        r'^__version__ = "[^"]*"$',
+        f'__version__ = "{TEST_VERSION}"',
+        init.read_text(),
+        flags=re.MULTILINE,
+    )
+    assert count == 1, "src/storytold_video/__init__.py has no __version__ line"
+    init.write_text(pinned)
     shutil.copytree(REPO_ROOT / "plugin", root / "plugin")
     return root
 
@@ -125,11 +139,8 @@ def test_manifests_carry_the_project_identity(checkout):
 
     assert root["$schema"] == "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json"
     assert (root["name"], root["license"]) == ("storytold-video", "MIT")
-    assert (
-        root["version"]
-        == src.version
-        == pp._read_version(REPO_ROOT / "src" / "storytold_video" / "__init__.py")
-    )
+    # The version is the checkout's __version__, which make_checkout set to TEST_VERSION.
+    assert root["version"] == src.version == TEST_VERSION
     assert claude == {k: v for k, v in root.items() if k != "$schema"}
     # Distribution is this repository, not the upstream Storytold attribution in NOTICE.md.
     assert root["repository"] == "https://github.com/devsolux/storytold-video-studio"
