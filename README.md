@@ -1,5 +1,13 @@
 # Storytold Video Studio
 
+[![License: MIT](https://img.shields.io/github/license/devsolux/storytold-video-studio)](LICENSE)
+[![Python](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2Fdevsolux%2Fstorytold-video-studio%2Fmain%2Fpyproject.toml)](pyproject.toml)
+[![MCP-first](https://img.shields.io/badge/MCP-first-6E56CF)](https://modelcontextprotocol.io)
+[![Ruff](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fastral-sh%2Fruff%2Fmain%2Fassets%2Fbadge%2Fv2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](.pre-commit-config.yaml)
+[![Changelog](https://img.shields.io/badge/changelog-Keep%20a%20Changelog-E05735)](CHANGELOG.md)
+[![Last commit](https://img.shields.io/github/last-commit/devsolux/storytold-video-studio)](https://github.com/devsolux/storytold-video-studio/commits/main)
+
 An MCP-first, instruction-driven video production system. Your AI host (Claude Code,
 Codex, …) is the director. Native ArtCraft apps do the craft work over the host's **direct** MCP
 connections, and **FilmCraft owns the editable timeline and the final export**.
