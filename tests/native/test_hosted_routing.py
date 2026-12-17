@@ -508,11 +508,11 @@ def test_the_plan_takes_each_selection_out_of_the_usable_budget():
 
 SPECIALISTS = [
     (VIDEO, ["kling", "minimax", "pika", "higgsfield"]),
-    ("image_generation", ["black_forest_labs", "ideogram", "bria"]),
-    ("avatar", ["heygen"]),
-    ("3d_generation", ["meshy"]),
-    ("tts", ["elevenlabs", "fish_audio", "cartesia", "inworld", "azure_speech"]),
-    ("music_generation", ["suno", "elevenlabs"]),
+    ("image_generation", ["black_forest_labs", "ideogram", "bria", "higgsfield"]),
+    ("avatar", ["heygen", "higgsfield"]),
+    ("3d_generation", ["meshy", "higgsfield"]),
+    ("tts", ["elevenlabs", "fish_audio", "cartesia", "inworld", "azure_speech", "higgsfield"]),
+    ("music_generation", ["suno", "elevenlabs", "higgsfield"]),
     ("sound_effects", ["elevenlabs"]),
 ]
 
