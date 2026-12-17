@@ -149,8 +149,8 @@ the checkout, or `~/storytold-video` with projects in `~/storytold-video/project
 
 ### Release
 
-`make release [TAG=v<version>]` refuses an unclean git revision or a tag that does not
-match the version (or that points elsewhere), runs `make lint`, `make format-check` and
+`make release-bundle [TAG=v<version>]` refuses an unclean git revision or a tag that does
+not match the version (or that points elsewhere), runs `make lint`, `make format-check` and
 `make test`, runs `make dist`, checks that the dist ZIP is byte-identical to a fresh build
 of `HEAD`, then stages and moves `dist/release/<version>/` into place:
 
@@ -169,10 +169,18 @@ cd dist/release/1.0.0 && shasum -a 256 -c SHA256SUMS
 git log -1 --oneline "$(python3 -c 'import json; print(json.load(open("release.json"))["source"]["revision"])')"
 ```
 
-Publishing is separate and not automated: no workflow uploads the bundle. A publishing
-workflow would follow the project's release-only GitHub Actions policy (a version tag or
-manual dispatch), rerun this release logic on the tagged revision and upload exactly the
-verified bundle, with credentials held by GitHub Actions.
+`make release [TAG=v<version>]` runs `make release-bundle` and then publishes that bundle
+as the GitHub release `v<version>` of the repository `plugin/plugin.toml` names, with the
+GitHub CLI (`gh`, signed in). It refuses a bundle built from another revision, a `HEAD` that
+is not on `origin/main` yet, an `origin` that is not that repository, a `CHANGELOG.md`
+without a dated `## [<version>] - YYYY-MM-DD` section, and a `v<version>` tag that points
+elsewhere locally or on `origin`. It then creates the annotated tag at `HEAD` if needed,
+pushes it (the pre-push hooks run), creates the release with `--verify-tag`, titled
+`storytold-video <version>`, with the changelog section as notes and the bundle's three files
+as assets, and downloads the assets again to compare them with the bundle. A repeat finds the
+same files and changes nothing; a published release with other files, or a draft, is refused
+and left alone. A fix ships as a new version: published tags and assets are never replaced.
+No GitHub Actions workflow publishes; the release runs on this machine.
 
 ## Evidence
 

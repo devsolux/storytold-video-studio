@@ -259,10 +259,12 @@ prints its path and SHA-256. It also writes `dist/marketplace/`: the extracted p
 (`dist/marketplace/plugins/storytold-video/`) with a Claude Code catalog and a Codex catalog,
 both named `storytold-video-local`. The steps below install from there.
 
-`make release` prepares `dist/release/<version>/` (the ZIP, `SHA256SUMS` and `release.json`
-with the source revision) from a clean git revision; check a bundle with
-`cd dist/release/<version> && shasum -a 256 -c SHA256SUMS`. Publishing is a separate, manual
-step.
+`make release-bundle` prepares `dist/release/<version>/` (the ZIP, `SHA256SUMS` and
+`release.json` with the source revision) from a clean git revision; check a bundle with
+`cd dist/release/<version> && shasum -a 256 -c SHA256SUMS`. `make release` also tags
+`v<version>` and publishes the bundle as a
+[GitHub release](https://github.com/devsolux/storytold-video-studio/releases), whose assets
+are the same three files.
 
 ### Claude Code
 

@@ -7,7 +7,7 @@ It contains routing rules that determine your first action based on what the use
 Skipping it WILL cause you to take the wrong action.
 
 All production instructions are in docs/AGENT_GUIDE.md. This file adds only the
-Git rules and the Storytold release rule below.
+Git rules, the release rule and the Storytold release rule below.
 
 ## Git workflow
 
@@ -24,6 +24,30 @@ Git rules and the Storytold release rule below.
   with `--no-verify`.
 - **History.** Do not rewrite pushed history on `main`: no force pushes, and no
   amending or rebasing of pushed commits.
+
+## Releases
+
+storytold-video is published as a GitHub release of
+[devsolux/storytold-video-studio](https://github.com/devsolux/storytold-video-studio),
+and only `make release` publishes one. Release only when the user asks. To release
+version X.Y.Z:
+
+1. Set `__version__` in `src/storytold_video/__init__.py` to X.Y.Z and move the
+   `## [Unreleased]` entries of `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD`
+   (today's date). Commit that on `main` as `Release X.Y.Z`, with `make ci`
+   passing, and push it.
+2. Run `make release` on that clean, pushed checkout. It checks the revision, runs
+   lint, format-check and the tests, builds and verifies the plugin bundle in
+   `dist/release/X.Y.Z/`, tags `vX.Y.Z` at `HEAD`, pushes the tag (the pre-push
+   hooks run) and creates the GitHub release with the ZIP, `SHA256SUMS` and
+   `release.json`, using the changelog section as release notes. It needs `gh`,
+   signed in. A repeat with the same bytes changes nothing.
+3. Report the release URL that `make release` prints.
+
+`make release-bundle` builds and checks the bundle without tagging or publishing.
+Never publish by hand (`gh release create`, `git tag`, `git push --tags`), and
+never move, delete or re-push a published tag or replace a published release's
+files: a fix ships as a new version.
 
 ## Storytold releases
 

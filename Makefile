@@ -10,7 +10,7 @@ PIP = "$(RUN_PYTHON)" -m pip
 .DEFAULT_GOAL := setup
 
 .PHONY: setup install install-dev install-gpu bootstrap test test-contracts lint lint-fix format format-check clean clean-all \
-	check-base-python preflight venv ensure-venv build verify-package dist release \
+	check-base-python preflight venv ensure-venv build verify-package dist release release-bundle \
 	ci ci-matrix ci-extras check-python-floor security audit hooks
 
 # ---- Virtual environment ----
@@ -142,13 +142,19 @@ dist: ensure-venv
 # dist/release/<version>/: the ZIP, SHA256SUMS and release.json, from a clean git
 # revision after lint, format-check and the tests. TAG=v<version> also checks the tag.
 TAG ?=
-release: ensure-venv
+release-bundle: ensure-venv
 	"$(RUN_PYTHON)" scripts/plugin_package.py release-check $(if $(TAG),--tag "$(TAG)")
 	@$(MAKE) --no-print-directory lint
 	@$(MAKE) --no-print-directory format-check
 	@$(MAKE) --no-print-directory test
 	@$(MAKE) --no-print-directory dist
 	"$(RUN_PYTHON)" scripts/plugin_package.py release $(if $(TAG),--tag "$(TAG)")
+
+# The GitHub release: make release-bundle, then tag v<version> at HEAD (which must
+# already be on origin/main), push the tag and create the release with the bundle's
+# three files and the version's CHANGELOG.md section as notes (needs gh, signed in).
+release: release-bundle
+	"$(RUN_PYTHON)" scripts/plugin_package.py publish $(if $(TAG),--tag "$(TAG)")
 
 # ---- Local CI and security checks ----
 # These run on this machine; GitHub Actions is not used for CI. Install the git

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import shutil
 import stat
 import subprocess
@@ -552,9 +553,248 @@ def test_make_release_checks_then_validates_then_builds():
         for line in plan.stdout.splitlines()
         if "plugin_package.py" in line or "--no-print-directory" in line
     ]
-    order = ["release-check --tag", " lint", " format-check", " test", " dist", "release --tag"]
+    order = [
+        "release-check --tag",
+        " lint",
+        " format-check",
+        " test",
+        " dist",
+        "release --tag",
+        "publish --tag",
+    ]
     positions = [next(i for i, s in enumerate(steps) if marker in s) for marker in order]
     assert positions == sorted(positions), steps
+
+
+@pytest.mark.skipif(shutil.which("make") is None, reason="make is not installed")
+def test_make_release_bundle_stops_before_publishing():
+    plan = subprocess.run(
+        ["make", "-n", "release-bundle"], cwd=REPO_ROOT, capture_output=True, text=True, timeout=60
+    )
+    assert plan.returncode == 0, plan.stderr
+    assert "plugin_package.py release" in plan.stdout
+    assert "publish" not in plan.stdout
+
+
+# ---- Publishing to GitHub ----
+
+CHANGELOG = """# Changelog
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-17
+
+### Added
+
+- The first release.
+
+[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.0.0
+"""
+NOTES = "### Added\n\n- The first release.\n"
+BUNDLE = ["SHA256SUMS", "release.json", "storytold-video-1.0.0-plugin.zip"]
+
+
+class FakeGitHub:
+    """Stands in for gh: release view, create and download against an in-memory store."""
+
+    url = "https://github.com/devsolux/storytold-video-studio/releases/tag/v1.0.0"
+
+    def __init__(self):
+        self.releases: dict[str, dict] = {}
+        self.calls: list[tuple[str, ...]] = []
+
+    def __call__(self, root: Path, *args: str) -> subprocess.CompletedProcess:
+        self.calls.append(args)
+        action, tag = args[1], args[2]
+        found = self.releases.get(tag)
+        if action == "view":
+            if found is None:
+                return subprocess.CompletedProcess(args, 1, "", "release not found\n")
+            info = {"isDraft": found.get("draft", False), "url": self.url}
+            return subprocess.CompletedProcess(args, 0, json.dumps(info), "")
+        if action == "create":
+            at = args.index("--notes-file")
+            self.releases[tag] = {
+                "title": args[args.index("--title") + 1],
+                "notes": Path(args[at + 1]).read_text(),
+                "assets": {Path(f).name: Path(f).read_bytes() for f in args[at + 2 :]},
+            }
+            return subprocess.CompletedProcess(args, 0, self.url + "\n", "")
+        if action == "download":
+            dest = Path(args[args.index("--dir") + 1])
+            for name, data in found["assets"].items():
+                (dest / name).write_bytes(data)
+            return subprocess.CompletedProcess(args, 0, "", "")
+        raise AssertionError(f"unexpected gh call: {args}")
+
+    def creates(self) -> list[tuple[str, ...]]:
+        return [c for c in self.calls if c[1] == "create"]
+
+
+def remote_git(remote: Path, *args: str) -> str:
+    return git(remote.parent, "--git-dir", str(remote), *args)
+
+
+@pytest.fixture
+def published(tmp_path: Path, monkeypatch) -> tuple[Path, Path]:
+    """A clean release checkout on origin/main with a 1.0.0 changelog and a bundle."""
+    repo = git_checkout(tmp_path / "release checkout")
+    (tmp_path / "no-hooks").mkdir()
+    for key, value in (
+        ("user.name", "Test"),
+        ("user.email", "test@example.invalid"),
+        ("tag.gpgSign", "false"),
+        ("core.hooksPath", str(tmp_path / "no-hooks")),
+    ):
+        git(repo, "config", key, value)
+    (repo / "CHANGELOG.md").write_text(CHANGELOG)
+    git(repo, "add", "CHANGELOG.md")
+    git(repo, "commit", "-q", "-m", "Release 1.0.0")
+    remote = tmp_path / "remote.git"
+    git(tmp_path, "init", "-q", "--bare", "-b", "main", str(remote))
+    git(repo, "remote", "add", "origin", str(remote))
+    git(repo, "push", "-q", "origin", "main")
+    # The local bare remote stands in for github.com/devsolux/storytold-video-studio.
+    monkeypatch.setattr(pp, "check_remote", lambda root, name, slug: None)
+    build(repo)
+    release(repo)
+    return repo, remote
+
+
+def publish(repo: Path, gh: FakeGitHub, tag: str | None = None) -> str:
+    return pp.publish(pp.load_source(repo), repo / "dist", tag, gh=gh)
+
+
+def test_changelog_notes_take_the_dated_version_section(tmp_path):
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text(CHANGELOG.replace("## [Unreleased]", "## [1.1.0] - 2027-01-02\n\n- Later."))
+    assert pp.changelog_notes(path, "1.0.0") == NOTES
+    assert pp.changelog_notes(path, "1.1.0") == "- Later.\n"
+
+
+@pytest.mark.parametrize(
+    "text, message",
+    [
+        ("## [Unreleased]\n\n- Pending.\n", "no '## [1.0.0] - YYYY-MM-DD' section"),
+        ("## [1.0.0]\n\n- Undated.\n", "no '## [1.0.0] - YYYY-MM-DD' section"),
+        ("## [1.0.0] - 2026-12-17\n\n## [0.9.0] - 2026-01-01\n\n- Old.\n", "is empty"),
+    ],
+)
+def test_changelog_notes_need_a_dated_section_with_entries(tmp_path, text, message):
+    path = tmp_path / "CHANGELOG.md"
+    path.write_text("# Changelog\n\n" + text)
+    with pytest.raises(pp.PackageError, match=re.escape(message)):
+        pp.changelog_notes(path, "1.0.0")
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://github.com/devsolux/storytold-video-studio",
+        "https://github.com/devsolux/storytold-video-studio.git",
+        "git@github.com:devsolux/storytold-video-studio.git",
+        "ssh://git@github.com/devsolux/storytold-video-studio.git",
+    ],
+)
+def test_github_slug_reads_https_and_ssh_urls(url):
+    assert pp.github_slug(url) == "devsolux/storytold-video-studio"
+
+
+def test_check_remote_needs_the_plugin_repository(repo):
+    slug = pp.github_slug(pp.load_source(repo).config["plugin"]["repository"])
+    git(repo, "remote", "add", "origin", "git@github.com:devsolux/storytold-video-studio.git")
+    pp.check_remote(repo, "origin", slug)
+    git(repo, "remote", "set-url", "origin", "https://gitlab.com/devsolux/storytold-video-studio")
+    with pytest.raises(pp.PackageError, match="not a GitHub repository URL"):
+        pp.check_remote(repo, "origin", slug)
+    git(repo, "remote", "set-url", "origin", "https://github.com/someone/fork.git")
+    with pytest.raises(pp.PackageError, match="not github.com/devsolux/storytold-video-studio"):
+        pp.check_remote(repo, "origin", slug)
+
+
+def test_publish_tags_pushes_and_uploads_the_bundle(published):
+    repo, remote = published
+    gh = FakeGitHub()
+    assert publish(repo, gh) == FakeGitHub.url
+
+    head = git(repo, "rev-parse", "HEAD")
+    assert git(repo, "cat-file", "-t", "v1.0.0") == "tag"
+    assert git(repo, "rev-parse", "v1.0.0^{commit}") == head
+    assert remote_git(remote, "rev-parse", "v1.0.0^{commit}") == head
+    [create] = gh.creates()
+    assert create[2:6] == ("v1.0.0", "--repo", "devsolux/storytold-video-studio", "--verify-tag")
+    made = gh.releases["v1.0.0"]
+    assert made["title"] == "storytold-video 1.0.0"
+    assert made["notes"] == NOTES
+    bundle = repo / "dist" / "release" / "1.0.0"
+    assert sorted(made["assets"]) == BUNDLE
+    assert all(made["assets"][n] == (bundle / n).read_bytes() for n in BUNDLE)
+
+
+def test_publish_again_changes_nothing(published, capsys):
+    repo, _ = published
+    gh = FakeGitHub()
+    publish(repo, gh)
+    assert publish(repo, gh) == FakeGitHub.url
+    assert len(gh.creates()) == 1
+    assert "nothing to do" in capsys.readouterr().out
+
+
+def test_publish_refuses_a_published_release_with_other_files(published):
+    repo, _ = published
+    gh = FakeGitHub()
+    gh.releases["v1.0.0"] = {"assets": {name: b"other" for name in BUNDLE}}
+    with pytest.raises(pp.PackageError, match="differs from"):
+        publish(repo, gh)
+    assert gh.creates() == []
+
+
+def test_publish_refuses_a_draft_release(published):
+    repo, _ = published
+    gh = FakeGitHub()
+    gh.releases["v1.0.0"] = {"draft": True, "assets": {}}
+    with pytest.raises(pp.PackageError, match="draft release"):
+        publish(repo, gh)
+
+
+def test_publish_refuses_a_bundle_from_another_revision(published):
+    repo, _ = published
+    (repo / "NOTICE.md").write_text((repo / "NOTICE.md").read_text() + "\nMore.\n")
+    git(repo, "commit", "-q", "-am", "Change after the bundle")
+    with pytest.raises(pp.PackageError, match="was built from"):
+        publish(repo, FakeGitHub())
+    assert git(repo, "tag", "--list") == ""
+
+
+def test_publish_needs_head_on_the_remote_main(published):
+    repo, remote = published
+    (repo / "NOTICE.md").write_text((repo / "NOTICE.md").read_text() + "\nMore.\n")
+    git(repo, "commit", "-q", "-am", "Not pushed yet")
+    shutil.rmtree(repo / "dist" / "release")
+    build(repo)
+    release(repo)
+    gh = FakeGitHub()
+    with pytest.raises(pp.PackageError, match="push main first"):
+        publish(repo, gh)
+    assert git(repo, "tag", "--list") == ""
+    assert remote_git(remote, "tag", "--list") == ""
+    assert gh.calls == []
+
+
+def test_publish_refuses_a_remote_tag_on_another_commit(published):
+    repo, _ = published
+    git(repo, "push", "-q", "origin", "HEAD~1:refs/tags/v1.0.0")
+    gh = FakeGitHub()
+    with pytest.raises(pp.PackageError, match="has v1.0.0 at"):
+        publish(repo, gh)
+    assert gh.calls == []
+
+
+def test_publish_tag_is_v_and_the_version(published):
+    repo, _ = published
+    with pytest.raises(pp.PackageError, match="tagged v1.0.0, not 1.0.0"):
+        publish(repo, FakeGitHub(), tag="1.0.0")
 
 
 # ---- Workspace entry points stay ----

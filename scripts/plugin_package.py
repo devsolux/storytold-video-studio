@@ -5,6 +5,7 @@
     python scripts/plugin_package.py verify <zip>
     python scripts/plugin_package.py release-check [--tag v1.2.3]
     python scripts/plugin_package.py release [--tag v1.2.3] [--out dist]
+    python scripts/plugin_package.py publish [--tag v1.2.3] [--out dist]
 
 The package is a skills-only Agent Plugins 1.0.0 plugin: a root ``plugin.json``, the
 explicitly invoked skills under ``skills/<name>/``, ``LICENSE`` and ``NOTICE.md``, plus
@@ -18,8 +19,11 @@ timestamps, modes and entry order, verifies the ZIP from a fresh extraction, the
 ``release`` needs a clean git revision, checks that the dist ZIP is exactly what that
 revision builds, and moves a staged bundle (ZIP, ``SHA256SUMS``, ``release.json``) into
 ``dist/release/<version>/``: a repeat with identical bytes succeeds, different bytes fail,
-and a failed run leaves no partial bundle. Contracts and evidence:
-docs/PLUGIN_DISTRIBUTION.md.
+and a failed run leaves no partial bundle. ``publish`` takes that bundle, built from the
+clean ``HEAD`` that is already on the remote's ``main``, tags ``v<version>`` there, pushes the
+tag and creates the GitHub release with the bundle's three files and the version's
+CHANGELOG.md section as notes; a published release with the same bytes is left alone, one
+with different bytes is refused. Contracts and evidence: docs/PLUGIN_DISTRIBUTION.md.
 """
 
 from __future__ import annotations
@@ -37,6 +41,7 @@ import sys
 import tempfile
 import tomllib
 import zipfile
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
@@ -739,6 +744,165 @@ def verify_checksums(bundle: Path) -> None:
             raise PackageError(f"{bundle.name}/{name}: checksum mismatch")
 
 
+# ---- Publishing ----
+
+BUNDLE_FILES = ("SHA256SUMS", "release.json")
+_CHANGELOG_LINK = re.compile(r"^\[[^\]]+\]: ")
+
+
+def changelog_notes(path: Path, version: str) -> str:
+    """The body of the ``## [<version>] - YYYY-MM-DD`` section of a Keep a Changelog file."""
+    if not path.is_file():
+        raise PackageError(f"{path.name} is missing")
+    heading = re.compile(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}\s*$")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    for i, line in enumerate(lines):
+        if heading.match(line):
+            body = []
+            for following in lines[i + 1 :]:
+                if following.startswith("## ") or _CHANGELOG_LINK.match(following):
+                    break
+                body.append(following)
+            notes = "\n".join(body).strip()
+            if not notes:
+                raise PackageError(f"{path.name}: the {version} section is empty")
+            return notes + "\n"
+    raise PackageError(
+        f"{path.name} has no '## [{version}] - YYYY-MM-DD' section: "
+        "move the Unreleased entries under it first"
+    )
+
+
+def github_slug(url: str) -> str:
+    """``owner/name`` of a GitHub repository URL (HTTPS or SSH)."""
+    match = re.fullmatch(
+        r"(?:https://github\.com/|git@github\.com:|ssh://git@github\.com/)"
+        r"([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+?)(?:\.git)?/?",
+        url.strip(),
+    )
+    if not match:
+        raise PackageError(f"{url!r} is not a GitHub repository URL")
+    return f"{match[1]}/{match[2]}"
+
+
+def check_remote(root: Path, remote: str, slug: str) -> None:
+    """``remote`` must point at the repository plugin.toml names."""
+    url = _git(root, "remote", "get-url", remote)
+    if github_slug(url) != slug:
+        raise PackageError(f"remote {remote!r} is {url}, not github.com/{slug}")
+
+
+def _peeled_remote_tag(root: Path, remote: str, tag: str) -> str:
+    refs = _git(root, "ls-remote", "--tags", remote, f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}")
+    found = {}
+    for line in refs.splitlines():
+        sha, ref = line.split("\t", 1)
+        found[ref] = sha
+    return found.get(f"refs/tags/{tag}^{{}}") or found.get(f"refs/tags/{tag}", "")
+
+
+def _run_gh(root: Path, *args: str) -> subprocess.CompletedProcess:
+    if shutil.which("gh") is None:
+        raise PackageError("the GitHub CLI (gh) is not installed: brew install gh")
+    return subprocess.run(["gh", *args], cwd=root, capture_output=True, text=True)
+
+
+def _check_published(gh, root: Path, slug: str, tag: str, bundle: Path, names) -> None:
+    with tempfile.TemporaryDirectory(prefix="storytold-release-download-") as tmp:
+        result = gh(root, "release", "download", tag, "--repo", slug, "--dir", tmp)
+        if result.returncode != 0:
+            raise PackageError(f"gh release download {tag} failed: {result.stderr.strip()}")
+        published = sorted(p.name for p in Path(tmp).iterdir())
+        if published != sorted(names):
+            raise PackageError(f"release {tag} holds {published}, not {sorted(names)}")
+        for name in names:
+            if sha256_file(Path(tmp) / name) != sha256_file(bundle / name):
+                raise PackageError(f"release {tag}: {name} differs from {_display(bundle)}")
+
+
+def publish(
+    src: Source,
+    out: Path,
+    tag: str | None,
+    *,
+    remote: str = "origin",
+    gh: Callable[..., subprocess.CompletedProcess] = _run_gh,
+) -> str:
+    """Tag ``v<version>`` at HEAD, push it and publish the bundle as a GitHub release."""
+    expected_tag = f"v{src.version}"
+    tag = tag or expected_tag
+    if tag != expected_tag:
+        raise PackageError(f"a GitHub release of {src.version} is tagged {expected_tag}, not {tag}")
+    revision = release_preflight(src, tag)
+    bundle = out / "release" / src.version
+    names = (src.zip_name, *BUNDLE_FILES)
+    if not bundle.is_dir():
+        raise PackageError(f"{_display(bundle)} is missing: run make release-bundle first")
+    if sorted(p.name for p in bundle.iterdir()) != sorted(names):
+        raise PackageError(f"{_display(bundle)} must hold exactly {', '.join(names)}")
+    verify_checksums(bundle)
+    built_from = load_json_strict(bundle / "release.json")["source"]["revision"]
+    if built_from != revision:
+        raise PackageError(
+            f"{_display(bundle)} was built from {built_from[:12]}, not HEAD {revision[:12]}"
+        )
+    notes = changelog_notes(src.root / "CHANGELOG.md", src.version)
+    slug = github_slug(src.config["plugin"]["repository"])
+    check_remote(src.root, remote, slug)
+
+    _git(src.root, "fetch", "--quiet", remote, "main")
+    on_main = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", revision, f"refs/remotes/{remote}/main"],
+        cwd=src.root,
+        capture_output=True,
+    )
+    if on_main.returncode != 0:
+        raise PackageError(f"HEAD {revision[:12]} is not on {remote}/main: push main first")
+
+    pushed = _peeled_remote_tag(src.root, remote, tag)
+    if pushed and pushed != revision:
+        raise PackageError(f"{remote} has {tag} at {pushed[:12]}, not HEAD {revision[:12]}")
+    if not _git(src.root, "tag", "--list", tag):
+        _git(src.root, "tag", "-a", tag, "-m", f"{src.name} {src.version}")
+    if not pushed:
+        # The pre-push hooks run here, as for any push.
+        if subprocess.run(["git", "push", remote, f"refs/tags/{tag}"], cwd=src.root).returncode:
+            raise PackageError(f"git push {remote} {tag} failed")
+
+    view = gh(src.root, "release", "view", tag, "--repo", slug, "--json", "isDraft,url")
+    if view.returncode == 0:
+        info = json.loads(view.stdout)
+        if info.get("isDraft"):
+            raise PackageError(f"{tag} is a draft release on GitHub: publish or delete it there")
+        _check_published(gh, src.root, slug, tag, bundle, names)
+        print(f"==> {tag} is already published with these exact files; nothing to do.")
+        return info.get("url", "")
+    if "not found" not in view.stderr.lower():
+        raise PackageError(f"gh release view {tag} failed: {view.stderr.strip()}")
+
+    with tempfile.TemporaryDirectory(prefix="storytold-release-notes-") as tmp:
+        notes_file = Path(tmp) / "notes.md"
+        notes_file.write_text(notes, encoding="utf-8")
+        created = gh(
+            src.root,
+            "release",
+            "create",
+            tag,
+            "--repo",
+            slug,
+            "--verify-tag",
+            "--title",
+            f"{src.name} {src.version}",
+            "--notes-file",
+            str(notes_file),
+            *(str(bundle / name) for name in names),
+        )
+    if created.returncode != 0:
+        raise PackageError(f"gh release create {tag} failed: {created.stderr.strip()}")
+    _check_published(gh, src.root, slug, tag, bundle, names)
+    return created.stdout.strip()
+
+
 # ---- CLI ----
 
 
@@ -762,6 +926,9 @@ def main(argv: list[str] | None = None) -> int:
     p_release = sub.add_parser("release", help="write dist/release/<version>/")
     p_release.add_argument("--tag", default=None)
     p_release.add_argument("--out", type=Path, default=None)
+    p_publish = sub.add_parser("publish", help="tag v<version> and publish the GitHub release")
+    p_publish.add_argument("--tag", default=None)
+    p_publish.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
 
     try:
@@ -782,11 +949,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "release-check":
             revision = release_preflight(src, args.tag)
             print(f"==> Releasing {src.name} {src.version} from {revision}")
-        else:
+        elif args.command == "release":
             final = release(src, out, args.tag)
             print(f"==> Release bundle: {_display(final)}")
             for line in (final / "SHA256SUMS").read_text(encoding="utf-8").splitlines():
                 print(f"    {line}")
+        else:
+            url = publish(src, out, args.tag)
+            print(f"==> GitHub release: {url}")
     except PackageError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1

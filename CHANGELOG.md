@@ -19,8 +19,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `make dist`: builds `dist/storytold-video-<version>-plugin.zip` reproducibly, verifies it
   from a fresh extraction and writes a local Claude Code and Codex marketplace in
   `dist/marketplace/`.
-- `make release`: prepares `dist/release/<version>/` (ZIP, `SHA256SUMS`, `release.json`)
-  from a clean git revision after lint, format-check and the tests.
+- `make release-bundle`: prepares `dist/release/<version>/` (ZIP, `SHA256SUMS`,
+  `release.json`) from a clean git revision after lint, format-check and the tests.
+- `make release`: runs `make release-bundle`, then tags `v<version>` at a `HEAD` that is on
+  `origin/main`, pushes the tag and publishes the bundle as the GitHub release, with the
+  version's `CHANGELOG.md` section as notes; it needs `gh` and refuses to replace a published
+  release. `AGENTS.md` and `CLAUDE.md` describe the release steps.
 - `make clean-all`: runs `make clean`, removes `.venv`, `.ci/` and `node_modules/`, then runs
   `make setup` again. `.env` and the workspace directories are kept.
 - Hosted route selection: among admitted host MCP servers, hosted generation prefers
