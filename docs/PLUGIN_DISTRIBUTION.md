@@ -2,8 +2,8 @@
 
 storytold-video ships one host plugin built from this checkout: a skills-only,
 explicitly invoked [Agent Plugins](https://agent-plugins.org/specification) 1.0.0 package
-that also carries `.claude-plugin/plugin.json` for Claude Code. This release exports one
-workflow, **Backlot**. Install steps per host are in the README
+that also carries `.claude-plugin/plugin.json` for Claude Code. It exports two workflows:
+**Reel**, which makes or continues a production, and **Backlot**. Install steps per host are in the README
 ([Installation](../README.md#installation)); this page records the contracts they rest on,
 what the package contains and how far each host has been verified.
 
@@ -46,9 +46,9 @@ works only from the checkout. The packaged skill uses the installed entry points
 
 | Workflow | Status in the plugin | Why |
 |---|---|---|
+| Reel | **Shipped** (`skills/reel`) | The skill runs `storytold-video paths` and follows the agent guide, the skills and the Layer 3 packs that the wheel carries ([The instruction library](#the-instruction-library-in-the-wheel)), with projects in the workspace. It needs no checkout. What a production can use still depends on the host: native composition needs the host's own FilmCraft registration (below), so it runs only on Claude Code and Codex; hosted and local tools run wherever the package runs. |
 | Backlot | **Shipped** (`skills/backlot`) | A Python CLI with no native app, model or network: verifiable end to end from an installed package. |
 | Animated drawing | Not claimed | `skills/creative/animated-drawing.md` depends on the checkout's Layer 2 library (`skills/creative/animation-pipeline.md`, `skills/native/filmcraft-composition.md`), on `image_selector` and production-state approvals, and on Meta AnimatedDrawings plus Docker and about 670 MB of models. Its resource closure and approval gates have not been proven from a plugin cache. |
-| Reel (Claude Code only) | Not claimed | `/reel` hands the request to the whole pipeline system: `docs/AGENT_GUIDE.md`, every pipeline manifest, director skill and Layer 3 pack. That is the full checkout, not a self-contained skill, and native composition needs per-host FilmCraft registration evidence (below). |
 
 ### Native registration
 
@@ -116,7 +116,9 @@ archive root (Claude Code accepts the root at the top or one folder down):
 |---|---|---|
 | `plugin.json` | generated | Agent Plugins 1.0.0; checked against the vendored schema |
 | `.claude-plugin/plugin.json` | generated | the same fields without `$schema` |
-| `skills/backlot/SKILL.md` | `plugin/skills/backlot/SKILL.md` | the one authored body: frontmatter, argument, approval rules |
+| `skills/reel/SKILL.md` | `plugin/skills/reel/SKILL.md` | locate the installed copy, read its guide, translate checkout paths and commands |
+| `skills/reel/agents/openai.yaml` | `plugin/skills/reel/agents/openai.yaml` | Codex: explicit invocation only |
+| `skills/backlot/SKILL.md` | `plugin/skills/backlot/SKILL.md` | frontmatter, argument, approval rules |
 | `skills/backlot/agents/openai.yaml` | `plugin/skills/backlot/agents/openai.yaml` | Codex: explicit invocation only |
 | `LICENSE`, `NOTICE.md` | the checkout root | |
 
@@ -142,10 +144,44 @@ local-path marketplace in place, so keep `dist/marketplace/` while a plugin inst
 it is in use (`make clean` removes it).
 
 The skills need the storytold-video Python package (Python 3.11 or newer) installed
-separately, for example with `make setup` in a checkout. The wheel (`make build`) and the
-plugin are separate artifacts. Projects live in the workspace (`STORYTOLD_VIDEO_WORKSPACE`,
-the checkout, or `~/storytold-video` with projects in `~/storytold-video/projects`;
+separately: `uv tool install` from a release tag, a wheel from `make build`, or `make setup`
+in a checkout. Reel needs a package that provides the `storytold-video` command; 1.2.0 and
+earlier provide only `storytold-backlot`. The wheel and the plugin are separate artifacts.
+Projects live in the workspace (`STORYTOLD_VIDEO_WORKSPACE`, the checkout, or
+`~/storytold-video` with projects in `~/storytold-video/projects`;
 `STORYTOLD_VIDEO_PROJECTS_DIR` overrides the projects folder).
+
+### The instruction library in the wheel
+
+A production follows `docs/AGENT_GUIDE.md`, the docs it cites, the skill library
+(`skills/`) and the Layer 3 packs (`.agents/skills/`). They name one another by checkout
+path, so they ship together, in the Python package rather than the plugin: the plugin build
+refuses a skill that cites a checkout path it does not carry, and the package is what
+already ships the pipeline manifests, schemas and tools those files describe, at the same
+version.
+
+`setup.py` adds one build step to the otherwise declarative `pyproject.toml`: `build_py`
+copies the files `[tool.storytold-video.library]` selects into the wheel under
+`storytold_video/library/`, at their checkout paths. The selection is the guide, the docs
+it cites (`ARCHITECTURE.md`, `CAPABILITY_MATRIX.md`, `NATIVE_CATALOG.md`,
+`PROJECT_CONTEXT.md`, `PROVIDERS.md`, `RESPONSIBILITY_MAP.md`), all of `skills/` and
+`.agents/skills/` except `storytold-release-sync` (maintenance of this repository);
+dotfiles, caches and bytecode are skipped and a symbolic link is refused. Only repository
+content ships: in a git checkout, files git ignores (local notes, logs, keys) are left out,
+and a file whose name or content looks like a credential stops the build, by the plugin
+build's rules. The sdist lists the same files, so a wheel built from it, or by
+`uv tool install` from a git tag, is complete. An editable install copies nothing: the
+checkout is its own library. `make verify-package` builds the wheel as a release does,
+installs it in a clean virtualenv and checks that `storytold-video paths` finds every
+library file, byte for byte, and that `storytold-video python` runs that virtualenv.
+
+`storytold-video paths` prints, as JSON, the library and guide, the package, workspace and
+projects folders, the interpreter, and `guide_paths`: where each checkout path the guide
+names (`docs/`, `skills/`, `.agents/skills/`, `src/storytold_video/`, `projects/`,
+`music_library/`, `styles/custom/`) is in this copy. `storytold-video python ...` runs the
+guide's `python` commands with that interpreter, so `python -c "from storytold_video..."`
+works from any folder with a uv tool install. Inside a checkout every path maps to the
+checkout. The guide's "Running From an Installed Copy" section says the same for agents.
 
 ### Release
 
@@ -207,11 +243,11 @@ is not installed here; *blocked* = no documented way to check.
 
 | Host | Release and platform | Route and package source | Workflows | Contract checked | Artifact validated | Host validator run | Installed | Loaded | Behavior verified |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.2.0 through the release catalog (`claude plugin update`), user scope, replacing 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.2.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.2.0 installed as a uv tool from the `v1.2.0` tag |
-| Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
-| GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
-| Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
-| VS Code with GitHub Copilot | 1.151.0 + Copilot Chat 0.79.0, macOS arm64 | root `plugin.json`; Install Plugin from Source (extracted folder) | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
+| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot (1.2.0); reel (unreleased, below) | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.2.0 through the release catalog (`claude plugin update`), user scope, replacing 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.2.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.2.0 installed as a uv tool from the `v1.2.0` tag |
+| Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
+| GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
+| Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot, reel | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
+| VS Code with GitHub Copilot | 1.151.0 + Copilot Chat 0.79.0, macOS arm64 | root `plugin.json`; Install Plugin from Source (extracted folder) | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
 | Cursor and Windsurf | not installed | workspace only: `.cursor/`, `.windsurfrules`, `AGENTS.md` | backlot, animated-drawing (workspace) | blocked: documentation redirects to other products | n/a | blocked | blocked: no plugin offered | not run | not run |
 
 Installing a release (Claude Code 2.1.282, each in a scratch `HOME` and Claude
@@ -257,6 +293,16 @@ spaces in every path, for both `STORYTOLD_VIDEO_WORKSPACE` and
 `STORYTOLD_VIDEO_PROJECTS_DIR`. The board served the seeded project and `open` printed its
 URL.
 
+Reel joined the package after 1.2.0, so the install and load evidence above covers Backlot
+only. For the unreleased package with both skills, `claude plugin validate --strict` passed
+on the extracted package (Claude Code 2.1.282). `tests/packaging/test_plugin_installed_reel.py`
+extracts the ZIP into a scratch plugin cache, puts the package and its instruction library
+in a separate site folder, and from the plugin cache runs `storytold-video paths`, then the
+guide's own commands through `storytold-video python`: a project starts in the default
+workspace of a scratch home folder, and the tool registry loads. It also checks that the
+skill translates every path and command `paths` reports, and that every skill the guide
+names is in the library. No production has been run through the plugin in a host yet.
+
 To clear the gaps: an authorized run per host, in a disposable profile with no real
 credentials, that installs the same ZIP users receive, lists the effective components,
 invokes the skill with a harmless project, then updates and removes it alongside the
@@ -277,9 +323,16 @@ documentation for the installed release.
 - **Explicit invocation everywhere it is documented:** `disable-model-invocation: true`
   (Claude Code, VS Code, Antigravity) and `agents/openai.yaml` (Codex). Copilot CLI documents
   no equivalent.
-- **The skill names installed entry points** (`storytold-backlot`, then
-  `python -m storytold_video.backlot`), mentions the checkout shim last, and cites no
-  checkout path, so it works from a plugin cache.
+- **The skills name installed entry points** (`storytold-video`, `storytold-backlot`, then
+  `python -m storytold_video.backlot`), mention the checkout shim last, and cite no checkout
+  file, so they work from a plugin cache.
+- **The production instructions ship in the wheel, not the plugin.** They cite one another
+  and the package's own files by checkout path, and they describe the pipelines and tools of
+  one package version; in the wheel they keep their paths and always match the code they
+  describe. The Reel skill only locates them and translates paths, so a guide change needs
+  no plugin change.
+- **`storytold-video python` instead of `python`.** A uv tool install puts no `python` with
+  the package on `PATH`; the command runs the interpreter the package is installed in.
 - **Codex catalog values:** `AVAILABLE` (users install it themselves), `ON_INSTALL` (the
   only documented value; the plugin needs no authentication) and `Productivity` (the only
   documented category).

@@ -216,18 +216,19 @@ Using storytold-video from an AI host takes two parts: the **storytold-video Pyt
 which does the work, and an **entry point in your host**. Hosts with plugin support get the
 storytold-video plugin: one skills-only, explicitly invoked
 [Agent Plugins](https://agent-plugins.org/specification) 1.0.0 package (with
-`.claude-plugin/plugin.json` for Claude Code). This release's plugin holds one skill,
-**Backlot** (`backlot`), which opens a project's living storyboard. Opening a checkout as a
-workspace still gives every workflow (Backlot, `/reel`, animated drawing) through the files
-listed per host.
+`.claude-plugin/plugin.json` for Claude Code). The plugin holds two skills: **Reel**
+(`reel`), which makes or continues a video production from the installed package, with no
+checkout, and **Backlot** (`backlot`), which opens a project's living storyboard. Reel is new
+since 1.2.0, which ships Backlot only. Opening a checkout as a workspace still gives every
+workflow (Backlot, `/reel`, animated drawing) through the files listed per host.
 
-| Host | Plugin route | Backlot from the plugin | Workspace entry point | Status (2026-12-17) |
+| Host | Plugin route | Skills from the plugin | Workspace entry point | Status (2026-12-17) |
 |---|---|---|---|---|
-| [Claude Code](#claude-code) | the release catalog in this repository, a local marketplace, or `--plugin-dir` for one session | `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.2.0 installed and loaded |
-| [Codex CLI](#codex-cli) | local marketplace (`make dist`, or a release's marketplace ZIP) | `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
-| [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `backlot` skill | `AGENTS.md` | contract checked, package validated |
-| [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/backlot` | none | contract checked, package validated |
-| [VS Code with GitHub Copilot](#vs-code-with-github-copilot) | Install Plugin from Source | `/backlot` | `AGENTS.md` | contract checked, package validated |
+| [Claude Code](#claude-code) | the release catalog in this repository, a local marketplace, or `--plugin-dir` for one session | `/storytold-video:reel`, `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.2.0 (Backlot) installed and loaded |
+| [Codex CLI](#codex-cli) | local marketplace (`make dist`, or a release's marketplace ZIP) | `$reel`, `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
+| [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `reel` and `backlot` skills | `AGENTS.md` | contract checked, package validated |
+| [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/reel`, `/backlot` | none | contract checked, package validated |
+| [VS Code with GitHub Copilot](#vs-code-with-github-copilot) | Install Plugin from Source | `/reel`, `/backlot` | `AGENTS.md` | contract checked, package validated |
 | [Cursor](#cursor) | none | none | `.cursor/rules/`, `.cursor/commands/` | workspace only |
 | [Windsurf](#windsurf) | none | none | `.windsurfrules`, `AGENTS.md` | workspace only |
 
@@ -237,8 +238,19 @@ other hosts the status says how far each route has been checked. Contracts, pack
 
 ### 1. Install the package
 
-The plugin carries no Python code. Install storytold-video once so that `storytold-backlot` is
-on the `PATH` your host starts with:
+The plugin carries no Python code. Install storytold-video once so that `storytold-video` and
+`storytold-backlot` are on the `PATH` your host starts with. Without a checkout, install it as a
+command from the tag of the latest [release](https://github.com/devsolux/storytold-video-studio/releases).
+Reel needs a release after 1.2.0, the first with the `storytold-video` command; 1.2.0 has only
+`storytold-backlot`.
+
+```bash
+uv tool install "git+https://github.com/devsolux/storytold-video-studio@v<version>"
+storytold-video paths             # check: the guide, the workspace (~/storytold-video) and its projects
+```
+
+That is all an installed copy needs: the package carries the agent guide and skills, and
+projects go in `~/storytold-video/projects` with no setting. From a checkout instead:
 
 ```bash
 git clone https://github.com/devsolux/storytold-video-studio.git
@@ -248,15 +260,10 @@ source .venv/bin/activate         # start your host from this shell, or install 
 storytold-backlot --help          # check
 ```
 
-To use it outside a checkout, build the wheel with `make build` and install it as described in
-[Installed use](#installed-use-outside-a-checkout), or install a release straight from its tag
-as a command on your `PATH` (here 1.2.0):
-
-```bash
-uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.2.0"
-```
-
-Projects then live in `~/storytold-video/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
+A checkout is its own workspace (projects in its `projects/` folder). To use a build of the
+checkout outside it, build the wheel with `make build` and install it as described in
+[Installed use](#installed-use-outside-a-checkout). Backlot needs no native apps; a Reel
+production uses those your host has registered ([Native apps](#native-apps)).
 
 ### 2. Build the plugin
 
@@ -308,7 +315,9 @@ Claude Code loads a local-path marketplace in place, so keep `dist/marketplace/`
 plugin is installed. To try it for one session without installing anything:
 `claude --plugin-dir dist/storytold-video-1.2.0-plugin.zip`.
 
-- **Use:** `/storytold-video:backlot [project-id]`. Claude never loads the skill on its own.
+- **Use:** `/storytold-video:reel <what to make>` starts or continues a production;
+  `/storytold-video:backlot [project-id]` opens the board. Claude never loads either skill on
+  its own.
 - **Check:** `claude plugin list` shows `storytold-video`.
 - **Update:** from a release, `claude plugin marketplace update storytold-video-releases`,
   then `claude plugin update storytold-video@storytold-video-releases`; from a checkout,
@@ -366,7 +375,8 @@ and start a new session. Codex reads `.agents/plugins/marketplace.json`; the ent
 `AVAILABLE`, so nothing installs itself. Enablement is recorded in `~/.codex/config.toml`
 under `[plugins."storytold-video@storytold-video-local"]`.
 
-- **Use:** mention `$backlot`. It never runs implicitly (`agents/openai.yaml`).
+- **Use:** mention `$reel` with what to make, or `$backlot`. Neither runs implicitly
+  (`agents/openai.yaml`).
 - **Check:** `/plugins` lists `storytold-video` as enabled.
 - **Update:** from a release, delete `~/.storytold-video/marketplace`, extract the new
   version's marketplace ZIP there as above, then
@@ -409,8 +419,8 @@ To try it for one session instead:
 `copilot --plugin-dir dist/marketplace/plugins/storytold-video`. Copilot CLI reads the root
 Agent Plugins `plugin.json` before `.claude-plugin/plugin.json`.
 
-- **Use:** ask for the `backlot` skill by name. A project or personal skill also named
-  `backlot` takes precedence over the plugin's.
+- **Use:** ask for the `reel` or `backlot` skill by name. A project or personal skill with
+  the same name takes precedence over the plugin's.
 - **Check:** `copilot plugin list` shows `storytold-video`.
 - **Update:** `make dist`, then `copilot plugin update storytold-video`.
 - **Remove:** `copilot plugin uninstall storytold-video`.
@@ -426,7 +436,7 @@ agy plugin validate --strict dist/marketplace/plugins/storytold-video
 agy plugin install ./dist/marketplace/plugins/storytold-video
 ```
 
-- **Use:** `/backlot [project-id]`.
+- **Use:** `/reel <what to make>`, `/backlot [project-id]`.
 - **Check:** `agy plugin list --json` shows `storytold-video`.
 - **Update:** `make dist`, then install again.
 - **Remove:** `agy plugin uninstall storytold-video` (or `agy plugin disable storytold-video`).
@@ -440,7 +450,8 @@ Copilot Chat 0.79.0 (macOS arm64), not installed yet. VS Code documents no plugi
 2. Run **Chat: Install Plugin from Source** from the Command Palette and choose the local
    folder `dist/marketplace/plugins/storytold-video`.
 
-- **Use:** type `/backlot` in chat. The skill is never loaded automatically.
+- **Use:** type `/reel` with what to make, or `/backlot`, in chat. Neither skill is loaded
+  automatically.
 - **Check:** **Chat: Open Customizations** > **Plugins** lists `storytold-video`.
 - **Update:** `make dist`, then **Chat: Update Plugins**.
 - **Remove:** from the same **Plugins** view.

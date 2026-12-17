@@ -4,6 +4,12 @@ Start here. This is the complete operating guide and agent contract for storytol
 
 For architecture, key files, and conventions see [`docs/PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md).
 
+## Running From an Installed Copy
+
+This guide and the skills write paths as they are in a checkout (`docs/`, `skills/`, `.agents/skills/`, `src/storytold_video/`, `projects/`, `music_library/`, `styles/custom/`) and run `python`. An installed copy of storytold-video (the plugin's `reel` skill with the package installed by `uv tool install` or pip) has no checkout: the guide, the skills and the Layer 3 packs ship inside the package, and projects live in the workspace, `~/storytold-video/projects` by default.
+
+Run `storytold-video paths` first. It prints, as JSON, where each of those paths is in this copy (`guide_paths`) and which command replaces each one this guide names (`commands`): run Python as `storytold-video python` (for example `storytold-video python -c "..."`), and open the board with `storytold-backlot open <project-id>`. In a checkout it maps every path to the checkout itself. Every rule below applies unchanged.
+
 ## First Interaction — Onboarding
 
 When the user's first message is vague, exploratory, or asks what you can do ("make me a video", "what can you do?", "help me create something", "I want to make content"), read the onboarding skill **before** doing anything else:

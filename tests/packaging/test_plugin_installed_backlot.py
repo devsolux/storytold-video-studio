@@ -21,9 +21,8 @@ import urllib.request
 from pathlib import Path
 
 import pytest
-from packaging_helpers import _PATH_ENV, REPO_ROOT, copy_package, load_plugin_package, run_json
+from packaging_helpers import _PATH_ENV, REPO_ROOT, copy_package, run_json, tree_files
 
-pp = load_plugin_package()
 PROJECT_ID = "plugin-demo"
 
 SEED = r"""
@@ -71,18 +70,6 @@ def _env(site: Path, home: Path, extra: dict[str, str]) -> dict[str, str]:
     return env
 
 
-@pytest.fixture
-def plugin_cache(spaced_tmp: Path) -> Path:
-    """The plugin as a host cache holds it: extracted from the ZIP users receive."""
-    src = pp.load_source(REPO_ROOT)
-    zip_path = spaced_tmp / "build output" / src.zip_name
-    pp.build_zip(src, zip_path)
-    cache = spaced_tmp / "plugin cache" / src.name / src.version
-    pp.extract_zip(zip_path, cache)
-    pp.validate_package(cache, src)
-    return cache
-
-
 def test_skill_names_the_installed_entry_points(plugin_cache):
     text = (plugin_cache / "skills" / "backlot" / "SKILL.md").read_text(encoding="utf-8")
     block = re.search(r"```bash\n(.*?)\n\s*```", text, re.S).group(1).strip()
@@ -96,6 +83,8 @@ def test_skill_names_the_installed_entry_points(plugin_cache):
 
 @pytest.mark.parametrize("layout", ["workspace", "projects_dir"])
 def test_backlot_command_runs_from_the_plugin_cache(plugin_cache, spaced_tmp, layout):
+    cache_before = tree_files(plugin_cache)
+    assert {"skills/backlot/SKILL.md", "skills/backlot/agents/openai.yaml"} <= set(cache_before)
     site = copy_package(spaced_tmp / "site packages")
     home = spaced_tmp / "home folder"
     if layout == "workspace":
@@ -152,13 +141,4 @@ def test_backlot_command_runs_from_the_plugin_cache(plugin_cache, spaced_tmp, la
             server.kill()
             server.wait()
     # The plugin cache is read-only input: running the skill wrote nothing into it.
-    assert sorted(
-        p.relative_to(plugin_cache).as_posix() for p in plugin_cache.rglob("*") if p.is_file()
-    ) == [
-        ".claude-plugin/plugin.json",
-        "LICENSE",
-        "NOTICE.md",
-        "plugin.json",
-        "skills/backlot/SKILL.md",
-        "skills/backlot/agents/openai.yaml",
-    ]
+    assert tree_files(plugin_cache) == cache_before

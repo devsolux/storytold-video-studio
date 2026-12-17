@@ -29,6 +29,8 @@ EXPECTED_FILES = [
     "plugin.json",
     "skills/backlot/SKILL.md",
     "skills/backlot/agents/openai.yaml",
+    "skills/reel/SKILL.md",
+    "skills/reel/agents/openai.yaml",
 ]
 GIT = [
     "git",
@@ -609,7 +611,9 @@ def test_committed_catalog_installs_a_release_of_this_repository():
     assert catalog["name"] == src.config["release"]["catalog_name"]
     [entry] = catalog["plugins"]
     assert entry["name"] == src.name
-    assert entry["description"] == src.config["plugin"]["description"]
+    # The description is the published release's, which may predate edits to plugin.toml;
+    # make release refuses a catalog that does not match the plugin it installs.
+    assert isinstance(entry["description"], str) and entry["description"]
     url = re.fullmatch(
         r"https://github\.com/devsolux/storytold-video-studio/releases/download/"
         r"v(\d+\.\d+\.\d+)/storytold-video-(\d+\.\d+\.\d+)-plugin\.zip",

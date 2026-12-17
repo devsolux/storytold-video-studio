@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The plugin's **Reel** skill (`/storytold-video:reel <what to make>`, `$reel` in Codex)
+  makes or continues a production from an installed copy, with no checkout: projects go in
+  the default workspace, `~/storytold-video/projects`, with no setting. It runs
+  `storytold-video paths` and follows the agent guide, translating its checkout paths and
+  its `python` commands.
 - The wheel carries the production instructions: the agent guide, the docs it cites,
   `skills/` and the Layer 3 packs (`.agents/skills/`, without the repository-maintenance
   `storytold-release-sync`), in `storytold_video/library/` at their checkout paths.
@@ -22,11 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the guide names is; `storytold-video python ...` runs that Python, so the guide's
   `python -c` commands work from a uv tool install. `paths.LIBRARY_DIR` and
   `paths.library_root()` give the library folder.
-
-### Fixed
-
-- `make ci` no longer fails after a wheel is built inside the checkout (`pip install .`):
-  the test that allows only one native catalog skips the `build/` and `dist/` output.
+- `docs/AGENT_GUIDE.md`: "Running From an Installed Copy".
 
 ### Fixed
 

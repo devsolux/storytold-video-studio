@@ -112,3 +112,8 @@ def copy_library(dest: Path) -> list[str]:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(REPO_ROOT / rel, target)
     return files
+
+
+def tree_files(root: Path) -> list[str]:
+    """Every file below ``root``, as sorted POSIX paths relative to it."""
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file())

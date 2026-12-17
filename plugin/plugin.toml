@@ -7,8 +7,8 @@
 # writes. Contracts, evidence and decisions: docs/PLUGIN_DISTRIBUTION.md.
 
 [plugin]
-description = "Explicitly invoked storytold-video workflows for AI coding hosts. This release ships the Backlot skill, which opens the living storyboard of a storytold-video project; it needs the storytold-video Python package, installed separately."
-keywords = ["storytold-video", "video-production", "backlot", "storyboard", "agent-skills"]
+description = "Explicitly invoked storytold-video workflows for AI coding hosts: Reel, which makes or continues a video production by following the agent guide and skills the package carries, and Backlot, which opens the living storyboard of a project. Both need the storytold-video Python package, installed separately."
+keywords = ["storytold-video", "video-production", "reel", "backlot", "storyboard", "agent-skills"]
 # The LICENSE copyright holder and the owner of the repository this checkout pushes to.
 # The upstream Storytold repository named in NOTICE.md is attribution, not distribution.
 author = { name = "Devsolux", url = "https://github.com/devsolux" }
@@ -24,6 +24,8 @@ repository = "https://github.com/devsolux/storytold-video-studio"
 "NOTICE.md" = "NOTICE.md"
 "plugin/skills/backlot/SKILL.md" = "skills/backlot/SKILL.md"
 "plugin/skills/backlot/agents/openai.yaml" = "skills/backlot/agents/openai.yaml"
+"plugin/skills/reel/SKILL.md" = "skills/reel/SKILL.md"
+"plugin/skills/reel/agents/openai.yaml" = "skills/reel/agents/openai.yaml"
 
 # The local marketplace `make dist` writes to dist/marketplace/ (Claude Code and Codex
 # catalogs pointing at the extracted, verified package in dist/marketplace/plugins/). A
@@ -59,7 +61,7 @@ sha256 = "0a4aad95ce337878ad38802ebf0daa3fde76abe3f65400c86bcbb1ec0b3ab883"
 host = "Claude Code"
 release = "2.1.282 (macOS 27.2.1 arm64)"
 route = ".claude-plugin/plugin.json; --plugin-dir <zip or folder>, or the dist/marketplace catalog"
-workflows = ["backlot"]
+workflows = ["backlot", "reel"]
 contract_checked = "yes"
 artifact_validated = "yes"
 host_validator_run = "yes"
@@ -71,7 +73,7 @@ behavior_verified = "not-run"
 host = "Codex CLI"
 release = "rust-v0.178.0 (not installed here)"
 route = "root plugin.json (Agent Plugins 1.0.0); dist/marketplace/.agents/plugins/marketplace.json"
-workflows = ["backlot"]
+workflows = ["backlot", "reel"]
 contract_checked = "yes"
 artifact_validated = "yes"
 host_validator_run = "blocked"
@@ -83,7 +85,7 @@ behavior_verified = "not-run"
 host = "GitHub Copilot CLI"
 release = "1.0.128 (not installed here)"
 route = "root plugin.json (Agent Plugins 1.0.0); copilot --plugin-dir <folder>"
-workflows = ["backlot"]
+workflows = ["backlot", "reel"]
 contract_checked = "yes"
 artifact_validated = "yes"
 host_validator_run = "blocked"
@@ -95,7 +97,7 @@ behavior_verified = "not-run"
 host = "Antigravity CLI"
 release = "not installed here (Agent Plugins 1.0.0 needs CLI 1.5.9+)"
 route = "root plugin.json (Agent Plugins 1.0.0); agy plugin install <folder>"
-workflows = ["backlot"]
+workflows = ["backlot", "reel"]
 contract_checked = "yes"
 artifact_validated = "yes"
 host_validator_run = "not-run"
@@ -107,7 +109,7 @@ behavior_verified = "not-run"
 host = "VS Code with GitHub Copilot"
 release = "VS Code 1.151.0 with built-in GitHub Copilot Chat 0.79.0 (macOS 27.2.1 arm64)"
 route = "root plugin.json (Agent Plugins 1.0.0); Chat: Install Plugin from Source (local folder)"
-workflows = ["backlot"]
+workflows = ["backlot", "reel"]
 contract_checked = "yes"
 artifact_validated = "yes"
 host_validator_run = "blocked"
