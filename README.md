@@ -121,6 +121,9 @@ your host; `native_app_status` tells you what each one needs.
 The checkout is the **workspace**: `.env`, `projects/`, `music_library/` and custom playbooks
 (`styles/custom/`) live here, outside the Python package. `make install-dev` adds the test
 and build tools; `make verify-package` builds the wheel and checks it in a clean environment.
+`make clean` removes caches and build output (`__pycache__`, `.pytest_cache`, `.ruff_cache`, `build/`,
+`dist/`, `*.egg-info`); `make clean-all` also removes `.venv`, `.ci/` and `node_modules/`, then runs
+`make setup` again. Neither touches `.env` or the workspace directories.
 CI and security checks run locally (`make ci`, `make lint`, `make format`, `make security`, `make audit`, git hooks via
 `make hooks`); see [CONTRIBUTING.md](CONTRIBUTING.md#local-checks).
 

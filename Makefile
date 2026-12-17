@@ -9,7 +9,8 @@ PIP = "$(RUN_PYTHON)" -m pip
 
 .DEFAULT_GOAL := setup
 
-.PHONY: setup install install-dev install-gpu bootstrap test test-contracts lint lint-fix format format-check clean preflight venv ensure-venv build verify-package \
+.PHONY: setup install install-dev install-gpu bootstrap test test-contracts lint lint-fix format format-check clean clean-all \
+	check-base-python preflight venv ensure-venv build verify-package \
 	ci ci-matrix ci-extras check-python-floor security audit hooks
 
 # ---- Virtual environment ----
@@ -203,8 +204,23 @@ hooks:
 	@command -v pre-commit >/dev/null 2>&1 || { echo "ERROR: pre-commit not found (brew install pre-commit)"; exit 1; }
 	pre-commit install --hook-type pre-commit --hook-type pre-push
 
-clean:
-	$(BASE_PYTHON) -c "import pathlib, shutil; excluded=[pathlib.Path('$(VENV_DIR)'), pathlib.Path('venv'), pathlib.Path('$(CI_DIR)')]; skip=lambda p: any(p == root or root in p.parents for root in excluded); roots=[p for p in pathlib.Path('.').rglob('__pycache__') if not skip(p)]; [shutil.rmtree(p) for p in roots]; files=[p for p in pathlib.Path('.').rglob('*.pyc') if not skip(p)]; [p.unlink() for p in files]"
+# ---- Cleaning ----
+# Both run scripts/clean.py with BASE_PYTHON (from PATH), not RUN_PYTHON, so they
+# work without a venv and clean-all can delete it. Neither touches .env, the workspace data
+# (projects/, output/, music_library/, ...) or anything outside the checkout.
+
+# Bytecode, tool caches (pytest, ruff, mypy, Backlot thumbnails, npm), coverage
+# output and packaging output (build/, dist/, *.egg-info). Environments stay.
+clean: check-base-python
+	@"$(BASE_PYTHON)" scripts/clean.py --venv-dir "$(VENV_DIR)" --ci-dir "$(CI_DIR)"
+
+# `make clean`, plus $(VENV_DIR), $(CI_DIR) and node_modules/, then a fresh `make setup`.
+clean-all: check-base-python
+	@"$(BASE_PYTHON)" scripts/clean.py --all --venv-dir "$(VENV_DIR)" --ci-dir "$(CI_DIR)"
+	@$(MAKE) --no-print-directory setup
+
+check-base-python:
+	@[ -n "$(BASE_PYTHON)" ] || { echo "ERROR: no python executable found (python$(PYTHON_VERSION), python3 or python)."; exit 1; }
 
 
 # -----------------------------------------------------------------------------
