@@ -103,7 +103,7 @@ Discover reads, hashes and asks; it never launches an app, installs, upgrades, r
 
 ### Catalog
 
-`src/storytold_video/resources/native/native_apps.json` is the single catalog of apps storytold-video may route to, adopted from Storytold v1.6.13 together with its launch rules and the SHA-256 of every reviewed CLI binary. Review and update process: [NATIVE_CATALOG.md](NATIVE_CATALOG.md). App cards (generated, not edited locally) live in `skills/native/apps/`.
+`src/storytold_video/resources/native/native_apps.json` is the single catalog of apps storytold-video may route to, adopted from Storytold v1.6.14 together with its launch rules and the SHA-256 of every reviewed CLI binary. Review and update process: [NATIVE_CATALOG.md](NATIVE_CATALOG.md). App cards (generated, not edited locally) live in `skills/native/apps/`.
 
 | App | Video roles |
 |-----|-------------|

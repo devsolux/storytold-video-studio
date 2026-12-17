@@ -101,7 +101,7 @@ flowchart TB
 ## Native apps
 
 The catalog of reviewed native apps, their launch rules and binary identities is adopted from
-[Storytold](https://github.com/devsolux/storytold) v1.6.13 ([`docs/NATIVE_CATALOG.md`](docs/NATIVE_CATALOG.md)).
+[Storytold](https://github.com/devsolux/storytold) v1.6.14 ([`docs/NATIVE_CATALOG.md`](docs/NATIVE_CATALOG.md)).
 An installed CLI is identified by its SHA-256. Registrations must be direct (`<app>-cli`, catalog
 arguments, roots that exist). storytold-video reports what is missing and the exact command that would
 fix it. It never registers, installs, upgrades or replaces a connection on its own.

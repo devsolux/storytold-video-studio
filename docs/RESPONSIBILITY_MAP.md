@@ -13,7 +13,7 @@ second registry or second dashboard.
 | Remote generation (video, image, voice, music, sfx, avatar, upscale, 3D) | host-connected **MCP servers** admitted by policy | Python tools (local only; selectors return `route: host_mcp`) |
 | Choosing a hosted route (platform priority, eligibility from plan, quote, capacity and budget evidence) | **AI host** following `skills/meta/hosted-route-selection.md`; labels and order from `src/storytold_video/native/hosted_routing.py` | local selectors (they never rank vendors); the `host_mcp` route (it never names a server) |
 | Local inference, source acquisition, analysis | local `src/storytold_video/tools/` | — |
-| Native catalog, launch rules, binary identity | `src/storytold_video/resources/native/native_apps.json` + `src/storytold_video/native/catalog.py` (adopted from Storytold v1.6.13) | runtime fetches, other catalogs or launchers |
+| Native catalog, launch rules, binary identity | `src/storytold_video/resources/native/native_apps.json` + `src/storytold_video/native/catalog.py` (adopted from Storytold v1.6.14) | runtime fetches, other catalogs or launchers |
 | Native eligibility (registration → identity → launch rules → roots → connection → commands) | `src/storytold_video/native/eligibility.py`, `native_app_status` | — |
 | Exact timing and native call plan; export verification gates | `src/storytold_video/native/filmcraft.py` via `video_compose` | the host's judgment of quality (stays with host/user) |
 | Durable tasks, attempts, unknown-outcome reconciliation, approvals, assets/revisions | `src/storytold_video/state/production_state.py` | — |

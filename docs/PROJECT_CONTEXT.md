@@ -4,7 +4,7 @@ This is the single source of truth for project architecture and conventions. The
 
 ## Identity
 
-storytold-video is an MCP-first, instruction-driven video production system. Its native-app catalog, launch rules and workspace logic are adopted from Storytold v1.6.13 (`docs/NATIVE_CATALOG.md`).
+storytold-video is an MCP-first, instruction-driven video production system. Its native-app catalog, launch rules and workspace logic are adopted from Storytold v1.6.14 (`docs/NATIVE_CATALOG.md`).
 
 ## Architecture: Discover -> Enhance -> Execute (Agent-First)
 
@@ -89,7 +89,7 @@ Each tool's `agent_skills[]` field bridges Layer 1 → Layer 3 (e.g. `video_comp
 | `pyproject.toml` | Package metadata and every Python dependency (extras `dev`, `gpu`, `tts`); `make install-dev` installs it editable |
 | `src/storytold_video/paths.py` | Every location: packaged resources, and the writable workspace (`STORYTOLD_VIDEO_WORKSPACE`, default the checkout, else `~/storytold/video` on every OS; `STORYTOLD_VIDEO_PROJECTS_DIR`, default `<workspace>/projects`, or `~/storytold/projects` with the default workspace) |
 | `src/storytold_video/resources/config.yaml` | Global configuration (a workspace `config.yaml`, when present, overrides it) |
-| `src/storytold_video/resources/native/native_apps.json` | Reviewed native app catalog (11 apps), launch rules, reviewed binary SHA-256s, adopted from Storytold v1.6.13 |
+| `src/storytold_video/resources/native/native_apps.json` | Reviewed native app catalog (11 apps), launch rules, reviewed binary SHA-256s, adopted from Storytold v1.6.14 |
 | `src/storytold_video/config_model.py` | Runtime config loader (Pydantic) |
 | `src/storytold_video/state/checkpoint.py` | Checkpoint writer/reader, approval gates, decision log; refuses any `render_runtime` other than `native` on write |
 | `src/storytold_video/pipeline_loader.py` | Pipeline manifest loader + helpers (`get_stage_tools`, `get_stage_native_apps`, `get_stage_host_mcp_capabilities`) |

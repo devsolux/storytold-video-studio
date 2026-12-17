@@ -22,7 +22,7 @@ never dropped silently. The loop is in `skills/native/filmcraft-composition.md`.
 | Status | Meaning |
 |---|---|
 | live-verified | Every FilmCraft id named is in the live `command_list` of FilmCraft 0.20.1 over a direct connection on 2026-12-16. Ids marked † were also exercised end to end (`docs/evidence/native-e2e-20261216/`). Parameter, effect and transition names are still read live at Execute (`sequence_inspect`, `effects.list`). |
-| card-documented, needs live confirmation | The id is documented in the app's reference card (`skills/native/apps/<app>.md`, generated from Storytold v1.6.13), but no live `command_list` for this project has confirmed it yet. |
+| card-documented, needs live confirmation | The id is documented in the app's reference card (`skills/native/apps/<app>.md`, generated from Storytold v1.6.14), but no live `command_list` for this project has confirmed it yet. |
 | not available natively | No reviewed native app documents the capability. The row gives the current alternative. |
 
 Totals: 13 live-verified, 14 card-documented, 7 not available natively.

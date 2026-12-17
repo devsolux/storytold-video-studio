@@ -2,10 +2,10 @@
   "schema_version": 1,
   "source": {
     "repository": "https://github.com/devsolux/storytold",
-    "release_tag": "v1.6.13",
-    "commit": "45a02ec38d2bbe64009db8aa262b6a2efebb07c6",
-    "commit_date": "2026-12-16T13:30:16+01:00",
-    "adopted_on": "2026-12-16",
+    "release_tag": "v1.6.14",
+    "commit": "3a73a7edc8d0600cb13e11787c19030df4b023ed",
+    "commit_date": "2026-12-17T14:58:38Z",
+    "adopted_on": "2026-12-17",
     "license": "MIT",
     "paths": [
       "config/apps.json",
@@ -16,7 +16,7 @@
     ],
     "catalog_basis": "User-supplied native MCP plan, 2026-10-12, plus FigCraft from upstream source, 2026-10-14, and the WordCraft (2026-10-14) and SoundCraft (2026-10-16) root flags from upstream source with local binary acceptance, and MaterialCraft and TextureCraft from upstream source, 2026-11-05, and AniCraft from upstream source, 2026-12-16; source-level launch candidates otherwise, not binary verification.",
     "releases_basis": "Latest GitHub releases of storytold/<app> on the review date; archive hashes copied from each release's SHA256SUMS.txt; smoke tools verified in the tag's MCP source. Reviewed pins, not binary execution evidence. Sigstore bundles for the extracted CLIs live in config/signatures.json.",
-    "releases_reviewed": "2026-12-14",
+    "releases_reviewed": "2026-12-17",
     "signers": {
       "apple_team_id": "DJ6XS33FX8",
       "sigstore_identity_regexp": "^https://github\\.com/devsolux/storytold/\\.github/workflows/releases\\.yml@refs/heads/main$",
@@ -313,28 +313,28 @@
       "repository": "https://github.com/storytold/vectorcraft",
       "documentation": "https://github.com/storytold/vectorcraft/blob/main/apps/vectorcraft-cli/src/main.rs",
       "release": {
-        "tag": "v0.25.3",
-        "version": "0.25.3",
-        "commit": "c390b247d77ec5ee50ac5e2bde6acb41c7fa8b9d",
+        "tag": "v0.26.0",
+        "version": "0.26.0",
+        "commit": "8b3e132210d20a4a8fbeb26c6a13215ad2b0c005",
         "smoke_tool": "doc_inspect",
         "assets": {
           "linux-x86_64": {
-            "name": "vectorcraft-0.25.3-linux-x86_64.tar.gz",
-            "archive_sha256": "e7c331b266273792843144bbbda589ad95cdbcb79c210ff33d5e10ff353995f1",
-            "bytes": 248772600,
-            "binary_sha256": "8f531a7aaabf4846e9500ea201188c13797992b681cc5efe68dfa1298c058643"
+            "name": "vectorcraft-0.26.0-linux-x86_64.tar.gz",
+            "archive_sha256": "46af105429dbf799e1150123ed19e40c546ecfe2a77a9b790a29b7438ce48691",
+            "bytes": 283589888,
+            "binary_sha256": "483e93b2f0d0ab733495f700a5a3a5f0a49b1f586306f8cbf3774349c6ad427a"
           },
           "macos": {
-            "name": "vectorcraft-cli-0.25.3-macos-universal.zip",
-            "archive_sha256": "b5ade5891b24b27aed8a4f854d8a06fe95c24c2031d334a6e579f82bd0fc3631",
-            "bytes": 177859228,
-            "binary_sha256": "f5eea41a1d6fb40dcf858d268e689e9a6f62c0fd83201449b094abcde0569600"
+            "name": "vectorcraft-cli-0.26.0-macos-universal.zip",
+            "archive_sha256": "10a773d0fe76f002b8636823c1a4b1018235e650273530e0c2fe3c782de72b0e",
+            "bytes": 206137811,
+            "binary_sha256": "53945359ecf5080d8d38873da78b6fa744f21f5dc730d83d6996df61e304ccca"
           },
           "windows-x64": {
-            "name": "vectorcraft-0.25.3-windows-x64-portable.zip",
-            "archive_sha256": "50eb9d6138d41836ed98fd36b428a51e3784a0ff9c4e25ef96089d14064eb8f2",
-            "bytes": 260146508,
-            "binary_sha256": "9b59cf4506cf9cc3740dc98217905e51e46cf99a60d6972f9f43fa1841bb41b3"
+            "name": "vectorcraft-0.26.0-windows-x64-portable.zip",
+            "archive_sha256": "ec1311ff6348cc181fab9789f03f8b9efcce1495ff723554d8baf63d7285d764",
+            "bytes": 292261378,
+            "binary_sha256": "251832107d423d7a1e3717e429c278107ebcb9204db0bc1c526c28fa1217b283"
           }
         }
       },
@@ -416,19 +416,19 @@
             "name": "anicraft-0.3.0-linux-x86_64.tar.gz",
             "archive_sha256": "c83b78c1293bf37920aefe8bdca4443cf1d53fec450499872fc7fe5243eb114d",
             "bytes": 35773176,
-            "binary_sha256": null
+            "binary_sha256": "adb60b85bf86abba79f509ca07b867284464a2724fe274e72ae908154d021e10"
           },
           "macos": {
             "name": "anicraft-cli-0.3.0-macos-universal.zip",
             "archive_sha256": "98cad0029ea455448c737bcefa0abac257dd8728fb25147d349a2af52e688607",
             "bytes": 24326370,
-            "binary_sha256": null
+            "binary_sha256": "cb989d9d16f930b6242d42616106344baea44cc0a6feaabaa51c693b0b4273a8"
           },
           "windows-x64": {
             "name": "anicraft-0.3.0-windows-x64-portable.zip",
             "archive_sha256": "0517bb09cd3ba8a053b7f8d44d3c34b5cda834f27501fcb8279b1ae2b6828514",
             "bytes": 35927992,
-            "binary_sha256": null
+            "binary_sha256": "3059a1e57817701c8435c6db3fc2f3c79d11fc2d05edf1cd0b586b98443225e7"
           }
         }
       },
@@ -794,7 +794,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "09e6a05f80e3c21944d81be60ff48764b983644a107e60ffa23cf560725de431": {
@@ -826,7 +827,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "0d311b2b5ac8556cf5e446de0e8d924f29a7f75991ccd33792414d01876c79aa": {
@@ -938,7 +940,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "1473865108e319da2e02c8b5792959a3569594f3ed3152f21a5cfcd1d969c371": {
@@ -1123,7 +1126,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "24443bf276674dd76c15d1c0d689f135317923c916b7f2e62d8a85fd487db3a0": {
@@ -1193,7 +1197,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "2a6bf8952c0b1d2af6652ff690886e7e13bcdb066b66eba43f3f7300de416608": {
@@ -1439,7 +1444,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "43e67f5e170a0e5a559fdd3b986c8ce7a074615a7508095453cf97a19c00a8b8": {
@@ -1520,6 +1526,16 @@
         "v1.5.4"
       ]
     },
+    "483e93b2f0d0ab733495f700a5a3a5f0a49b1f586306f8cbf3774349c6ad427a": {
+      "app": "vectorcraft",
+      "version": "0.26.0",
+      "asset": "vectorcraft-0.26.0-linux-x86_64.tar.gz",
+      "archive_sha256": "46af105429dbf799e1150123ed19e40c546ecfe2a77a9b790a29b7438ce48691",
+      "first_reviewed_in": "v1.6.14",
+      "reviewed_in": [
+        "v1.6.14"
+      ]
+    },
     "49cf4f86226304f07344ef985b3e79eaa4052be72550d58e267fd08901b0c3ee": {
       "app": "soundcraft",
       "version": "0.16.0",
@@ -1548,7 +1564,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "4d168e81acf5c1fc986eb2a6e5f7cbf73732607aac3423e16494a486a4802ac0": {
@@ -1622,7 +1639,18 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
+      ]
+    },
+    "53945359ecf5080d8d38873da78b6fa744f21f5dc730d83d6996df61e304ccca": {
+      "app": "vectorcraft",
+      "version": "0.26.0",
+      "asset": "vectorcraft-cli-0.26.0-macos-universal.zip",
+      "archive_sha256": "10a773d0fe76f002b8636823c1a4b1018235e650273530e0c2fe3c782de72b0e",
+      "first_reviewed_in": "v1.6.14",
+      "reviewed_in": [
+        "v1.6.14"
       ]
     },
     "53b67a5da690a98aeaa2288170f38bbed57f149825d083b50448f2dfe58401fd": {
@@ -1812,7 +1840,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "60644e178416478796b9fcfac994263355103a92a952c64a08815793e8318821": {
@@ -2065,7 +2094,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "81423fa35abfcef58c9016e755d5a2d687703b8536f8e960b273d024924b90fd": {
@@ -2076,7 +2106,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "81f66b1a8c8c8225ad0bf80d1ea5ea96c900732e7f3433b2515921d27d59f746": {
@@ -2118,7 +2149,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "842779c3e88b4ebc6ee56448dce37ddb0a9e5757a67686b2ec6533e3bc69cb97": {
@@ -2482,7 +2514,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "a5571ccc59d0ef2985e8aafffe985c459cd184bae0ae0465300e6d46aeadef3b": {
@@ -2542,7 +2575,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "a8701e33e09ff7478dbb75ebf05d108e51eb29ded44ca90a8ce8964847df010e": {
@@ -2605,6 +2639,16 @@
       "reviewed_in": [
         "v1.6.5",
         "v1.6.6"
+      ]
+    },
+    "adb60b85bf86abba79f509ca07b867284464a2724fe274e72ae908154d021e10": {
+      "app": "anicraft",
+      "version": "0.3.0",
+      "asset": "anicraft-0.3.0-linux-x86_64.tar.gz",
+      "archive_sha256": "c83b78c1293bf37920aefe8bdca4443cf1d53fec450499872fc7fe5243eb114d",
+      "first_reviewed_in": "v1.6.14",
+      "reviewed_in": [
+        "v1.6.14"
       ]
     },
     "ae238fe5aa53d4172a501230f6fdf33a5bc8967f2653ff50efb2ffb6c33c6419": {
@@ -2768,7 +2812,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "b9c15d686b9c09c3f60364c07d51518458245618b3d0c79b6010a7f4fc24e298": {
@@ -2917,6 +2962,16 @@
       "reviewed_in": [
         "v1.5.2",
         "v1.5.3"
+      ]
+    },
+    "cb989d9d16f930b6242d42616106344baea44cc0a6feaabaa51c693b0b4273a8": {
+      "app": "anicraft",
+      "version": "0.3.0",
+      "asset": "anicraft-cli-0.3.0-macos-universal.zip",
+      "archive_sha256": "98cad0029ea455448c737bcefa0abac257dd8728fb25147d349a2af52e688607",
+      "first_reviewed_in": "v1.6.14",
+      "reviewed_in": [
+        "v1.6.14"
       ]
     },
     "cca6c33b7b675c9252277c22606ac9c3c1eea22beffd64b593eba97a7500d7f1": {
@@ -3156,7 +3211,8 @@
         "v1.6.10",
         "v1.6.11",
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "de5a334c0519b7f90fa65965b98a8c2c444bbe4460b937e1902beb84dd47259d": {
@@ -3353,7 +3409,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "ec5a44fffa9a319cb207bdf30f8e116c026a50d37989e323a1888bf988bc41cb": {
@@ -3514,7 +3571,8 @@
       "first_reviewed_in": "v1.6.12",
       "reviewed_in": [
         "v1.6.12",
-        "v1.6.13"
+        "v1.6.13",
+        "v1.6.14"
       ]
     },
     "f9c837a0c1cac7c0dfb25301fbab97b9fc934182e3ab8e0d392059cd9e8119a4": {
@@ -3704,6 +3762,7 @@
     "v1.6.10": "b027f131b4e3677c67e5837f306526edb33b03e7",
     "v1.6.11": "025ed4cae3490b19ee17195475e773d50a29ccbb",
     "v1.6.12": "e13c251573bf1ebfadf4c66aeadb437a4c3dd827",
-    "v1.6.13": "45a02ec38d2bbe64009db8aa262b6a2efebb07c6"
+    "v1.6.13": "45a02ec38d2bbe64009db8aa262b6a2efebb07c6",
+    "v1.6.14": "3a73a7edc8d0600cb13e11787c19030df4b023ed"
   }
 }

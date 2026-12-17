@@ -52,12 +52,12 @@ Present a **short, plain capability menu**. Do NOT dump the raw JSON. Native app
 WHAT CAN RUN NOW
   Timeline & export:  FilmCraft 0.20.1 (verified by hash) — connected
   Motion graphics:    EffectCraft — connected
-  Audio mix:          SoundCraft — blocked: work folder ~/craft-work-storytold is missing
+  Audio mix:          SoundCraft — blocked: work folder ~/storytold is missing
   Image generation:   1 connected MCP server (remote, cost unknown — not admitted under "no paid")
   Local:              piper_tts, transcriber (downloads ~140 MB on first use — will ask)
 
 WHAT IT WOULD TAKE (your call — nothing happens without your yes)
-  SoundCraft: create ~/craft-work-storytold/outputs, then start a new session
+  SoundCraft: create ~/storytold/outputs, then start a new session
 ```
 
 Then, in plain words:

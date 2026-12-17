@@ -10,9 +10,9 @@ same upstream release. See [native eligibility](ARCHITECTURE.md#native-app-layer
 | Field | Value |
 |---|---|
 | Upstream | https://github.com/devsolux/storytold |
-| Reviewed release | v1.6.13 (published 2026-12-16) |
-| Commit | `45a02ec38d2bbe64009db8aa262b6a2efebb07c6` |
-| main vs release on review date | identical (main had no unreleased commits) |
+| Reviewed release | v1.6.14 (published 2026-12-17) |
+| Commit | `3a73a7edc8d0600cb13e11787c19030df4b023ed` |
+| main vs release on review date | main one commit ahead (`ae04a53`, release bookkeeping), not adopted |
 | Adopted apps | filmcraft, soundcraft, effectcraft, photocraft, vectorcraft, lightcraft, anicraft, gridcraft, designcraft, materialcraft, texturecraft |
 | Reviewed binaries | SHA-256 of every CLI binary in `config/signatures.json` at each released tag that is an ancestor of the pinned release (unreleased signatures are never used) |
 
@@ -20,6 +20,13 @@ An installed CLI is identified **only** by hashing it and matching a reviewed bi
 then known without executing it. An unmatched binary is `version_unverified` and is not routed to
 (fail closed). storytold-video never downloads, installs or upgrades a binary, and never treats the
 newest upstream release as approved.
+
+Storytold's `setup` creates the apps' work root at `~/storytold` since v1.6.14
+(`%USERPROFILE%\storytold` on Windows; earlier installs keep `~/craft-work-storytold`).
+storytold-video reads the work root from each registration and never defaults it, but its own
+default workspace, `~/storytold/video`, sits inside that folder. Storytold refuses an existing
+`~/storytold` that is not its workspace, so if storytold-video created the folder first, run
+Storytold's `setup` with `--work-root` or set `CRAFT_WORK_ROOT` to another folder.
 
 ## Launch rules (ported, never relaxed)
 

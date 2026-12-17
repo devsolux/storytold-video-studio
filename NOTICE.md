@@ -5,9 +5,10 @@
 ### Storytold (MIT)
 
 Native app catalog data, launch rules, binary identities, app reference cards and workspace staging
-logic are adopted from **Storytold** — https://github.com/devsolux/storytold, release **v1.6.13**,
-commit `45a02ec38d2bbe64009db8aa262b6a2efebb07c6` (main and the latest release were the same commit
-on the review date, 2026-12-16).
+logic are adopted from **Storytold** — https://github.com/devsolux/storytold, release **v1.6.14**,
+commit `3a73a7edc8d0600cb13e11787c19030df4b023ed` (reviewed 2026-12-17, when main was one commit
+ahead with release bookkeeping that is not included). The ported launch-rule and workspace code
+is unchanged from v1.6.13.
 
 | Here | Upstream source |
 |---|---|

@@ -35,6 +35,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Native catalog adopted from Storytold v1.6.14 (was v1.6.13): VectorCraft is pinned at 0.26.0
+  (was 0.25.3), and AniCraft 0.3.0's macOS and Linux binaries are now reviewed, so an installed
+  AniCraft 0.3.0 is identified by hash instead of staying `version_unverified`. The launch rules
+  are unchanged. The VectorCraft card and the safety reference say when FigCraft (0.21.0) and
+  VectorCraft (0.25.3, 0.26.0) let agents use an open window; the catalog still launches them
+  headless. `docs/NATIVE_CATALOG.md` notes that Storytold now creates the apps' work root at
+  `~/storytold`, the parent of storytold-video's default workspace.
 - `make clean` also removes tool caches (`.pytest_cache`, `.ruff_cache`, `.mypy_cache`,
   `.backlot`, `.npm-cache`), coverage output and packaging output (`build/`, `dist/`,
   `*.egg-info`), and no longer searches the environments or the workspace directories.
