@@ -44,6 +44,14 @@ def test_adopted_catalog_has_not_drifted_from_reviewed_release():
     )
     if head.stdout.strip() != "45a02ec38d2bbe64009db8aa262b6a2efebb07c6":
         pytest.skip("sibling Storytold checkout is not at the reviewed release")
+    # The adopt script refuses a checkout with local edits, so it cannot check against one.
+    status = subprocess.run(
+        ["git", "-C", str(STORYTOLD_CHECKOUT), "status", "--porcelain"],
+        capture_output=True,
+        text=True,
+    )
+    if status.stdout.strip():
+        pytest.skip("sibling Storytold checkout has uncommitted changes")
     run = subprocess.run(
         [
             sys.executable,
