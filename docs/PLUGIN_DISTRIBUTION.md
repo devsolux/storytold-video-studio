@@ -207,7 +207,7 @@ is not installed here; *blocked* = no documented way to check.
 
 | Host | Release and platform | Route and package source | Workflows | Contract checked | Artifact validated | Host validator run | Installed | Loaded | Behavior verified |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.1.0 through the release catalog, user scope, replacing 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.1.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.1.0 installed as a uv tool from the `v1.1.0` tag |
+| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.2.0 through the release catalog (`claude plugin update`), user scope, replacing 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.2.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.2.0 installed as a uv tool from the `v1.2.0` tag |
 | Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
 | GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot | yes | yes | blocked: no validator documented | not run | not run | not run |
 | Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
@@ -229,6 +229,10 @@ configuration):
   SHA256SUMS` and extracted a folder that passed `claude plugin validate --strict`, with the
   Codex catalog listing `storytold-video` as `AVAILABLE`; `codex plugin marketplace add` itself
   is not run (Codex is not installed). `uv tool install` from `@v1.1.0` installed 1.1.0.
+- Release 1.2.0: `claude plugin marketplace update storytold-video-releases`, then
+  `claude plugin update storytold-video@storytold-video-releases`, moved the installed plugin
+  from 1.1.0 to 1.2.0, and a new session's init listed 1.2.0 and `/storytold-video:backlot`.
+  `uv tool install --force` from `@v1.2.0` installed 1.2.0.
 - An `archive` catalog for 1.0.0, served from `127.0.0.1` and added by URL, passed
   `claude plugin validate --strict`; `claude plugin install` downloaded the published
   `v1.0.0` ZIP from GitHub, and the plugin listed as enabled with the `backlot` skill.
