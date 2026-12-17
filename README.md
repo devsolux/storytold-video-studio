@@ -180,7 +180,7 @@ Each folder is created when something is first written there. To use another wor
 `projects/` folder. `STORYTOLD_VIDEO_PROJECTS_DIR` moves only the projects. For example:
 
 ```bash
-pip install dist/storytold_video-1.0.0-py3-none-any.whl   # or: uv tool install <same wheel>
+pip install dist/storytold_video-1.1.0-py3-none-any.whl   # or: uv tool install <same wheel>
 export STORYTOLD_VIDEO_WORKSPACE=~/films/storytold     # optional: another workspace (macOS, Linux)
 storytold-backlot open                                 # same CLI as `python -m storytold_video.backlot`
 ```
@@ -246,10 +246,10 @@ storytold-backlot --help          # check
 
 To use it outside a checkout, build the wheel with `make build` and install it as described in
 [Installed use](#installed-use-outside-a-checkout), or install a release straight from its tag
-as a command on your `PATH` (here 1.0.0):
+as a command on your `PATH` (here 1.1.0):
 
 ```bash
-uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.0.0"
+uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.1.0"
 ```
 
 Projects then live in `~/storytold-video/projects`. Backlot needs no native apps ([Native apps](#native-apps)).
@@ -301,7 +301,7 @@ claude plugin install storytold-video@storytold-video-local
 
 Claude Code loads a local-path marketplace in place, so keep `dist/marketplace/` while the
 plugin is installed. To try it for one session without installing anything:
-`claude --plugin-dir dist/storytold-video-1.0.0-plugin.zip`.
+`claude --plugin-dir dist/storytold-video-1.1.0-plugin.zip`.
 
 - **Use:** `/storytold-video:backlot [project-id]`. Claude never loads the skill on its own.
 - **Check:** `claude plugin list` shows `storytold-video`.
