@@ -112,7 +112,9 @@ def resolve_sequence(inputs: dict[str, Any], edit: dict[str, Any]) -> dict[str, 
 
 
 def creative_gates(
-    edit: dict[str, Any], scene_plan: list[dict] | None
+    edit: dict[str, Any],
+    scene_plan: list[dict] | None,
+    asset_manifest: dict[str, Any] | None = None,
 ) -> tuple[list[str], list[str]]:
     """Delivery promise and slideshow risk, checked before any plan is made."""
     blocks: list[str] = []
@@ -122,7 +124,8 @@ def creative_gates(
     if promise:
         from storytold_video.review.delivery_promise import DeliveryPromise
 
-        result = DeliveryPromise.from_dict(promise).validate_cuts(cuts)
+        assets = (asset_manifest or {}).get("assets") if isinstance(asset_manifest, dict) else None
+        result = DeliveryPromise.from_dict(promise).validate_cuts(cuts, assets)
         blocks += (
             [f"Delivery promise violation: {v}" for v in result.get("violations", [])]
             if not result["valid"]
@@ -324,7 +327,8 @@ class VideoCompose(FinalReviewMixin, BaseTool):
                 ).args[0],
                 data={"blockers": [{"code": "unsupported_runtime"}]},
             )
-        blocks, warnings = creative_gates(edit, inputs.get("scene_plan"))
+        manifest = _load(inputs.get("asset_manifest"))
+        blocks, warnings = creative_gates(edit, inputs.get("scene_plan"), manifest)
         if blocks:
             return ToolResult(
                 success=False,
@@ -335,7 +339,7 @@ class VideoCompose(FinalReviewMixin, BaseTool):
         try:
             plan = build_plan(
                 edit,
-                _load(inputs.get("asset_manifest")),
+                manifest,
                 project_dir=project_dir,
                 sequence=resolve_sequence(inputs, edit),
                 project_name=project_dir.name or "timeline",
@@ -397,9 +401,13 @@ class VideoCompose(FinalReviewMixin, BaseTool):
         edit = _load(inputs.get("edit_decisions")) or {}
         out = Path(plan["export"]["path"])
         script_text = inputs.get("script_text") or self._read_text_file(inputs.get("script_path"))
+        manifest = _load(inputs.get("asset_manifest"))
+        if manifest is None and (project_dir / "artifacts" / "asset_manifest.json").is_file():
+            manifest = _load(str(project_dir / "artifacts" / "asset_manifest.json"))
         review = self._run_final_review(
             out,
             edit_decisions=edit,
+            asset_manifest=manifest if isinstance(manifest, dict) else None,
             proposal_packet=_load(inputs.get("proposal_packet")),
             narration_transcript_path=inputs.get("narration_transcript_path"),
             script_text=script_text,

@@ -110,11 +110,15 @@ class DeliveryPromise:
         """Get the enforcement rules for this promise type."""
         return PROMISE_RULES.get(self.promise_type.value, {})
 
-    def validate_cuts(self, cuts: list[dict]) -> dict[str, Any]:
+    def validate_cuts(self, cuts: list[dict], assets: list[dict] | None = None) -> dict[str, Any]:
         """Validate a list of edit cuts against this delivery promise.
+
+        A cut ``source`` may name an asset id instead of a file; pass the asset
+        manifest's ``assets`` so such a cut is judged by that asset's file and type.
 
         Returns a dict with 'valid', 'violations', and 'motion_ratio'.
         """
+        by_id = {a.get("id"): a for a in assets or [] if isinstance(a, dict) and a.get("id")}
         rules = self.get_rules()
         violations = []
 
@@ -147,6 +151,10 @@ class DeliveryPromise:
         for cut in cuts:
             source = cut.get("source", "")
             cut_type = cut.get("type", "")
+            asset = by_id.get(source)
+            if asset:
+                source = asset.get("path") or source
+                cut_type = cut_type or asset.get("type", "")
 
             # Determine category for this cut
             is_motion = False

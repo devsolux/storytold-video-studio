@@ -134,3 +134,33 @@ def test_plan_operation_writes_plan_and_blocks_missing_family(tmp_path):
     assert ok.success, ok.error
     plan = json.loads((tmp_path / "renders" / "native_composition_plan.json").read_text())
     assert plan["sequence"]["width"] == 1080 and plan["sequence"]["duration_frames"] == 60
+
+
+def test_plan_counts_motion_of_cuts_that_name_manifest_assets(tmp_path):
+    clip = tmp_path / "assets" / "scene-1.mp4"
+    clip.parent.mkdir()
+    clip.write_bytes(b"mp4")
+    edit = {
+        "version": "1.0",
+        "render_runtime": "native",
+        "renderer_family": "explainer-teacher",
+        "cuts": [{"id": "c1", "source": "video-scene-1", "in_seconds": 0, "out_seconds": 2}],
+        "metadata": {"delivery_promise": {"promise_type": "motion_led", "motion_required": True}},
+    }
+    manifest = {
+        "version": "1.0",
+        "assets": [
+            {
+                "id": "video-scene-1",
+                "type": "video",
+                "path": "assets/scene-1.mp4",
+                "source_tool": "test",
+                "scene_id": "scene-1",
+            }
+        ],
+    }
+    from storytold_video.tools.video.video_compose import creative_gates
+
+    blocked, _ = creative_gates(edit, None)
+    assert any("Delivery promise violation" in b for b in blocked)
+    assert creative_gates(edit, None, manifest)[0] == []

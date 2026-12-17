@@ -184,6 +184,7 @@ class FinalReviewMixin:
         proposal_packet: dict[str, Any] | None = None,
         narration_transcript_path: str | Path | None = None,
         script_text: str | None = None,
+        asset_manifest: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run post-render self-review and produce a final_review artifact.
 
@@ -475,7 +476,7 @@ class FinalReviewMixin:
 
                     promise = DeliveryPromise.from_dict(delivery_data)
                     cuts = edit_decisions.get("cuts", [])
-                    result = promise.validate_cuts(cuts)
+                    result = promise.validate_cuts(cuts, (asset_manifest or {}).get("assets"))
                     motion_ratio = result.get("motion_ratio", 0)
                     promise_preservation["motion_ratio_actual"] = round(motion_ratio, 3)
 
