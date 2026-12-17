@@ -11,6 +11,7 @@ second registry or second dashboard.
 | Audio mix when the plan says so (multitrack, loudness, cleanup) | **SoundCraft** → hands a mix file to FilmCraft | FilmCraft (then only places the file) |
 | Motion graphics / VFX plates, 2D animation, vector graphics and diagrams, stills and colour | **EffectCraft**, **AniCraft**, **VectorCraft**, **PhotoCraft**, **LightCraft** (cards in `skills/native/apps/`) → files | FilmCraft (places the files) |
 | Remote generation (video, image, voice, music, sfx, avatar, upscale, 3D) | host-connected **MCP servers** admitted by policy | Python tools (local only; selectors return `route: host_mcp`) |
+| Choosing a hosted route (platform priority, eligibility from plan, quote, capacity and budget evidence) | **AI host** following `skills/meta/hosted-route-selection.md`; labels and order from `src/storytold_video/native/hosted_routing.py` | local selectors (they never rank vendors); the `host_mcp` route (it never names a server) |
 | Local inference, source acquisition, analysis | local `src/storytold_video/tools/` | — |
 | Native catalog, launch rules, binary identity | `src/storytold_video/resources/native/native_apps.json` + `src/storytold_video/native/catalog.py` (adopted from Storytold v1.6.13) | runtime fetches, other catalogs or launchers |
 | Native eligibility (registration → identity → launch rules → roots → connection → commands) | `src/storytold_video/native/eligibility.py`, `native_app_status` | — |

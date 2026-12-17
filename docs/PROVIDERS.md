@@ -74,6 +74,10 @@ The user's constraints are independent and all apply at once
 
 Whatever the policy, a server the user has not authorized is not used, and
 spending still follows the budget and approval rules of the pipeline.
+`policy_admits` rejects only an explicit `"authorized": false`; before a
+hosted route is used, the host also confirms the user's affirmative
+authorization, because an unknown authorization is not consent (see
+[Choosing a hosted route](#choosing-a-hosted-route)).
 
 ### What the selectors do
 
@@ -96,8 +100,9 @@ of a result:
 
 The call reports `success: false` (nothing was generated). The agent then
 picks a connected server from the capability inventory for that capability,
-applying the policies above. The selector does not name a server; it cannot
-see the host's connections.
+applying the policies above and the order in
+[Choosing a hosted route](#choosing-a-hosted-route). The selector does not
+name a server or rank vendors; it cannot see the host's connections.
 
 Stock search tools (`pexels_*`, `pixabay_*`) are listed under the
 `image_generation` / `video_generation` capabilities for discovery, but the
@@ -142,16 +147,17 @@ Every generation call sends prompts and input assets to the provider and is
 usually billed, so it needs the approvals described under
 [Policies](#policies): unknown cost is never free.
 
-**Multi-model platforms**
+**Multi-model platforms**, in the order [Choosing a hosted route](#choosing-a-hosted-route)
+prefers them:
 
 | Provider | What the server offers | Server | Access and billing |
 |---|---|---|---|
-| [fal.ai](https://fal.ai/docs/documentation/setting-up/mcp) | Search, price and run any model in the fal catalogue (image, video and audio) | Remote: `https://mcp.fal.ai/mcp-relay` | Sign in with fal; runs use fal credits at API prices |
 | [muapi.ai](https://muapi.ai/docs/mcp) | Image generation and editing, text- and image-to-video, lip sync, music, sound effects, upscaling and background removal across many models (Veo, Kling, Wan, Seedance, FLUX and others); see [Using muapi.ai](#using-muapiai) | Remote: `https://api.muapi.ai/mcp`; local: `muapi mcp serve` from the `muapi-cli` package | muapi API key, set in the host; muapi credits |
-| [Replicate](https://replicate.com/docs/reference/mcp) | Search, compare and run any Replicate model | Remote: `https://mcp.replicate.com/sse`; local: `npx -y replicate-mcp` | Replicate API token; usage billed by Replicate |
-| [Atlas Cloud](https://www.atlascloud.ai/docs/mcp-server) | Image (including Hunyuan 3D), video and text-to-speech models | Local: `npx -y atlascloud-mcp` | `ATLASCLOUD_API_KEY`; pay per use |
-| [Runway](https://runway.com/mcp) | Image, video, music, sound effects and 3D; models include Gen-4.5, Seedance, Kling, Veo and Nano Banana | Remote: `https://mcp.runwayml.com/mcp` | Sign in with Runway; Runway credits; model access depends on the plan |
+| [fal.ai](https://fal.ai/docs/documentation/setting-up/mcp) | Search, price and run any model in the fal catalogue (image, video and audio) | Remote: `https://mcp.fal.ai/mcp-relay` | Sign in with fal; runs use fal credits at API prices |
+| [Runway](https://runway.com/mcp) | Image and video generation (Runway's example prompts also use music, sound-effect and 3D tools); models include Gen-4.5, Seedance 2.5, Kling 3.0, Veo 3.1 and Nano Banana Pro | Remote: `https://mcp.runwayml.com/mcp` | Sign in with Runway; Runway credits; model access depends on the plan |
+| [Atlas Cloud](https://www.atlascloud.ai/docs/en/mcp-server) | Image (including Hunyuan 3D), video and text-to-speech models | Local: `npx -y atlascloud-mcp` (Node.js 18 or later); generation runs on Atlas Cloud | `ATLASCLOUD_API_KEY`; pay per use |
 | [Comfy Cloud](https://docs.comfy.org/agent-tools/mcp) (Comfy Org) | ComfyUI templates and workflows, plus partner models (Black Forest Labs, Gemini, OpenAI, Ideogram, Seedance and others) | Remote: `https://cloud.comfy.org/mcp`; local `comfy-mcp` for a ComfyUI on your machine | Sign in or API key; generation needs a Comfy Cloud subscription, partner models spend credits |
+| [Replicate](https://replicate.com/docs/reference/mcp) | Search, compare and run any Replicate model | Remote: `https://mcp.replicate.com/sse`; local: `npx -y replicate-mcp` | Replicate API token; usage billed by Replicate |
 
 **Video, image, avatars and 3D**
 
@@ -161,7 +167,7 @@ usually billed, so it needs the approvals described under
 | [MiniMax](https://github.com/MiniMax-AI/MiniMax-MCP) | Text-to-speech, voice cloning and design, image and video generation | Local: `uvx minimax-mcp` or `npx -y minimax-mcp-js` | `MINIMAX_API_KEY` and a `MINIMAX_API_HOST` matching the key's region; usage billed |
 | [Pika](https://pika.art/mcp) | Images, video, music, sound effects and speech | Remote: `https://mcp.pika.art/mcp` | Sign in with Pika; Pika credits |
 | [Higgsfield](https://higgsfield.ai/mcp) | Image and video across Higgsfield's models, audio and upscaling | Remote: `https://mcp.higgsfield.ai/mcp` | Sign in; every MCP generation spends credits, whatever the plan |
-| [HeyGen](https://developers.heygen.com/docs/mcp/overview) | Avatar video, text- and image-to-video, voice cloning and design, translation and lip sync | Remote: `https://mcp.heygen.com/mcp/v1/` | Sign in; plan credits; 5 to 30 second videos; HeyGen recommends its API, not MCP, for automation |
+| [HeyGen](https://developers.heygen.com/docs/mcp/overview) | Avatar video, text- and image-to-video, voice cloning and design, translation and lip sync | Remote: `https://mcp.heygen.com/mcp/v1/` | Sign in; plan credits; the text-, image- and reference-to-video tools make 5 to 30 second videos; HeyGen recommends its API, not MCP, for apps and automation tools |
 | [Black Forest Labs](https://docs.bfl.ai/api_integration/mcp_integration) | FLUX image generation and editing, video generation and upscaling | Remote: `https://mcp.bfl.ai` | Sign in; billed by Black Forest Labs |
 | [Ideogram](https://ideogram.ai/features/mcp/) | Image generation and editing (upscale, background removal, vectorise), plus partner image and video models | Remote: `https://mcp.ideogram.ai/mcp` | Sign in; workspace credits |
 | [Bria AI](https://docs.bria.ai/mcp-authentication) | Image generation and editing, background removal, upscaling, video background removal | Remote: `https://mcp.prod.bria-api.com/mcp`; local: `uvx bria-mcp` | Bria API token or sign-in; your plan's limits |
@@ -194,6 +200,198 @@ usually billed, so it needs the approvals described under
 - **Volcengine** (Ark/Seedance, Jimeng, Doubao speech) has no official
   generation server. Seedance models are offered through Runway, Ideogram and
   Comfy Cloud.
+
+### Choosing a hosted route
+
+Hosted generation prefers the multi-model platforms in this order:
+
+**MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate**
+
+For each operation, use the first eligible platform and consider every model it can
+serve for that operation. When none of the six qualifies, recommend the best eligible
+connected specialist for that operation. Every provider gets the same plan, credit,
+budget and privacy checks, and no credits are spent to find out whether a route works.
+The order applies within hosted generation: native apps, admitted MCP capabilities and
+local tools keep their order in the Capability Menu, and the local selectors stay local.
+
+The host owns discovery, credentials and every call. It follows
+[`skills/meta/hosted-route-selection.md`](../skills/meta/hosted-route-selection.md);
+[`hosted_routing.py`](../src/storytold_video/native/hosted_routing.py) turns the
+evidence the host gathered into the labels and order below, offline. There is no
+Python MCP client, no direct vendor adapter and no static model list.
+
+#### Evidence to verify on each platform
+
+Check each connected platform against its current documentation and live tool
+schemas: the actual server, transport, non-secret account scope, operation, model ID
+(and revision where available), controls, output format, completion path, output
+expiry and the date of the evidence. Check account access separately: a published
+model can be missing from a transport, region or plan.
+
+| Platform (priority order) | Evidence to verify |
+|---|---|
+| MuAPI | The hosted `https://api.muapi.ai/mcp` or the official `muapi mcp serve` connection (muapi recommends the local one for Claude Code). They list different tools: `search_models` is on the hosted server only, while `muapi_upload_file` and the social tools are on the local one. Check the media tool schemas, accepted upload methods, `muapi_account_balance` and `muapi_predict_result`. Price the selected media operation from the model's page: `max_cost_usd` caps only data API lookups (`muapi_data_api_call`), which exclude media generation. muapi does not state how long output URLs last. [MuAPI MCP](https://muapi.ai/docs/mcp), [pricing](https://muapi.ai/docs/pricing) |
+| fal | The fal MCP server's OAuth relay at `https://mcp.fal.ai/mcp-relay`. Verify the active billing account, model lookup, the exact input and output schema and current pricing with `search_models`, `get_model_schema` and `get_pricing`. fal bills per output (per image or megapixel, per second of video, per character), or per GPU-second for a model without a fixed price, and the server has no balance tool: pricing alone does not prove remaining credits. Check `run_model` or `submit_job`, then `check_job`, `get_job_result` and `cancel_job` for queued work. Send inputs only by the approved method (`upload_file`, a public URL or small base64 data) and download results before they expire: `expiration_seconds` sets their lifetime, which otherwise follows the account default. [fal MCP](https://fal.ai/docs/documentation/setting-up/mcp), [model API pricing](https://fal.ai/docs/documentation/model-apis/pricing) |
+| Runway | **Runway MCP**, the generation server at `https://mcp.runwayml.com/mcp`, against the user's account, plan and available tools: model access depends on the plan, and generation spends the account's Runway credits. Check the explicit model and settings, the credits, the generation receipt and how to fetch a result (Runway's examples poll `get_task`). Runway does not say whether a retried call is charged again, so count a retry as a new charge. Runway Dev MCP (`https://dev.runwayml.com/mcp`) is a separate integration that signs in to a Developer Portal account: keep its tasks, credentials and pricing apart from Runway MCP. [Runway MCP](https://runway.com/mcp), [connecting to Runway MCP](https://help.runwayml.com/hc/en-us/articles/51931843164691-Connecting-to-Runway-MCP), [Runway Dev MCP](https://docs.dev.runwayml.com/guides/mcp/) |
+| Atlas Cloud | The official `atlascloud-mcp` npm package, Node.js 18 or later and `ATLASCLOUD_API_KEY` held by the host. The server runs locally and generation runs on Atlas Cloud. Check `atlas_get_balance`, `atlas_list_models`, `atlas_get_model_info`, `atlas_get_model_costs`, the explicit generation tool (`atlas_generate_image`, which also covers 3D, `atlas_generate_video` or `atlas_generate_audio`) and `atlas_get_prediction`. `atlas_quick_generate` picks the model by keyword, so it is unsuitable for a pinned model until it can show the exact model and inputs before submission. Verify the selected model's rates (per generation; video varies with model, duration and resolution; failed tasks are not charged) and the approved upload path (`atlas_upload_media`). [Atlas Cloud MCP](https://www.atlascloud.ai/docs/en/mcp-server), [pricing](https://www.atlascloud.ai/docs/en/models/price) |
+| Comfy Cloud | `https://cloud.comfy.org/mcp`: an active subscription (credits alone do not grant access), the workflow, its nodes, model availability and job retrieval (`get_job_status`, `wait_for_job`, `get_output`, `cancel_job`). Count cloud GPU time, billed per active GPU second, and partner API charges: `estimate_credits` prices paid API nodes only and excludes GPU, queue and storage time, so zero can still mean billable GPU time. `get_billing_status` is hidden on most connections, and `get_usage_report` and `get_billing_activity` show spending, not the live balance. A local ComfyUI (`comfy-mcp`) is a different route; check any remote nodes it uses separately. [Comfy MCP and billing](https://docs.comfy.org/agent-tools/mcp) |
+| Replicate | The official hosted `https://mcp.replicate.com/sse` route, or the official `replicate-mcp` package for a host that needs a local process; the token stays with the host. Inspect the live prediction tools and the exact owner/model, version or deployment (`owner/model:version` pins a version). Read the model's pricing unit (most bill by run time on the chosen hardware, some per output) and check prediction completion, cancellation and output retention: API predictions lose their inputs, outputs and logs after one hour by default. Use only the prediction tools for generation: leave model, deployment, training and account operations alone, and do not use the experimental code mode (`--tools=code`), which replaces the operation tools with sandboxed code execution. [Replicate MCP](https://replicate.com/docs/reference/mcp), [hosted setup](https://mcp.replicate.com/), [pricing](https://replicate.com/pricing), [data retention](https://replicate.com/docs/topics/predictions/data-retention) |
+
+Keep tokens out of URLs, prompts, logs, project files and `.env`. A local MCP process
+that calls a hosted model is `execution: remote` for that operation. Verifying a route
+never includes installing, registering, signing in, changing connections, managing
+keys, topping up, upgrading a plan or publishing: those are the user's or
+administrator's actions.
+
+#### Eligible, blocked or pending
+
+Before recommending a route, and again immediately before a sample, a batch or an
+authorized retry, each offer (a server, a tool and a model for one operation) passes
+six checks:
+
+1. **Admission**: a fresh inventory, the connected server listing the tool and the
+   operation, the user's affirmative authorization, and the four policies, each on its
+   own. `policy_admits()` rejects only an explicit `false`, so an unknown authorization
+   is pending, not consent.
+2. **The request**: a binding platform or account the user named, an exact pinned model
+   that the live catalog lists, and every required control.
+3. **Entitlement**: account or workspace, role, region, plan status, model tier,
+   features, input limits, resolution, clip length, watermark, usage rights and quotas.
+4. **Quote**: sample and remaining batch priced separately from current rates, within any
+   hard cap. A variable charge gets a conservative bound with its assumptions.
+5. **Capacity**: the live usable balance (or remaining allowance, or verified
+   pay-as-you-go headroom) minus commitments it does not reflect yet, per billing pool.
+   Account aliases share one pool; unrelated accounts never do.
+6. **Budget**: the USD quote against `CostTracker.usable_budget_usd`, which already
+   counts spending, reservations and the holdback. Credits convert to USD only at a
+   documented account rate.
+
+| Label | Meaning |
+|---|---|
+| eligible | Every check passed. Only an eligible offer may receive uploads or a generation call. |
+| blocked | A confirmed incompatibility or shortfall. |
+| pending verification | Evidence is missing, incomplete or stale. The offer stays out of the executable shortlist. |
+
+These are planning labels; the inventory schema does not change. Record the check time,
+source, required units, sufficiency and blocker, never private billing details.
+
+#### Specialist candidates
+
+When no multi-model platform qualifies for an operation, rank the eligible connected
+specialists by capability, then quality, cost and turnaround, keeping an approved model
+or voice consistent across scenes. These are discovery leads; the server table above and
+the live inventory decide.
+
+| Production need | Specialists to check | Required evidence |
+|---|---|---|
+| Moving shots | Kling AI, MiniMax, Pika, Higgsfield | Actual motion, reference and camera controls, first and last frames when required, continuity, aspect ratio, duration, resolution and audio |
+| Key art, titles and edits | Black Forest Labs, Ideogram, Bria | Exact generation or edit mode, typography, masks, transparency, identity and product fidelity |
+| Presenter or dubbing | HeyGen or another verified avatar or lip-sync server | Consent for the look and voice, language, timing, lip sync, allowed footage and engine access |
+| 3D assets | Meshy or another verified 3D server | Mesh format, textures, rigging where required, import compatibility and licensing |
+| Narration, dubbing or voice design | ElevenLabs, Fish Audio, Cartesia, Inworld AI, Azure AI Speech | Exact operation, locale, pronunciation, pacing, voice rights and consent, character or minute limits, output privacy |
+| Score, songs or effects | Suno, ElevenLabs or another verified music or effects server | Correct operation, duration, edit or loop controls, audio quality, remaining allowance and distribution rights |
+
+Check the project music library and licensed search options at proposal time, as the
+[music plan](AGENT_GUIDE.md#music-plan-mandatory) requires, before generating music.
+
+<details>
+<summary>Proposal order for all 64 combinations of connected platforms</summary>
+
+Each row assumes every listed platform passes all six checks for one operation and the
+user named no platform. The first entry wins; the later ones are planning alternatives.
+If some platforms fail a check, use the row for the eligible ones. Across the 64
+combinations MuAPI wins 32, fal 16, Runway 8, Atlas Cloud 4, Comfy Cloud 2 and
+Replicate 1; one has no eligible multi-model platform.
+
+| Connected and eligible platforms | Proposal order |
+|---|---|
+| None | Evaluate connected specialists |
+| MuAPI | MuAPI |
+| fal | fal |
+| Runway | Runway |
+| Atlas Cloud | Atlas Cloud |
+| Comfy Cloud | Comfy Cloud |
+| Replicate | Replicate |
+| MuAPI, fal | MuAPI → fal |
+| MuAPI, Runway | MuAPI → Runway |
+| MuAPI, Atlas Cloud | MuAPI → Atlas Cloud |
+| MuAPI, Comfy Cloud | MuAPI → Comfy Cloud |
+| MuAPI, Replicate | MuAPI → Replicate |
+| fal, Runway | fal → Runway |
+| fal, Atlas Cloud | fal → Atlas Cloud |
+| fal, Comfy Cloud | fal → Comfy Cloud |
+| fal, Replicate | fal → Replicate |
+| Runway, Atlas Cloud | Runway → Atlas Cloud |
+| Runway, Comfy Cloud | Runway → Comfy Cloud |
+| Runway, Replicate | Runway → Replicate |
+| Atlas Cloud, Comfy Cloud | Atlas Cloud → Comfy Cloud |
+| Atlas Cloud, Replicate | Atlas Cloud → Replicate |
+| Comfy Cloud, Replicate | Comfy Cloud → Replicate |
+| MuAPI, fal, Runway | MuAPI → fal → Runway |
+| MuAPI, fal, Atlas Cloud | MuAPI → fal → Atlas Cloud |
+| MuAPI, fal, Comfy Cloud | MuAPI → fal → Comfy Cloud |
+| MuAPI, fal, Replicate | MuAPI → fal → Replicate |
+| MuAPI, Runway, Atlas Cloud | MuAPI → Runway → Atlas Cloud |
+| MuAPI, Runway, Comfy Cloud | MuAPI → Runway → Comfy Cloud |
+| MuAPI, Runway, Replicate | MuAPI → Runway → Replicate |
+| MuAPI, Atlas Cloud, Comfy Cloud | MuAPI → Atlas Cloud → Comfy Cloud |
+| MuAPI, Atlas Cloud, Replicate | MuAPI → Atlas Cloud → Replicate |
+| MuAPI, Comfy Cloud, Replicate | MuAPI → Comfy Cloud → Replicate |
+| fal, Runway, Atlas Cloud | fal → Runway → Atlas Cloud |
+| fal, Runway, Comfy Cloud | fal → Runway → Comfy Cloud |
+| fal, Runway, Replicate | fal → Runway → Replicate |
+| fal, Atlas Cloud, Comfy Cloud | fal → Atlas Cloud → Comfy Cloud |
+| fal, Atlas Cloud, Replicate | fal → Atlas Cloud → Replicate |
+| fal, Comfy Cloud, Replicate | fal → Comfy Cloud → Replicate |
+| Runway, Atlas Cloud, Comfy Cloud | Runway → Atlas Cloud → Comfy Cloud |
+| Runway, Atlas Cloud, Replicate | Runway → Atlas Cloud → Replicate |
+| Runway, Comfy Cloud, Replicate | Runway → Comfy Cloud → Replicate |
+| Atlas Cloud, Comfy Cloud, Replicate | Atlas Cloud → Comfy Cloud → Replicate |
+| MuAPI, fal, Runway, Atlas Cloud | MuAPI → fal → Runway → Atlas Cloud |
+| MuAPI, fal, Runway, Comfy Cloud | MuAPI → fal → Runway → Comfy Cloud |
+| MuAPI, fal, Runway, Replicate | MuAPI → fal → Runway → Replicate |
+| MuAPI, fal, Atlas Cloud, Comfy Cloud | MuAPI → fal → Atlas Cloud → Comfy Cloud |
+| MuAPI, fal, Atlas Cloud, Replicate | MuAPI → fal → Atlas Cloud → Replicate |
+| MuAPI, fal, Comfy Cloud, Replicate | MuAPI → fal → Comfy Cloud → Replicate |
+| MuAPI, Runway, Atlas Cloud, Comfy Cloud | MuAPI → Runway → Atlas Cloud → Comfy Cloud |
+| MuAPI, Runway, Atlas Cloud, Replicate | MuAPI → Runway → Atlas Cloud → Replicate |
+| MuAPI, Runway, Comfy Cloud, Replicate | MuAPI → Runway → Comfy Cloud → Replicate |
+| MuAPI, Atlas Cloud, Comfy Cloud, Replicate | MuAPI → Atlas Cloud → Comfy Cloud → Replicate |
+| fal, Runway, Atlas Cloud, Comfy Cloud | fal → Runway → Atlas Cloud → Comfy Cloud |
+| fal, Runway, Atlas Cloud, Replicate | fal → Runway → Atlas Cloud → Replicate |
+| fal, Runway, Comfy Cloud, Replicate | fal → Runway → Comfy Cloud → Replicate |
+| fal, Atlas Cloud, Comfy Cloud, Replicate | fal → Atlas Cloud → Comfy Cloud → Replicate |
+| Runway, Atlas Cloud, Comfy Cloud, Replicate | Runway → Atlas Cloud → Comfy Cloud → Replicate |
+| MuAPI, fal, Runway, Atlas Cloud, Comfy Cloud | MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud |
+| MuAPI, fal, Runway, Atlas Cloud, Replicate | MuAPI → fal → Runway → Atlas Cloud → Replicate |
+| MuAPI, fal, Runway, Comfy Cloud, Replicate | MuAPI → fal → Runway → Comfy Cloud → Replicate |
+| MuAPI, fal, Atlas Cloud, Comfy Cloud, Replicate | MuAPI → fal → Atlas Cloud → Comfy Cloud → Replicate |
+| MuAPI, Runway, Atlas Cloud, Comfy Cloud, Replicate | MuAPI → Runway → Atlas Cloud → Comfy Cloud → Replicate |
+| fal, Runway, Atlas Cloud, Comfy Cloud, Replicate | fal → Runway → Atlas Cloud → Comfy Cloud → Replicate |
+| MuAPI, fal, Runway, Atlas Cloud, Comfy Cloud, Replicate | MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate |
+
+</details>
+
+#### Scenarios
+
+All amounts are synthetic test data; `tests/native/test_hosted_routing.py` checks each
+decision.
+
+| Scenario | Decision |
+|---|---|
+| MuAPI, fal and a specialist expose the same qualifying model | MuAPI. If its plan excludes the required mode, fal before the specialist. |
+| MuAPI has 100 credits, 25 of them reserved locally but still in that balance; four clips cost 20 credits each | Only 75 are usable for an 80-credit batch: recommend an eligible fal. An affordable sample does not establish batch capacity. |
+| Two MuAPI connections share 100 credits; video needs 70 and music 40 | 110 exceeds the pool: move the unapproved operation to the next eligible platform and recheck the total. |
+| MuAPI quotes $0.48 and fal $0.38 with equivalent settings | MuAPI when both fit. fal with $0.40 of usable budget, or when the user asked for the lowest cost across providers. |
+| Runway MCP lacks credits; Atlas Cloud has verified pay-as-you-go headroom | Atlas Cloud, if no higher route is eligible. A Runway Dev MCP connection does not establish Runway MCP credits. |
+| Comfy Cloud reports zero API-node credits but GPU cost is unknown | Pending. Recommend Replicate if it is eligible and no higher route is. |
+| All six are connected but only Replicate exposes the pinned version | Replicate. Never substitute a similarly named revision. |
+| No platform meets the required avatar controls; a connected HeyGen has the look, consent and allowance | HeyGen for the avatar; rank the other assets separately. |
+| No platform offers the approved voice; one speech specialist has unknown quota, another verified minutes | The second, if it supports the approved voice and every other requirement. The first stays pending. |
+| No eligible hosted music route remains | Offer the licensed library, approved local generation or a user-provided track. Ask before changing or dropping the music. |
+| A policy excludes every connected hosted route | Offer only compatible alternatives. A local launcher never bypasses a remote-execution or transfer constraint. |
+| The approved account loses access, is rate-limited or runs out of credits | Stop, check for work it already accepted, update the quote and ask before any change. |
+| A submission times out with an ambiguous receipt | Keep the reservation and reconcile through the same provider and account before any new submission. |
 
 ### Using muapi.ai
 
@@ -252,7 +450,7 @@ muapi is not admitted.
 | `muapi_audio_from_text` | `sound_effects` (MMAudio) |
 | `muapi_enhance_upscale` | `upscale` |
 | `muapi_enhance_bg_remove` | `background_removal` |
-| `muapi_upload_image`, `muapi_upload_file` | Uploads an input file to muapi; needs the external asset transfer approval |
+| `muapi_upload_image`, `muapi_upload_file` | Uploads an input file to muapi (`muapi_upload_file` is on the local server only); needs the external asset transfer approval |
 | `muapi_predict_result` | Job status and output URLs |
 | `muapi_account_balance` | Credit balance, to check before a paid run |
 
@@ -260,7 +458,12 @@ muapi has no text-to-speech, voice cloning, avatar or 3D tools; use another
 server or a local tool for those.
 
 **Run a job.** muapi's generation tools are asynchronous: they return a
-`request_id` and the status `processing`, and the output comes later.
+`request_id` and the status `processing`, and the output comes later. The
+hosted and local servers list different tools (`search_models` is hosted
+only; `muapi_upload_file` and the social tools are local only), so record what
+the connected one lists. Price the selected media operation from the model's
+page: `max_cost_usd` caps only data API lookups, which exclude media
+generation.
 
 1. Estimate and reserve the cost with `CostTracker.estimate` and `reserve`,
    and get the paid MCP approval (and the external asset transfer approval if
@@ -296,16 +499,24 @@ cloning.
 These operations are documented by the providers. Availability in a project
 depends on the connected MCP server, its live tool schema and account access.
 Use the model identifier exposed by the tool when requesting a specific model.
+They are regression examples next to full catalog discovery: the
+[route priority](#choosing-a-hosted-route) and account checks apply even when
+an example names a particular route.
 
-| Model | Inventory category | Documented operations and controls |
-|-------|--------------------|------------------------------------|
-| Ideogram 4.6 | `image_generation`, `image_edit` | Ideogram's MCP server documents generation, editing and Precise Edit. fal publishes separate generation and edit routes. Check the selected operation for mask support, background controls, quality and resolution. [Ideogram MCP](https://ideogram.ai/features/mcp/), [fal generation](https://fal.ai/models/ideogram/v4.6), [fal edit](https://fal.ai/models/ideogram/v4.6/edit) |
-| HeyGen Avatar 6 and Avatar 6 Turbo | `avatar` | HeyGen documents `heygen-avatar-6` and `heygen-avatar-6-turbo` at 1080p or 2K. For an avatar look, confirm workspace access and engine eligibility. A reference look must be an eligible digital twin in the same avatar group with completed consent. Verify that the connected tool exposes the requested engine and any motion or fast-render options. [Avatar 6 reference](https://developers.heygen.com/docs/models/avatar-6), [HeyGen MCP](https://developers.heygen.com/docs/mcp/overview) |
-| Sand AI MAGI-2 via fal | `video_generation`, `image_to_video` | fal lists separate text-to-video, image-to-video and reference-to-video routes for the hosted MAGI-2 flagship. The image route accepts a starting frame and an optional ending frame. The reference route accepts images, video and audio. Confirm the specific route and its input limits in the host. [Sand AI model](https://sand.ai/blog/magi-2/), [fal text-to-video](https://fal.ai/models/sand-ai/magi-2/text-to-video), [fal image-to-video](https://fal.ai/models/sand-ai/magi-2/image-to-video), [fal reference-to-video](https://fal.ai/models/sand-ai/magi-2/reference-to-video) |
+| Model | Inventory category | Documented operations and what to check | Status |
+|-------|--------------------|------------------------------------------|----------------------------|
+| Ideogram 4.6 | `image_generation`, `image_edit` | Ideogram's MCP server offers generation and editing, including precise edits; its API has Generate and Precise Edit endpoints, and fal publishes separate generation and edit routes (`edit_precision: high` uses Precise Edit). Confirm the exact model identifier for each operation on each available MCP route. Check `background` (Ideogram's Generate: `transparent`, `opaque` or `auto`; fal: `transparent` or `opaque`, on generation and regular edits only), `quality` (`very_low` to `high`), size (up to 4K; fixed when a mask is used) and masks (black is edited, white kept). Safety controls differ: fal exposes `enable_safety_checker` (on by default), while Ideogram's API has `enable_copyright_detection` and reports `is_image_safe`. Keep upstream safety controls on and record missing controls as gaps. Ideogram states no attribution requirement but asks that AI-edited content be identified where the publishing context requires it. Check whether results name the model that actually ran. [Ideogram model](https://ideogram.ai/models/4.6/), [generation reference](https://developer.ideogram.ai/v2/api-reference/images/generate/ideogram-4-6.md), [Ideogram MCP](https://ideogram.ai/features/mcp/), [fal generation](https://fal.ai/models/ideogram/v4.6), [fal edit](https://fal.ai/models/ideogram/v4.6/edit) | Documentation checked 17 December 2026; not yet discovered or tested through a connected host |
+| HeyGen Avatar 6 and Avatar 6 Turbo | `avatar` | HeyGen documents `heygen-avatar-6` and `heygen-avatar-6-turbo` at `1080p` (default) or `2k`. The engine is an `engine` object; `reference_look_id` sits inside it for Avatar V and Avatar 6 and must be a digital-twin look in the same avatar group, accessible to the workspace, with completed consent and eligible for Avatar 6 (Avatar 6 does not accept it on image requests). Send the engine explicitly: when it is omitted, the default moves from Avatar IV to Avatar 6 on 1 January 2027. The `fast` service tier renders up to 2.5 times faster at twice the rate, for both Avatar 6 engines. HeyGen's estimate API cannot price `POST /v3/videos` yet, so an avatar video quote stays pending until account evidence covers it. In MCP, `create_video_from_avatar` takes an optional `engine`; check that the host tool maps it and any reference look as the API expects, and confirm job status or resume support. [Avatar 6](https://developers.heygen.com/docs/models/avatar-6.md), [create video](https://developers.heygen.com/reference/create-video.md), [service tier](https://developers.heygen.com/docs/service-tier.md), [pricing estimates](https://developers.heygen.com/docs/pricing-estimate.md), [changelog](https://developers.heygen.com/changelog.md), [HeyGen MCP](https://developers.heygen.com/docs/mcp/overview) | Documentation checked 17 December 2026; not yet discovered or tested through a connected host |
+| Sand AI MAGI-2 via fal | `video_generation`, `image_to_video` | fal lists three routes for the hosted MAGI-2: text-to-video (1080p, 4 to 30 seconds, six aspect ratios), image-to-video (a starting frame and an optional ending frame) and reference-to-video (up to 10 images, 5 videos and 5 audio clips). Verify the MCP route for each, its input limits, `generate_audio` (native synchronized audio), `enable_safety_checker` and `enable_prompt_expansion`. fal bills per requested second of video ($0.10 per second at 1080p on 17 December 2026); reference media is not billed. Keep the hosted flagship apart from the smaller MAGI-2 Preview research release. [Sand AI model](https://sand.ai/blog/magi-2/), [fal text-to-video](https://fal.ai/models/sand-ai/magi-2/text-to-video), [fal image-to-video](https://fal.ai/models/sand-ai/magi-2/image-to-video), [fal reference-to-video](https://fal.ai/models/sand-ai/magi-2/reference-to-video) | Documentation checked 17 December 2026; not yet discovered or tested through a connected host |
+
+Where the upstream API and the MCP contract differ, the MCP tool's input schema
+decides. If a needed field, operation or account check is missing, name who owns
+it and record the limitation. An upstream mapping that the MCP contract neither
+exposes nor documents stays unverified.
 
 Before an authorized call, check current pricing and what the tool sends
 off-machine. Ideogram's MCP calls consume workspace credits, HeyGen's fast tier
-changes the rate, and fal bills MAGI-2 by requested duration. Use the actual
+doubles the rate, and fal bills MAGI-2 by requested duration. Use the actual
 operation and account for the estimate. Record unknown costs as unquoted and
 follow the pipeline's budget, paid MCP and external asset transfer approvals.
 [Ideogram MCP billing](https://ideogram.ai/features/mcp/),
@@ -315,11 +526,12 @@ follow the pipeline's budget, paid MCP and external asset transfer approvals.
 <details>
 <summary>AI prompt for verifying a hosted model</summary>
 
-> Read `docs/AGENT_GUIDE.md`, `docs/PROJECT_CONTEXT.md` and the selected pipeline manifest
-> and director skills. Audit the requested models and operations using the
-> provider's current documentation and the live schema of the host-connected
-> MCP tool. Report which operations are documented upstream, exposed in the
-> host and tested end to end. Include model identifiers, account eligibility,
+> Read `docs/AGENT_GUIDE.md`, `docs/PROJECT_CONTEXT.md`, the selected pipeline manifest
+> and director skills, and `skills/meta/hosted-route-selection.md`. Audit the
+> requested models and operations using the provider's current documentation and
+> the live schema of the host-connected MCP tool, applying the hosted route
+> priority and account checks. Report which operations are documented upstream,
+> discovered in the host, eligible and tested end to end. Include model identifiers, account eligibility,
 > price or quote status, data transfer and any missing controls. Use the
 > existing inventory and approval flow. Preserve current defaults and route
 > hosted generation through the AI host. Make a targeted documentation update

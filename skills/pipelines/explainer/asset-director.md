@@ -65,7 +65,7 @@ Add each task to production state (`add_task`) so attempts and receipts are trac
 ### Step 2: Check Budget and Approvals
 
 Before generating anything:
-1. Sum estimated costs (registry `estimate_cost`, or the MCP server's reported cost; unknown is never free)
+1. Sum estimated costs (registry `estimate_cost`, or the MCP server's reported cost; unknown is never free). For each hosted route, recheck eligibility immediately before the sample and again before the batch (`skills/meta/hosted-route-selection.md`); a route that is blocked or pending gets no upload and no generation call
 2. Compare against the cost tracker's remaining budget
 3. Confirm the approvals the plan needs are granted in production state: `paid_mcp` for each paid server, `external_asset_transfer` before sending the user's files (reference images, voice samples) to a remote server, `model_download` for local weights not yet cached (`src/storytold_video/state/model_downloads.py`), `native_download` for in-app downloads
 4. Before each paid or consequential call, announce the tool or server, the model, the reason, and whether it is a sample or a batch

@@ -106,7 +106,7 @@ Record:
 - Finishing apps — SoundCraft (clean-up, loudness, mix), EffectCraft (titles, grain, VFX plates), LightCraft (stills grade); grade itself happens in FilmCraft
 - `local_model_downloads[]` — local weights that need a `model_download` approval before first use
 
-When a selector returns `{"route": "host_mcp", "capability": ...}`, nothing local fits: pick an admitted server from the inventory or report the gap. Never suggest API-key setup.
+When a selector returns `{"route": "host_mcp", "capability": ...}`, nothing local fits: pick an admitted server from the inventory with `skills/meta/hosted-route-selection.md` (MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate, then specialists such as Kling or Higgsfield for motion; never relax a required motion, reference or camera control to keep a higher-ranked server), or report the gap. Never suggest API-key setup.
 
 **Motion-required enforcement:** If the research brief indicates `motion_required: true`, verify that a motion source can actually deliver motion. If none is available, **do not silently downgrade to still-led**. Instead, present the constraint honestly and let the user decide.
 

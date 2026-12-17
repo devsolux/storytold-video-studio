@@ -72,6 +72,9 @@ Totals: 13 live-verified, 14 card-documented, 7 not available natively.
 (`src/storytold_video/schemas/artifacts/capability_inventory.schema.json`, `src/storytold_video/native/inventory.py`). The selectors
 (`video_selector`, `image_selector`, `tts_selector`) rank local tools only; when nothing local fits
 they return `{"route": "host_mcp", "capability": ...}` and never ask for an API key.
+Among admitted servers the host prefers MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud →
+Replicate, then specialists, and uses only routes that are eligible on plan, quote, capacity and
+budget evidence ([choosing a hosted route](PROVIDERS.md#choosing-a-hosted-route)).
 See the [provider guide](PROVIDERS.md#hosted-model-examples) for model-specific
 operations and when to verify them against the live tool schema.
 

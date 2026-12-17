@@ -20,6 +20,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   from a clean git revision after lint, format-check and the tests.
 - `make clean-all`: runs `make clean`, removes `.venv`, `.ci/` and `node_modules/`, then runs
   `make setup` again. `.env` and the workspace directories are kept.
+- Hosted route selection: among admitted host MCP servers, hosted generation prefers
+  MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate per operation, then eligible
+  specialists. A route is eligible only when admission (including the user's affirmative
+  authorization), the request, entitlement, a current quote, live capacity and the project
+  budget check out; otherwise it is blocked or pending verification and gets no upload or
+  generation call. The procedure is `skills/meta/hosted-route-selection.md`, the platform
+  evidence and scenarios are in `docs/PROVIDERS.md` ("Choosing a hosted route"), and
+  `storytold_video.native.hosted_routing` applies the checks offline to the host's evidence.
+  Local selectors and the `host_mcp` route are unchanged.
 
 ### Changed
 

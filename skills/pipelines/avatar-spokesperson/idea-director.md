@@ -54,7 +54,7 @@ Record which production mode the project actually has, and which route makes it:
 | `photo_talking_head` | One photo + audio | Local `talking_head` (SadTalker) or host MCP `avatar` |
 | `platform_avatar` | An avatar the user already owns on a connected avatar service | Host MCP `avatar` (that server's own avatar and voice ids, checked for eligibility before any render) |
 
-Local routes rank through the registry; when none is ready, the answer is a host MCP route, not a provider menu. Also record whether the avatar already exists or still has to be created outside the current run. If no route is ready, say so now: options are connecting a server, supplying footage or a plate, or an explicit narration-over-graphics pivot (a different deliverable the user must approve).
+Local routes rank through the registry; when none is ready, the answer is a host MCP route, not a provider menu. Choose the hosted server with `skills/meta/hosted-route-selection.md`: a multi-model platform only when it exposes the required engine, look and voice controls, otherwise a verified avatar specialist such as HeyGen, with consent for the look and voice confirmed. Also record whether the avatar already exists or still has to be created outside the current run. If no route is ready, say so now: options are connecting a server, supplying footage or a plate, or an explicit narration-over-graphics pivot (a different deliverable the user must approve).
 
 ### 2. Define The Message Shape
 

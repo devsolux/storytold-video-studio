@@ -11,7 +11,7 @@ This stage prepares the actual spokesperson ingredients: narration, avatar or li
 | Schema | `src/storytold_video/schemas/artifacts/asset_manifest.schema.json` | Artifact validation |
 | Prior artifacts | `state.artifacts["scene_plan"]["scene_plan"]`, `state.artifacts["script"]["script"]`, `state.artifacts["idea"]["brief"]` | Presenter plan and narration needs |
 | Tools | `talking_head` (SadTalker), `lip_sync` (Wav2Lip), `tts_selector`, `subtitle_gen`, `image_selector`, `bg_remove`, `audio_probe` — selectors rank local tools and answer `{"route": "host_mcp", ...}` when nothing local fits | Avatar, narration, and support asset options |
-| Host MCP | `avatar`, `lip_sync`, `tts`, `voice_clone` capabilities of admitted servers — the stage's `host_mcp_capabilities` in the manifest | Remote presenter and voice routes |
+| Host MCP | `avatar`, `lip_sync`, `tts`, `voice_clone` capabilities of admitted servers — the stage's `host_mcp_capabilities` in the manifest, recheck eligibility before each render (`skills/meta/hosted-route-selection.md`) | Remote presenter and voice routes |
 | Native apps | SoundCraft (narration cleanup), VectorCraft (cards), EffectCraft (keying, animated plates) | Support files |
 | Playbook | Active style playbook | Background, type, and subtitle rules |
 

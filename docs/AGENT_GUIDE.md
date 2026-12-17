@@ -305,6 +305,7 @@ WHAT IT WOULD TAKE (your call — nothing happens without your yes)
 
 Rules:
 - Present native apps first, then admitted MCP capabilities, then local tools. There are **no provider menus and no API-key setup**: remote generation is reached only through MCP servers the user connected to the host.
+- Within hosted generation, order the admitted servers by the [hosted route priority](#hosted-route-priority).
 - Every fix is a proposal. **Never register, install, upgrade, remove or replace a user connection, and never create folders in the user's home, without explicit approval.**
 - If the user declines, proceed with what is available — no nagging.
 
@@ -428,6 +429,17 @@ Three selector tools abstract multi-provider capabilities. **Selectors auto-disc
 | `video_selector` | Local tools with `capability="video_generation"` (ComfyUI, LTX, Wan, Hunyuan, CogVideo, stock); otherwise host MCP `video_generation` | `registry.get_by_capability("video_generation")` |
 
 Selectors route based on: user preference > policy (no_paid, local_only, no_external_asset_transfer, fully_offline) > availability > discovery order. They adapt input schemas between local providers transparently.
+
+### Hosted Route Priority
+
+When a plan needs hosted generation (a selector returned the `host_mcp` route, or the user named a hosted model or provider), **read `skills/meta/hosted-route-selection.md`** before proposing a server. Hosted generation prefers the multi-model platforms in this order:
+
+**MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate**
+
+- For each operation the first **eligible** platform wins, whatever the discovery order; when none of the six qualifies, recommend the best eligible connected specialist.
+- An offer is **eligible** only when admission (fresh inventory, live tool, the user's affirmative authorization, policies), the request (binding choices, exact pinned model, required controls), entitlement, a current quote, live capacity and the project budget all check out. A confirmed shortfall is **blocked**; missing or stale evidence is **pending verification**. `storytold_video.native.hosted_routing` applies these checks offline to the evidence the host gathered.
+- Same checks for every provider, specialists included. Never spend credits to discover whether a route works; recheck before a sample, a batch or an authorized retry.
+- The local selectors never rank vendors, and the `host_mcp` route never names a server. Platform evidence, specialists and scenarios: `docs/PROVIDERS.md` → "Choosing a hosted route".
 
 ## User-Facing Planning Protocol
 
@@ -638,6 +650,7 @@ The `.agents/skills/` directory is large. When you're not coming in through a to
 - Use only a hosted server's generation, upload, job status and balance tools. Never call its payment, top-up, API key or social publishing tools: those are the user's actions.
 - For an asynchronous job (submit, then poll), record the returned job id with `CostTracker.record_job` before polling. After an interruption, poll the jobs in `CostTracker.pending_jobs()` before submitting again, so no job is paid for twice. `docs/PROVIDERS.md` ("Using muapi.ai") shows the flow.
 - Respect the active policy (`no_paid`, `local_only`, `no_external_asset_transfer`, `fully_offline`) and get the matching approval (`paid_mcp`, `external_asset_transfer`, `model_download`, …) before the call; unknown cost is never free.
+- Do not spend credits to find out whether a hosted route works, and do not upload to or generate with a route that is blocked or pending verification (`skills/meta/hosted-route-selection.md`).
 - Do not begin asset generation before user approval on the production plan.
 - Do not hide degraded paths. Record substitutions and blocked options explicitly.
 - Do not present a single unavailable tool in isolation. Always show the full capability picture: "X of Y providers configured for this capability."
