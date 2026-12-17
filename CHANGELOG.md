@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- `docs/PROVIDERS.md`, MuAPI: no MCP tool quotes a media job, so quote it with muapi's
+  public pricing API (`GET https://api.muapi.ai/api/v1/models`, and
+  `POST .../models/<model>/estimate-cost` for dynamically priced models) using the inputs
+  the server actually sends. The MCP server sends `resolution: 1080p` for Veo 3.1 Lite, which
+  bills the 1080p price ($0.39 for an 8-second shot) while delivering 720×1280. Results expire
+  30 days after creation; reconcile with the `cost.amount_usd` the responses report. Neither
+  muapi MCP server has a speech tool, and separate text-to-video shots do not keep a person's
+  look: edit a still from an approved shot's frame and animate it with image-to-video.
+  `docs/CAPABILITY_MATRIX.md`: FilmCraft's narration voices are en-US only.
+
+### Fixed
+
+- A cut whose `source` names an asset id (such as `video-scene-1`) is judged by its asset
+  manifest entry, so `video_compose` no longer blocks a motion-led edit of video shots as 0%
+  motion. `DeliveryPromise.validate_cuts` takes the manifest's `assets`, and `video_compose`
+  passes them when planning, verifying and in the final review.
+- FilmCraft composition plans keep kept footage audio on A1 and place the mix, narration,
+  music and sound effects on A2 and below. Before, the added audio went on A1 as well and
+  overwrote the footage's own sound, such as speech generated with the picture.
+- The final review finds a caption file named relative to the project
+  (`assets/subtitles.srt`) and no longer reports burned-in captions as missing.
+- The final review's silent-downgrade check (a motion-led promise delivered with under 50%
+  motion) never fired: it read a `type` field that delivery promises do not have. It now reads
+  `promise_type`.
+
 ## [1.1.0] - 2026-12-17
 
 ### Added
