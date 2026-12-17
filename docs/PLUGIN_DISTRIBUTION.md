@@ -145,8 +145,8 @@ it is in use (`make clean` removes it).
 
 The skills need the storytold-video Python package (Python 3.11 or newer) installed
 separately: `uv tool install` from a release tag, a wheel from `make build`, or `make setup`
-in a checkout. Reel needs a package that provides the `storytold-video` command; 1.2.0 and
-earlier provide only `storytold-backlot`. The wheel and the plugin are separate artifacts.
+in a checkout. Reel needs a package that provides the `storytold-video` command (1.3.0 or
+later); 1.2.0 and earlier provide only `storytold-backlot`. The wheel and the plugin are separate artifacts.
 Projects live in the workspace (`STORYTOLD_VIDEO_WORKSPACE`, the checkout, or
 `~/storytold-video` with projects in `~/storytold-video/projects`;
 `STORYTOLD_VIDEO_PROJECTS_DIR` overrides the projects folder).
@@ -243,7 +243,7 @@ is not installed here; *blocked* = no documented way to check.
 
 | Host | Release and platform | Route and package source | Workflows | Contract checked | Artifact validated | Host validator run | Installed | Loaded | Behavior verified |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot (1.2.0); reel (unreleased, below) | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.2.0 through the release catalog (`claude plugin update`), user scope, replacing 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.2.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.2.0 installed as a uv tool from the `v1.2.0` tag |
+| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot (1.2.0); reel (1.3.0, below) | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.2.0 through the release catalog (`claude plugin update`), user scope, replacing 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled | **yes**: a new session's init lists the plugin (1.2.0, from Claude Code's plugin cache) and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` skill | not run in the host; the skill's command verified from an extracted plugin cache (below), and `storytold-backlot` 1.2.0 installed as a uv tool from the `v1.2.0` tag |
 | Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
 | GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
 | Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot, reel | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
@@ -293,8 +293,8 @@ spaces in every path, for both `STORYTOLD_VIDEO_WORKSPACE` and
 `STORYTOLD_VIDEO_PROJECTS_DIR`. The board served the seeded project and `open` printed its
 URL.
 
-Reel joined the package after 1.2.0, so the install and load evidence above covers Backlot
-only. For the unreleased package with both skills, `claude plugin validate --strict` passed
+Reel joined the package in 1.3.0, so the install and load evidence above covers Backlot
+only. For the 1.3.0 package with both skills, `claude plugin validate --strict` passed
 on the extracted package (Claude Code 2.1.282). `tests/packaging/test_plugin_installed_reel.py`
 extracts the ZIP into a scratch plugin cache, puts the package and its instruction library
 in a separate site folder, and from the plugin cache runs `storytold-video paths`, then the

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-17
+
 ### Added
 
 - The plugin's **Reel** skill (`/storytold-video:reel <what to make>`, `$reel` in Codex)
@@ -135,7 +137,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.claude/skills/d3-viz/SKILL.md` named `.js` templates that ship only as `.jsx`; it now
   matches `.agents/skills/d3-viz`, and a test keeps same-named skill packs identical.
 
-[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.3.0
 [1.2.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.2.0
 [1.1.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.1.0
 [1.0.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.0.0

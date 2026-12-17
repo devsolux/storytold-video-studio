@@ -183,7 +183,7 @@ Each folder is created when something is first written there. To use another wor
 `projects/` folder. `STORYTOLD_VIDEO_PROJECTS_DIR` moves only the projects. For example:
 
 ```bash
-pip install dist/storytold_video-1.2.0-py3-none-any.whl   # or: uv tool install <same wheel>
+pip install dist/storytold_video-1.3.0-py3-none-any.whl   # or: uv tool install <same wheel>
 export STORYTOLD_VIDEO_WORKSPACE=~/films/storytold     # optional: another workspace (macOS, Linux)
 storytold-video paths                                  # guide, library, workspace, projects, Python
 storytold-backlot open                                 # same CLI as `python -m storytold_video.backlot`
@@ -219,7 +219,7 @@ storytold-video plugin: one skills-only, explicitly invoked
 `.claude-plugin/plugin.json` for Claude Code). The plugin holds two skills: **Reel**
 (`reel`), which makes or continues a video production from the installed package, with no
 checkout, and **Backlot** (`backlot`), which opens a project's living storyboard. Reel is new
-since 1.2.0, which ships Backlot only. Opening a checkout as a workspace still gives every
+in 1.3.0; 1.2.0 and earlier ship Backlot only. Opening a checkout as a workspace still gives every
 workflow (Backlot, `/reel`, animated drawing) through the files listed per host.
 
 | Host | Plugin route | Skills from the plugin | Workspace entry point | Status (2026-12-17) |
@@ -240,12 +240,12 @@ other hosts the status says how far each route has been checked. Contracts, pack
 
 The plugin carries no Python code. Install storytold-video once so that `storytold-video` and
 `storytold-backlot` are on the `PATH` your host starts with. Without a checkout, install it as a
-command from the tag of the latest [release](https://github.com/devsolux/storytold-video-studio/releases).
-Reel needs a release after 1.2.0, the first with the `storytold-video` command; 1.2.0 has only
-`storytold-backlot`.
+command from the tag of a [release](https://github.com/devsolux/storytold-video-studio/releases)
+(here 1.3.0). Reel needs 1.3.0 or later, the first release with the `storytold-video` command;
+1.2.0 and earlier have only `storytold-backlot`.
 
 ```bash
-uv tool install "git+https://github.com/devsolux/storytold-video-studio@v<version>"
+uv tool install "git+https://github.com/devsolux/storytold-video-studio@v1.3.0"
 storytold-video paths             # check: the guide, the workspace (~/storytold-video) and its projects
 ```
 
@@ -313,7 +313,7 @@ claude plugin install storytold-video@storytold-video-local
 
 Claude Code loads a local-path marketplace in place, so keep `dist/marketplace/` while the
 plugin is installed. To try it for one session without installing anything:
-`claude --plugin-dir dist/storytold-video-1.2.0-plugin.zip`.
+`claude --plugin-dir dist/storytold-video-1.3.0-plugin.zip`.
 
 - **Use:** `/storytold-video:reel <what to make>` starts or continues a production;
   `/storytold-video:backlot [project-id]` opens the board. Claude never loads either skill on
@@ -355,7 +355,7 @@ From a GitHub release: releases after 1.0.0 carry the marketplace as
 it and add it:
 
 ```bash
-V=1.2.0
+V=1.3.0
 U=https://github.com/devsolux/storytold-video-studio/releases/download/v$V
 mkdir -p ~/.storytold-video/releases/$V && cd ~/.storytold-video/releases/$V
 curl -fL -O "$U/SHA256SUMS" -O "$U/storytold-video-$V-marketplace.zip"
