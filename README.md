@@ -1,6 +1,6 @@
-# storytold-video
+# Storytold Video Studio
 
-Version 1.0.0. An MCP-first, instruction-driven video production system. Your AI host (Claude Code,
+An MCP-first, instruction-driven video production system. Your AI host (Claude Code,
 Codex, …) is the director. Native ArtCraft apps do the craft work over the host's **direct** MCP
 connections, and **FilmCraft owns the editable timeline and the final export**.
 
