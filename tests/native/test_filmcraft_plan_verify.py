@@ -321,6 +321,21 @@ def test_speaker_audio_is_kept_under_music_and_muted_under_narration(tmp_path, m
     )
 
 
+def test_kept_speaker_audio_keeps_a1_and_music_goes_below_it(tmp_path, media):
+    files, _ = media
+    plan = plan_for(
+        tmp_path, media, edit=edit(files, audio={"music": {"asset_id": files["music.mp3"]}})
+    )
+    videos = [p for p in _places(plan, "V1") if "sourceIn" in p["params"]]
+    assert videos and all(p["params"]["audioTrack"] == "A1" for p in videos)
+    assert [p["params"]["track"] for p in _places(plan, "A")] == ["A2"]
+    new_seq = next(s for s in plan["steps"] if s["command"] == "file.newSequence")
+    assert new_seq["params"]["audio"] == 2
+
+    narrated = plan_for(tmp_path, media)
+    assert _places(narrated, "A")[0]["params"]["track"] == "A1"
+
+
 def test_static_framing_and_crop_become_steps(tmp_path, media):
     files, _ = media
     e = edit(files)
@@ -361,7 +376,7 @@ def test_music_offsets_and_short_beds_are_explicit(tmp_path, media):
             "music": {"asset_id": files["music.mp3"], "start_seconds": 1, "source_in_seconds": 10}
         },
     )
-    music = _places(plan_for(tmp_path, media, edit=e), "A1")[0]["params"]
+    music = _places(plan_for(tmp_path, media, edit=e), "A2")[0]["params"]  # A1: kept footage audio
     assert music["time"] == TPS and music["sourceIn"] == {"seconds": 10.0}
     assert music["duration"] == (132 - 24) * TPS // 24  # programme 132 frames, starts at 24
 
@@ -373,7 +388,7 @@ def test_music_offsets_and_short_beds_are_explicit(tmp_path, media):
         sequence=SEQ,
         media_durations=short,
     )
-    assert _places(plan, "A1")[0]["params"]["duration"] == 2 * TPS  # not padded to the programme
+    assert _places(plan, "A2")[0]["params"]["duration"] == 2 * TPS  # not padded to the programme
     assert any("not looped" in u for u in plan["unapplied"])
     with pytest.raises(PlanError, match="source_range|music"):
         build_plan(

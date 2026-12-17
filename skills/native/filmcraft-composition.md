@@ -45,7 +45,9 @@ second orchestrator.
   (a crop effect found with `effects.list`), animation keyframes, overlays on V2, narration, music
   (`start_seconds`, `source_in_seconds`, `end_seconds`, volume, fades, ducking), sfx, captions.
 - Source audio: `audio.source_audio` `auto` keeps the footage audio under music/sfx and mutes it under
-  narration segments or a SoundCraft mix; `keep`/`mute` override.
+  narration segments or a SoundCraft mix; `keep`/`mute` override. Kept footage audio stays on A1
+  (`audioTrack: "A1"`) and the mix, narration, music and sfx go on A2 and below, so nothing
+  overwrites it.
 - Reported in the plan's `unapplied` (and in `warnings`/the render report): caption styling FilmCraft
   does not take (font, colours, position, word-by-word/karaoke), `backgroundColor` on picture cuts,
   ducking thresholds, a music bed shorter than the programme. Show these to the user; they are not

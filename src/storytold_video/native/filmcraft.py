@@ -146,7 +146,8 @@ def build_plan(
     means SoundCraft delivered the finished mix as a file (``audio_mix_path``, its verified
     export); FilmCraft then places that one file instead of building the mix. Source-clip
     audio follows ``audio.source_audio``: ``keep``, ``mute``, or ``auto`` (kept unless the
-    edit has narration or a mix). Raises :class:`PlanError` with structured blockers rather than producing a
+    edit has narration or a mix); kept footage audio stays on A1 and the other audio goes below
+    it. Raises :class:`PlanError` with structured blockers rather than producing a
     degraded plan.
 
     Source ranges are checked against each file's real length (``media_durations``
@@ -422,6 +423,9 @@ def build_plan(
             {"code": "source_audio", "message": "audio.source_audio must be auto, keep or mute"}
         )
     mute_source = source_audio == "mute" or (source_audio == "auto" and bool(mix or narration))
+    # Kept footage audio stays on A1, so the mix, narration, music and sfx go on the tracks below it
+    # (placed on A1 they would overwrite it).
+    source_on_a1 = not mute_source and any(p.get("kind") == "video" for p in placements)
 
     subtitles = edit_decisions.get("subtitles") or {}
     caption_path = None
@@ -510,7 +514,7 @@ def build_plan(
             "fps": round(float(fps), 3),
             "sampleRate": sample_rate,
             "video": max(1, 1 + bool(overlays)),
-            "audio": max(1, bool(mix) + bool(narration) + bool(music) + bool(sfx)),
+            "audio": max(1, source_on_a1 + bool(mix) + bool(narration) + bool(music) + bool(sfx)),
         },
         f"sequence {width}x{height} @ {fps_label(fps)} fps; confirm the live rate with sequence_inspect before placing",
         produces="sequence",
@@ -551,6 +555,8 @@ def build_plan(
             place["sourceIn"] = {"seconds": float(p["source_in"])}
             if mute_source:
                 place["audio"] = False  # the planned narration or mix replaces the source audio
+            else:
+                place["audioTrack"] = "A1"
         step(
             "timeline.place",
             place,
@@ -653,19 +659,19 @@ def build_plan(
                 },
             )
 
-    track = 1
+    track = 2 if source_on_a1 else 1
     if mix:
         step(
             "timeline.place",
             {
                 "item": {"$media": mix["media"]},
-                "track": "A1",
+                "track": f"A{track}",
                 "time": 0,
                 "insert": False,
                 "video": False,
                 "duration": frames_to_ticks(duration_frames, fps),
             },
-            "the verified SoundCraft mix on A1 (SoundCraft owns levels, ducking and fades)",
+            f"the verified SoundCraft mix on A{track} (SoundCraft owns levels, ducking and fades)",
             produces="clip:mix",
         )
         track += 1
