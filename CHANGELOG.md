@@ -93,6 +93,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A damaged asset-cache manifest can no longer make the cache copy or delete files outside
   its folder, and the asset and clip caches clear a lock left by a crashed process instead
   of waiting out the timeout on every call.
+- The final review no longer passes a video that breaks its delivery promise (or whose
+  promise could not be validated), lacks the audio the edit placed, misses its target length
+  by more than 25%, or could not be sampled: the status used to depend on keywords in the
+  issue text. It no longer counts frames left over from an earlier review either.
 
 ## [1.3.0] - 2026-12-17
 

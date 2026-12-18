@@ -17,6 +17,11 @@ from typing import Any
 class FinalReviewMixin:
     """Mixin providing ``_run_final_review`` and its transcript helpers."""
 
+    # Rendered duration may differ from the edit's target by at most this fraction.
+    _MAX_DURATION_DRIFT = 0.25
+    # Frames sampled by the visual spotcheck (10%, 35%, 65%, 90% of duration).
+    _SAMPLE_POINTS = (0.10, 0.35, 0.65, 0.90)
+
     # Punctuation/SSML-leak words that should NEVER appear in rendered audio.
     # When a TTS engine reads a literal "..." as the word "dot", or a "—" as
     # "hyphen", those leak into the transcript. Catching these in the final
@@ -204,6 +209,9 @@ class FinalReviewMixin:
         """
         log = logging.getLogger("video_compose.final_review")
         issues: list[str] = []
+        # Structured findings that decide the status, whatever the issue text says.
+        duration_drift_exceeded = False
+        promise_validation_failed = False
 
         # --- 1. Technical probe via ffprobe ---
         technical_probe: dict[str, Any] = {
@@ -260,7 +268,8 @@ class FinalReviewMixin:
                     ).get("target_duration_seconds")
                 if target_dur and target_dur > 0:
                     drift_pct = abs(duration - target_dur) / target_dur
-                    if drift_pct > 0.25:
+                    if drift_pct > self._MAX_DURATION_DRIFT:
+                        duration_drift_exceeded = True
                         technical_probe["issues"].append(
                             f"Duration drift: rendered {duration:.1f}s vs target {target_dur}s "
                             f"({drift_pct:.0%} off). Review pacing or trim."
@@ -295,12 +304,12 @@ class FinalReviewMixin:
             try:
                 frame_dir = output_path.parent / ".final_review_frames"
                 frame_dir.mkdir(parents=True, exist_ok=True)
-                # Sample at 10%, 35%, 65%, 90% of duration
-                sample_points = [0.10, 0.35, 0.65, 0.90]
                 frame_paths = []
-                for i, pct in enumerate(sample_points):
+                for i, pct in enumerate(self._SAMPLE_POINTS):
                     ts = round(duration * pct, 2)
                     frame_path = frame_dir / f"review_frame_{i}.png"
+                    # A frame left by an earlier review must not count as this one's.
+                    frame_path.unlink(missing_ok=True)
                     cmd = [
                         "ffmpeg",
                         "-y",
@@ -314,8 +323,8 @@ class FinalReviewMixin:
                         "2",
                         str(frame_path),
                     ]
-                    subprocess.run(cmd, capture_output=True, timeout=15)
-                    if frame_path.exists():
+                    grab = subprocess.run(cmd, capture_output=True, timeout=15)
+                    if grab.returncode == 0 and frame_path.is_file():
                         frame_paths.append(str(frame_path))
 
                         # Check for black frames (file size heuristic:
@@ -326,9 +335,10 @@ class FinalReviewMixin:
                 visual_spotcheck["frames_sampled"] = len(frame_paths)
                 visual_spotcheck["frame_paths"] = frame_paths
 
-                if len(frame_paths) < 4:
+                expected = len(self._SAMPLE_POINTS)
+                if len(frame_paths) < expected:
                     visual_spotcheck["issues"].append(
-                        f"Only {len(frame_paths)}/4 frames extracted — some timestamps may be out of range"
+                        f"Only {len(frame_paths)}/{expected} frames extracted — some timestamps may be out of range"
                     )
                 if visual_spotcheck["black_frames_detected"]:
                     visual_spotcheck["issues"].append(
@@ -498,6 +508,9 @@ class FinalReviewMixin:
                             f"silent downgrade to still-led"
                         )
                 except Exception as e:
+                    # An unverifiable promise is not an honored one.
+                    promise_validation_failed = True
+                    promise_preservation["delivery_promise_honored"] = False
                     promise_preservation["issues"].append(
                         f"Could not validate delivery promise: {e}"
                     )
@@ -591,12 +604,26 @@ class FinalReviewMixin:
             )
         ]
 
-        if critical_issues:
+        # The structured findings decide as well: their issue text matches no keyword
+        # above ("Motion ratio ...", "No cuts provided", "No audio stream ...").
+        promise_broken = promise_validation_failed or not promise_preservation.get(
+            "delivery_promise_honored", True
+        )
+        audio_missing = (
+            technical_probe.get("valid_container")
+            and not technical_probe.get("has_audio")
+            and self._audio_expected(edit_decisions, narration_transcript_path)
+        )
+        too_few_frames = bool(technical_probe.get("valid_container")) and visual_spotcheck.get(
+            "frames_sampled", 0
+        ) < len(self._SAMPLE_POINTS)
+
+        if critical_issues or audio_missing or too_few_frames:
             status = "revise"
             recommended_action = "re_render"
-        elif issues:
-            status = "pass"
-            recommended_action = "present_to_user"
+        elif promise_broken or duration_drift_exceeded:
+            status = "revise"
+            recommended_action = "revise_edit"
         else:
             status = "pass"
             recommended_action = "present_to_user"
@@ -629,6 +656,25 @@ class FinalReviewMixin:
         )
 
         return final_review
+
+    @staticmethod
+    def _audio_expected(
+        edit_decisions: dict[str, Any] | None,
+        narration_transcript_path: str | Path | None,
+    ) -> bool:
+        """True when the edit placed narration, music or SFX, or narration was transcribed."""
+        if narration_transcript_path:
+            return True
+        audio = (edit_decisions or {}).get("audio") or {}
+        if not isinstance(audio, dict):
+            return False
+        narration = audio.get("narration") or {}
+        music = audio.get("music") or {}
+        return bool(
+            (isinstance(narration, dict) and narration.get("segments"))
+            or (isinstance(music, dict) and music.get("asset_id"))
+            or audio.get("sfx")
+        )
 
     @staticmethod
     def _parse_probe_fps(fps_str: str) -> float:
