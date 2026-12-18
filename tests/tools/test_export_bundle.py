@@ -146,3 +146,89 @@ def test_registry_discovers_export_bundle():
     reg.discover()
     assert reg.get("export_bundle") is not None
     assert reg.get_by_capability("publish")[0].name == "export_bundle"
+
+
+def test_root_level_deliverables_export_into_their_own_projects(tmp_path, monkeypatch):
+    # An atelier deliverable at projects/<id>/final.mp4 belongs to <id>: two
+    # projects must not share (and overwrite) one cwd-relative exports/ folder.
+    monkeypatch.chdir(tmp_path)
+    exports = {}
+    for pid in ("alpha", "beta"):
+        video = tmp_path / "projects" / pid / "final.mp4"
+        _make_video(video)
+        result = ExportBundle().execute({"video_path": str(video), "title": pid})
+        assert result.success is True
+        exports[pid] = Path(result.data["export_path"])
+    assert exports["alpha"] == (tmp_path / "projects" / "alpha" / "exports").resolve()
+    assert exports["beta"] == (tmp_path / "projects" / "beta" / "exports").resolve()
+    assert not (tmp_path / "exports").exists()
+
+
+def test_reexport_removes_files_the_new_run_does_not_write(tmp_path):
+    video = tmp_path / "projects" / "demo" / "renders" / "final.mp4"
+    _make_video(video)
+    thumb = tmp_path / "thumb.png"
+    thumb.write_bytes(b"\x89PNG")
+    out = tmp_path / "out"
+    first = ExportBundle().execute(
+        {
+            "video_path": str(video),
+            "title": "T",
+            "export_dir": str(out),
+            "tags": ["old"],
+            "chapters": [{"start_seconds": 0, "title": "Intro"}],
+            "thumbnail_path": str(thumb),
+        }
+    )
+    assert first.success is True
+    (out / "notes.txt").write_text("mine", encoding="utf-8")
+
+    second = ExportBundle().execute(
+        {
+            "video_path": str(video),
+            "title": "T",
+            "export_dir": str(out),
+            "thumbnail_concept": {"text_overlay": "NEW"},
+        }
+    )
+    assert second.success is True
+    files = sorted(p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file())
+    assert files == [
+        "metadata/description.txt",
+        "metadata/metadata.json",
+        "notes.txt",  # not one of the tool's own files: kept
+        "thumbnails/concept.json",
+        "video/output.mp4",
+    ]
+    assert sorted(Path(f).name for f in second.data["files_removed"]) == [
+        "chapters.txt",
+        "tags.txt",
+        "thumbnail.png",
+    ]
+
+
+def test_invalid_publish_log_writes_nothing(tmp_path):
+    video = tmp_path / "projects" / "demo" / "renders" / "final.mp4"
+    _make_video(video)
+    out = tmp_path / "out"
+    result = ExportBundle().execute(
+        {"video_path": str(video), "title": "T", "export_dir": str(out), "visibility": "secret"}
+    )
+    assert result.success is False
+    assert "schema validation" in (result.error or "")
+    assert not out.exists()
+
+
+def test_non_numeric_chapter_start_is_an_error(tmp_path):
+    video = tmp_path / "projects" / "demo" / "renders" / "final.mp4"
+    _make_video(video)
+    result = ExportBundle().execute(
+        {
+            "video_path": str(video),
+            "title": "T",
+            "export_dir": str(tmp_path / "out"),
+            "chapters": [{"start_seconds": None, "title": "Intro"}],
+        }
+    )
+    assert result.success is False
+    assert "chapter" in (result.error or "")

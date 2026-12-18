@@ -23,6 +23,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from storytold_video import paths
 from storytold_video.tools.base_tool import (
     BaseTool,
     Determinism,
@@ -120,6 +121,15 @@ class ExportBundle(BaseTool):
         },
     }
 
+    # The files this tool writes in a bundle, by folder. A re-export into the same
+    # folder removes the ones this run does not write, so the bundle never mixes
+    # a previous run's thumbnail, tags or subtitles with the current deliverable.
+    OWNED_FILES = {
+        "video": ("output.*", "subtitles.*"),
+        "metadata": ("metadata.json", "description.txt", "tags.txt", "chapters.txt"),
+        "thumbnails": ("thumbnail.*", "concept.json"),
+    }
+
     resource_profile = ResourceProfile(
         cpu_cores=1, ram_mb=128, vram_mb=0, disk_mb=0, network_required=False
     )
@@ -175,6 +185,42 @@ class ExportBundle(BaseTool):
             else self._default_export_dir(video_path, project_name)
         )
 
+        description = inputs.get("description", "")
+        tags = inputs.get("tags", []) or []
+        hashtags = inputs.get("hashtags", []) or []
+        chapters = inputs.get("chapters", []) or []
+
+        timestamp = inputs.get("timestamp") or datetime.now(UTC).isoformat()
+        entry: dict[str, Any] = {
+            "platform": inputs.get("platform", "local"),
+            "status": "exported",
+            "export_path": str(export_root),
+            "timestamp": timestamp,
+            "metadata_used": {
+                "title": title,
+                "description": description,
+                "hashtags": hashtags,
+                "chapters": chapters,
+            },
+        }
+        if inputs.get("visibility"):
+            entry["visibility"] = inputs["visibility"]
+
+        publish_log = {"version": "1.0", "entries": [entry]}
+
+        # Validate against the canonical schema first, so a bad entry fails
+        # here (not at checkpoint) and leaves no half-written bundle behind.
+        try:
+            from storytold_video.schemas.artifacts import validate_artifact
+
+            validate_artifact("publish_log", publish_log)
+        except Exception as exc:
+            return ToolResult(success=False, error=f"publish_log failed schema validation: {exc}")
+        try:
+            chapter_lines = self._chapter_lines(chapters)
+        except (TypeError, ValueError) as exc:
+            return ToolResult(success=False, error=f"invalid chapter start time: {exc}")
+
         video_dir = export_root / "video"
         meta_dir = export_root / "metadata"
         thumb_dir = export_root / "thumbnails"
@@ -196,12 +242,6 @@ class ExportBundle(BaseTool):
                 out_subs = video_dir / f"subtitles{subs_in.suffix or '.srt'}"
                 shutil.copy2(subs_in, out_subs)
                 files_written.append(str(out_subs))
-
-        description = inputs.get("description", "")
-        tags = inputs.get("tags", []) or []
-        hashtags = inputs.get("hashtags", []) or []
-        chapters = inputs.get("chapters", []) or []
-        chapter_lines = self._chapter_lines(chapters)
 
         # metadata.json
         metadata = {
@@ -249,31 +289,7 @@ class ExportBundle(BaseTool):
             concept.write_text(json.dumps(inputs["thumbnail_concept"], indent=2), encoding="utf-8")
             files_written.append(str(concept))
 
-        timestamp = inputs.get("timestamp") or datetime.now(UTC).isoformat()
-        entry: dict[str, Any] = {
-            "platform": inputs.get("platform", "local"),
-            "status": "exported",
-            "export_path": str(export_root),
-            "timestamp": timestamp,
-            "metadata_used": {
-                "title": title,
-                "description": description,
-                "hashtags": hashtags,
-                "chapters": chapters,
-            },
-        }
-        if inputs.get("visibility"):
-            entry["visibility"] = inputs["visibility"]
-
-        publish_log = {"version": "1.0", "entries": [entry]}
-
-        # Validate against the canonical schema so a bad entry fails here, not at checkpoint.
-        try:
-            from storytold_video.schemas.artifacts import validate_artifact
-
-            validate_artifact("publish_log", publish_log)
-        except Exception as exc:  # pragma: no cover - defensive
-            return ToolResult(success=False, error=f"publish_log failed schema validation: {exc}")
+        files_removed = self._remove_stale(export_root, files_written)
 
         return ToolResult(
             success=True,
@@ -281,9 +297,44 @@ class ExportBundle(BaseTool):
                 "publish_log": publish_log,
                 "export_path": str(export_root),
                 "files_written": files_written,
+                "files_removed": files_removed,
             },
             artifacts=[str(out_video)],
         )
+
+    @classmethod
+    def _remove_stale(cls, export_root: Path, files_written: list[str]) -> list[str]:
+        """Remove this tool's own files from an earlier export that this run did not write."""
+        written = {Path(f).resolve() for f in files_written}
+        removed: list[str] = []
+        for folder, patterns in cls.OWNED_FILES.items():
+            for pattern in patterns:
+                for path in sorted((export_root / folder).glob(pattern)):
+                    if path.is_file() and not path.is_symlink() and path.resolve() not in written:
+                        path.unlink()
+                        removed.append(str(path))
+        return removed
+
+    @staticmethod
+    def _project_dir(video_path: Path) -> Path | None:
+        """The ``projects/<id>/`` folder the render is in, wherever in it the render is.
+
+        The configured projects folder decides first; otherwise the folder under
+        any ancestor named ``projects``. A deliverable at the project root
+        (``projects/<id>/final.mp4``) belongs to ``<id>`` as much as one in
+        ``renders/`` does.
+        """
+        resolved = video_path.resolve()
+        try:
+            root = Path(paths.projects_dir()).resolve()
+        except paths.WorkspaceNotConfiguredError:
+            root = None
+        if root is not None and root in resolved.parents:
+            return root / resolved.relative_to(root).parts[0]
+        for ancestor in resolved.parents:
+            if ancestor.parent.name == paths.PROJECTS_DIRNAME and ancestor.parent != ancestor:
+                return ancestor
+        return None
 
     @staticmethod
     def _default_export_dir(video_path: Path, project_name: str) -> Path:
@@ -294,6 +345,9 @@ class ExportBundle(BaseTool):
         ``artifacts/``, ``assets/`` and ``renders/``. Otherwise fall back to a
         top-level ``exports/<project_name>/``.
         """
+        project_dir = ExportBundle._project_dir(video_path)
+        if project_dir is not None:
+            return project_dir / "exports"
         resolved = video_path.resolve()
         if resolved.parent.name == "renders":
             return resolved.parent.parent / "exports"
@@ -301,7 +355,10 @@ class ExportBundle(BaseTool):
 
     @staticmethod
     def _infer_project_name(video_path: Path) -> str:
-        # projects/<name>/renders/final.mp4 -> <name>; fall back to the file stem.
+        # projects/<name>/[renders/]final.mp4 -> <name>; fall back to the file stem.
+        project_dir = ExportBundle._project_dir(video_path)
+        if project_dir is not None:
+            return project_dir.name
         parents = video_path.resolve().parents
         if len(parents) >= 2:
             return parents[1].name

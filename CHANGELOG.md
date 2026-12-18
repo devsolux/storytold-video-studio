@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   left empty and the rest of the board renders, as `load_board_state` promises.
 - A relative `STORYTOLD_VIDEO_PROJECTS_DIR` is resolved (and stripped) once, like the
   workspace, so a later change of folder no longer moves where projects are written.
+- `export_bundle` exports a deliverable at the project root (`projects/<id>/final.mp4`)
+  into `projects/<id>/exports/`. It used to name the project `projects` and write to
+  `exports/projects/` under the current folder, where every such project overwrote the
+  last one's video.
+- A re-export with `export_bundle` into the same folder removes the tool's own files that
+  the new run does not write (an old thumbnail, tags, chapters or subtitles), so the bundle
+  holds only the current deliverable. The `publish_log` is validated before anything is
+  written, and a chapter whose start time is not a number is an error, not a crash.
 
 ## [1.3.0] - 2026-12-17
 
