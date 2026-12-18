@@ -109,6 +109,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   requests from the steps it runs.
 - Unreadable source files are flagged in `source_media_review` instead of being listed as
   reviewed.
+- Building a corpus fails, with the search errors, when every stock source search fails;
+  it used to report success with no clips added.
 
 ## [1.3.0] - 2026-12-17
 

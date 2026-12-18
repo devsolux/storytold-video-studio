@@ -319,6 +319,8 @@ class CorpusBuilder(BaseTool):
             skipped = 0
             failed = 0
             candidates_seen = 0
+            searches_ok = 0
+            searches_failed = 0
 
             def filters_for(q_spec: dict) -> SearchFilters:
                 return SearchFilters(
@@ -342,6 +344,7 @@ class CorpusBuilder(BaseTool):
                     try:
                         cands = src.search(query, f)
                     except Exception as e:
+                        searches_failed += 1
                         errors.append(
                             {
                                 "phase": "search",
@@ -352,6 +355,7 @@ class CorpusBuilder(BaseTool):
                         )
                         continue
 
+                    searches_ok += 1
                     candidates_seen += len(cands)
                     for cand in cands:
                         if len(added_ids) >= max_new:
@@ -410,6 +414,34 @@ class CorpusBuilder(BaseTool):
                 cache_snapshot = cache.stats()
             except Exception as e:
                 cache_snapshot = {"error": f"{type(e).__name__}: {e}"}
+
+            # A source that fails is skipped, but when every search failed nothing
+            # was seen, so the checks below cannot tell this from an empty result.
+            if searches_failed and not searches_ok:
+                first_errors = "; ".join(
+                    item["error"] for item in errors if item.get("phase") == "search"
+                )[:400]
+                return ToolResult(
+                    success=False,
+                    error=(
+                        f"All {searches_failed} stock search(es) failed across "
+                        f"{len(sources)} source(s); no clips were added. Check each "
+                        f"source's API key and the network. First errors: {first_errors}"
+                    ),
+                    data={
+                        "corpus_dir": str(corpus_dir),
+                        "queries_run": len(queries),
+                        "candidates_seen": 0,
+                        "clips_added": 0,
+                        "clips_skipped_existing": skipped,
+                        "clips_failed": failed,
+                        "searches_failed": searches_failed,
+                        "total_corpus_size": len(corp),
+                        "resolved_sources": [s.name for s in sources],
+                        "errors": errors[:25],
+                    },
+                    duration_seconds=round(elapsed, 2),
+                )
 
             # Per-candidate tolerance is useful only while at least one item
             # survives. If every candidate we processed fails, reporting success
