@@ -107,6 +107,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   stream) no longer bypasses `max_duration_seconds` (`0` disables the limit).
   `video_analyzer` fails when no step succeeded and passes on model-download approval
   requests from the steps it runs.
+- Unreadable source files are flagged in `source_media_review` instead of being listed as
+  reviewed.
 
 ## [1.3.0] - 2026-12-17
 

@@ -98,6 +98,8 @@ def _probe_video(path: Path, tool_registry: Any) -> dict[str, Any]:
                         "bitrate_kbps": round(int(fmt.get("bit_rate", 0)) / 1000, 1),
                     }
                 )
+            elif not result["technical_probe"]:
+                result["quality_risks"].append(_unreadable_risk(proc.returncode))
         except Exception as e:
             logger.warning("ffprobe failed for %s: %s", path, e)
             result["quality_risks"].append(f"Could not probe file: {e}")
@@ -199,6 +201,8 @@ def _probe_audio(path: Path, tool_registry: Any) -> dict[str, Any]:
                     "file_size_bytes": int(fmt.get("size", 0)),
                     "bitrate_kbps": round(int(fmt.get("bit_rate", 0)) / 1000, 1),
                 }
+            else:
+                result["quality_risks"].append(_unreadable_risk(proc.returncode))
         except Exception as e:
             logger.warning("ffprobe failed for audio %s: %s", path, e)
             result["quality_risks"].append(f"Could not probe audio: {e}")
@@ -283,6 +287,7 @@ def review_source_media(
             pass
 
     reviewed_files: list[dict[str, Any]] = []
+    unreadable_files: list[dict[str, Any]] = []
     all_implications: list[str] = []
     summaries: list[str] = []
 
@@ -296,12 +301,6 @@ def review_source_media(
             logger.warning("File does not exist: %s", file_path)
             continue
 
-        entry: dict[str, Any] = {
-            "path": str(file_path),
-            "media_type": media_type,
-            "reviewed": True,
-        }
-
         # Probe based on media type
         if media_type == "video":
             probe_data = _probe_video(file_path, tool_registry)
@@ -310,9 +309,31 @@ def review_source_media(
         else:
             probe_data = _probe_image(file_path)
 
-        entry["technical_probe"] = probe_data.get("technical_probe", {})
-        entry["quality_risks"] = probe_data.get("quality_risks", [])
-        entry["representative_frames"] = probe_data.get("representative_frames", [])
+        risks = probe_data.get("quality_risks", [])
+        if not probe_data.get("technical_probe"):
+            # No probe could read it: it was not reviewed, and planning must not
+            # treat it as usable media.
+            reason = next((r for r in risks if r.startswith("Unreadable")), None)
+            if reason is None:
+                reason = _unreadable_risk(None)
+                risks = [*risks, reason]
+            unreadable_files.append(
+                {"path": str(file_path), "media_type": media_type, "quality_risks": risks}
+            )
+            all_implications.append(
+                f"Unreadable source file {file_path.name}: {reason} Ask the user for "
+                "a playable copy before planning around it."
+            )
+            continue
+
+        entry: dict[str, Any] = {
+            "path": str(file_path),
+            "media_type": media_type,
+            "reviewed": True,
+            "technical_probe": probe_data["technical_probe"],
+            "quality_risks": risks,
+            "representative_frames": probe_data.get("representative_frames", []),
+        }
 
         # Attempt transcription for audio/video
         transcript = _transcribe_if_available(file_path, media_type, tool_registry)
@@ -350,9 +371,13 @@ def review_source_media(
     # Build overall summary
     if not reviewed_files:
         summary = "No user-supplied media files could be reviewed."
-        all_implications.append("No source media available — production is fully generated.")
+        if not unreadable_files:
+            all_implications.append("No source media available — production is fully generated.")
     else:
         summary = "; ".join(summaries)
+    if unreadable_files:
+        names = ", ".join(Path(u["path"]).name for u in unreadable_files)
+        summary += f" Unreadable (not reviewed): {names}."
 
     # Add media-type implications
     has_video = any(f["media_type"] == "video" for f in reviewed_files)
@@ -375,17 +400,29 @@ def review_source_media(
     if not all_implications:
         all_implications.append("No specific constraints identified from source media.")
 
-    return {
+    artifact: dict[str, Any] = {
         "version": "1.0",
         "files": reviewed_files,
         "summary": summary,
         "planning_implications": all_implications,
     }
+    if unreadable_files:
+        artifact["metadata"] = {"unreadable_files": unreadable_files}
+    return artifact
 
 
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
+
+
+def _unreadable_risk(returncode: int | None) -> str:
+    """The quality risk recorded for a file no probe could read."""
+    detail = f" (ffprobe exit {returncode})" if returncode is not None else ""
+    return (
+        f"Unreadable: no probe could read this file{detail}; it may be corrupt, "
+        "truncated or not the media type its extension says."
+    )
 
 
 def _parse_fps(fps_str: str) -> float:
