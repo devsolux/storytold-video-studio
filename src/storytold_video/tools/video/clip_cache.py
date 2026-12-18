@@ -71,6 +71,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
 
+from storytold_video.tools.asset_cache import exclusive_lock_file
+
 try:
     import filelock  # type: ignore
 
@@ -264,31 +266,9 @@ class ClipCache:
                 yield
             return
 
-        # Fallback: O_EXCL create-file lock.
-        deadline = time.time() + timeout
-        acquired = False
-        while time.time() < deadline:
-            try:
-                fd = os.open(
-                    str(self.lock_path),
-                    os.O_CREAT | os.O_EXCL | os.O_WRONLY,
-                )
-                os.close(fd)
-                acquired = True
-                break
-            except FileExistsError:
-                time.sleep(0.05)
-        if not acquired:
-            raise TimeoutError(
-                f"ClipCache: could not acquire lock at {self.lock_path} after {timeout}s"
-            )
-        try:
+        # Fallback: O_EXCL create-file lock that clears a stale one.
+        with exclusive_lock_file(self.lock_path, timeout=timeout, label="ClipCache"):
             yield
-        finally:
-            try:
-                os.unlink(self.lock_path)
-            except OSError:
-                pass
 
     # ------------------------------------------------------------------
     # Manifest I/O (caller holds the lock)

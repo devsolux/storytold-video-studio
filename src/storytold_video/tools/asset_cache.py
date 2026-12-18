@@ -64,8 +64,10 @@ from __future__ import annotations
 import json
 import os
 import shutil
+import socket
 import tempfile
 import time
+import uuid
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import asdict, dataclass
@@ -241,30 +243,8 @@ class AssetCache:
                 yield
             return
 
-        deadline = time.time() + timeout
-        acquired = False
-        while time.time() < deadline:
-            try:
-                fd = os.open(
-                    str(self.lock_path),
-                    os.O_CREAT | os.O_EXCL | os.O_WRONLY,
-                )
-                os.close(fd)
-                acquired = True
-                break
-            except FileExistsError:
-                time.sleep(0.05)
-        if not acquired:
-            raise TimeoutError(
-                f"AssetCache: could not acquire lock at {self.lock_path} after {timeout}s"
-            )
-        try:
+        with exclusive_lock_file(self.lock_path, timeout=timeout, label="AssetCache"):
             yield
-        finally:
-            try:
-                os.unlink(self.lock_path)
-            except OSError:
-                pass
 
     # ------------------------------------------------------------------
     # Manifest I/O (caller holds the lock)
@@ -288,6 +268,8 @@ class AssetCache:
                     try:
                         d = json.loads(line)
                         entry = AssetCacheEntry.from_dict(d)
+                        if _safe_blob_path(self.cache_dir, entry.file_name) is None:
+                            continue
                         entries[entry.key] = entry
                     except (json.JSONDecodeError, KeyError, TypeError, ValueError):
                         continue
@@ -334,8 +316,8 @@ class AssetCache:
                 self.misses += 1
                 return None
 
-            blob_path = self.cache_dir / entry.file_name
-            if not blob_path.exists():
+            blob_path = _safe_blob_path(self.cache_dir, entry.file_name)
+            if blob_path is None or not blob_path.exists():
                 del entries[key]
                 self._write_manifest(entries)
                 self.misses += 1
@@ -408,10 +390,19 @@ class AssetCache:
         except (TypeError, ValueError):
             data_json = "{}"
 
+        # The key names the blob, so it must be a plain file name.
+        ext = source_path.suffix or ""
+        blob_name = f"{key}{ext}"
+        if not key or _safe_blob_path(self.cache_dir, blob_name) is None:
+            return False
+
         with self._locked():
             entries = self._read_manifest()
 
-            if key in entries and (self.cache_dir / entries[key].file_name).exists():
+            existing = (
+                _safe_blob_path(self.cache_dir, entries[key].file_name) if key in entries else None
+            )
+            if existing is not None and existing.exists():
                 entries[key].last_access_at = time.time()
                 self._write_manifest(entries)
                 return True
@@ -424,9 +415,7 @@ class AssetCache:
             self._evict_to_fit_locked(entries, size_bytes)
 
             # Blob name is the key plus the source extension. Keys are SHA-256
-            # hex, so they are unique and filesystem-safe.
-            ext = source_path.suffix or ""
-            blob_name = f"{key}{ext}"
+            # hex, so they are unique and filesystem-safe (checked above).
             blob_path = self.cache_dir / blob_name
 
             if blob_path.exists():
@@ -498,7 +487,11 @@ class AssetCache:
         for victim in sorted_victims:
             if current_bytes + needed_bytes <= self.max_total_bytes:
                 break
-            blob_path = self.cache_dir / victim.file_name
+            blob_path = _safe_blob_path(self.cache_dir, victim.file_name)
+            if blob_path is None:
+                # Never touch a path outside the cache; just drop the row.
+                del entries[victim.key]
+                continue
             try:
                 if blob_path.exists():
                     blob_path.unlink()
@@ -514,6 +507,130 @@ class AssetCache:
 # ----------------------------------------------------------------------
 # Module-level helpers
 # ----------------------------------------------------------------------
+
+
+def _safe_blob_path(cache_dir: Path, name: str) -> Path | None:
+    """Resolve a blob path and ensure it stays strictly within cache_dir.
+
+    A manifest row's ``file_name`` is data read from disk; without this an
+    edited or corrupt row could make eviction delete, or a restore copy, any
+    file on the machine.
+    """
+    if not name or not isinstance(name, str):
+        return None
+    if "\x00" in name:
+        return None
+    if any(sep in name for sep in ("/", "\\", ":")) or ".." in name:
+        return None
+    if name.strip() in {".", ".."}:
+        return None
+    try:
+        resolved_dir = cache_dir.resolve()
+        candidate = (cache_dir / name).resolve()
+        if candidate.is_relative_to(resolved_dir) and candidate != resolved_dir:
+            return candidate
+    except (ValueError, RuntimeError, OSError):
+        return None
+    return None
+
+
+@contextmanager
+def exclusive_lock_file(lock_path: Path, *, timeout: float, label: str) -> Iterator[None]:
+    """Hold ``lock_path`` as an ``O_EXCL`` lock file for the block.
+
+    The fallback when ``filelock`` is not installed. The holder writes
+    "<pid> <host> <token>" into the file. A lock left by a process that died
+    without releasing it would otherwise block every later caller for the full
+    ``timeout``, so a waiter clears a lock whose owner is a dead process on
+    this host, or, when the owner cannot be checked (no owner recorded, another
+    host, Windows), one older than ``timeout``. Not reentrant.
+    """
+    lock_path = Path(lock_path)
+    token = f"{os.getpid()} {socket.gethostname()} {uuid.uuid4().hex}"
+    deadline = time.time() + timeout
+    while True:
+        try:
+            fd = os.open(str(lock_path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            stale = _stale_lock_stat(lock_path, max_age=timeout)
+            if stale is not None and _remove_if_unchanged(lock_path, stale):
+                continue
+            if time.time() >= deadline:
+                raise TimeoutError(
+                    f"{label}: could not acquire lock at {lock_path} after {timeout}s"
+                ) from None
+            time.sleep(0.05)
+            continue
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                f.write(token + "\n")
+        except BaseException:
+            try:
+                lock_path.unlink()
+            except OSError:
+                pass
+            raise
+        break
+    try:
+        yield
+    finally:
+        try:
+            # Remove only our own lock, never one a waiter has since taken.
+            if lock_path.read_text(encoding="utf-8").strip() == token:
+                lock_path.unlink()
+        except OSError:
+            pass
+
+
+def _stale_lock_stat(lock_path: Path, *, max_age: float) -> os.stat_result | None:
+    """Return the lock file's stat if it is stale, else None."""
+    try:
+        st = lock_path.stat()
+        owner = lock_path.read_text(encoding="utf-8", errors="replace").split()
+    except OSError:
+        return None  # released meanwhile, or unreadable: just retry
+    alive = _lock_owner_alive(owner)
+    if alive is True:
+        return None
+    if alive is False:
+        return st
+    return st if time.time() - st.st_mtime > max_age else None
+
+
+def _lock_owner_alive(owner: list[str]) -> bool | None:
+    """Whether the recorded owner process still runs; None if it cannot be told."""
+    # os.kill(pid, 0) is not a probe on Windows: signal 0 is CTRL_C_EVENT there.
+    if os.name == "nt" or len(owner) < 2 or owner[1] != socket.gethostname():
+        return None
+    try:
+        pid = int(owner[0])
+    except ValueError:
+        return None
+    if pid <= 0:
+        return None
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True  # exists, owned by another user
+    except OSError:
+        return None
+    return True
+
+
+def _remove_if_unchanged(lock_path: Path, judged: os.stat_result) -> bool:
+    """Delete the stale lock unless another waiter replaced it meanwhile."""
+    try:
+        current = lock_path.stat()
+        if (current.st_ino, current.st_mtime_ns) != (judged.st_ino, judged.st_mtime_ns):
+            return False
+        lock_path.unlink()
+    except FileNotFoundError:
+        return True  # someone else cleared it; retry the create
+    except OSError:
+        return False
+    return True
 
 
 def _copy_file(src: Path, dst: Path) -> bool:

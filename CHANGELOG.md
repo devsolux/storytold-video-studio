@@ -90,6 +90,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   video or image correctly; archive.org file names with `#` or `?` download.
 - The asset cache keys of the Pixabay and Pexels tools include every option that changes
   the result (safe search, durations, quality, size).
+- A damaged asset-cache manifest can no longer make the cache copy or delete files outside
+  its folder, and the asset and clip caches clear a lock left by a crashed process instead
+  of waiting out the timeout on every call.
 
 ## [1.3.0] - 2026-12-17
 
