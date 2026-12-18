@@ -7,6 +7,9 @@ checkpoints to resume pipelines and to present state at human checkpoints.
 from __future__ import annotations
 
 import json
+import os
+import re
+import uuid
 from datetime import UTC, datetime
 from functools import lru_cache
 from pathlib import Path
@@ -111,6 +114,41 @@ HISTORY_DIRNAME = "history"
 
 class CheckpointValidationError(ValueError):
     """Raised when a checkpoint or its canonical artifacts are invalid."""
+
+
+try:  # POSIX advisory lock, as in production_state; elsewhere writes are atomic only
+    import fcntl
+except ImportError:  # pragma: no cover - Windows
+    fcntl = None  # type: ignore[assignment]
+
+# One folder name under the projects root: no separators, no "..", not absolute.
+_PROJECT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
+
+
+def validate_project_id(project_id: str) -> str:
+    """Return ``project_id`` when it names one folder inside the projects root."""
+    if (
+        not isinstance(project_id, str)
+        or not _PROJECT_ID.fullmatch(project_id)
+        or ".." in project_id
+    ):
+        raise CheckpointValidationError(
+            f"Invalid project_id {project_id!r}: use one folder name of letters, digits, "
+            "'-', '_' and '.' (kebab-case from the title, e.g. 'hidden-math-of-nature')."
+        )
+    return project_id
+
+
+def _write_json_atomic(path: Path, data: Any) -> None:
+    """Write ``path`` through a temp file and ``os.replace``: readers never see half a file."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{uuid.uuid4().hex[:8]}.tmp")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def _validate_style_playbook(style_playbook: str | None) -> None:
@@ -223,7 +261,7 @@ def validate_checkpoint(checkpoint: dict[str, Any]) -> None:
 
 
 def _checkpoint_path(pipeline_dir: Path, project_id: str, stage: str) -> Path:
-    return pipeline_dir / project_id / f"checkpoint_{stage}.json"
+    return pipeline_dir / validate_project_id(project_id) / f"checkpoint_{stage}.json"
 
 
 def init_project(
@@ -247,6 +285,7 @@ def init_project(
     Idempotent: re-running preserves the original created_at and merges fields.
     Returns the project directory.
     """
+    validate_project_id(project_id)
     _validate_style_playbook(style_playbook)
     base = pipeline_dir or PROJECTS_DIR
     project_dir = base / project_id
@@ -279,8 +318,7 @@ def init_project(
     if series is not None:
         marker["series"] = series
 
-    with open(marker_path, "w", encoding="utf-8") as f:
-        json.dump(marker, f, indent=2)
+    _write_json_atomic(marker_path, marker)
 
     return project_dir
 
@@ -443,24 +481,31 @@ def _merge_decision_log(pipeline_dir: Path, project_id: str, new_log: dict[str, 
     full audit trail.
     """
     path = _decision_log_path(pipeline_dir, project_id)
-    if path.exists():
-        with open(path, encoding="utf-8") as f:
-            existing = json.load(f)
-    else:
-        existing = {
-            "version": "1.0",
-            "project_id": project_id,
-            "decisions": [],
-        }
-
-    existing_ids = {d["decision_id"] for d in existing.get("decisions", [])}
-    for decision in new_log.get("decisions", []):
-        if decision.get("decision_id") not in existing_ids:
-            existing["decisions"].append(decision)
-
     path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump(existing, f, indent=2)
+    # Read-merge-write under a lock, so two writers cannot drop each other's decisions.
+    with open(path.with_name(f".{path.name}.lock"), "a+", encoding="utf-8") as lock:
+        if fcntl:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            if path.exists():
+                with open(path, encoding="utf-8") as f:
+                    existing = json.load(f)
+            else:
+                existing = {
+                    "version": "1.0",
+                    "project_id": project_id,
+                    "decisions": [],
+                }
+
+            existing_ids = {d["decision_id"] for d in existing.get("decisions", [])}
+            for decision in new_log.get("decisions", []):
+                if decision.get("decision_id") not in existing_ids:
+                    existing["decisions"].append(decision)
+
+            _write_json_atomic(path, existing)
+        finally:
+            if fcntl:
+                fcntl.flock(lock, fcntl.LOCK_UN)
 
 
 def write_checkpoint(
@@ -482,18 +527,33 @@ def write_checkpoint(
 ) -> Path:
     """Write a checkpoint file for a pipeline stage."""
     # Backfill identity fields from the project marker so omitted kwargs
-    # cannot bypass either gate enforcement or style validation.
+    # cannot bypass either gate enforcement or style validation, and refuse a
+    # pipeline_type that contradicts it ("unknown" included): the marker's
+    # pipeline decides which stages are gated.
+    validate_project_id(project_id)
     marker = None
     marker_path = pipeline_dir / project_id / PROJECT_MARKER_FILENAME
-    if marker_path.exists() and (not pipeline_type or not style_playbook):
+    if marker_path.exists():
         try:
             with open(marker_path, encoding="utf-8") as f:
                 marker = json.load(f)
-        except (json.JSONDecodeError, OSError):
-            marker = None
+        except (json.JSONDecodeError, OSError, UnicodeError) as exc:
+            raise CheckpointValidationError(
+                f"Project marker {marker_path} is unreadable ({exc}); its pipeline_type "
+                "decides the approval gates. Re-run init_project for this project."
+            ) from None
+        if not isinstance(marker, dict):
+            raise CheckpointValidationError(f"Project marker {marker_path} is not a JSON object.")
     if isinstance(marker, dict):
-        if not pipeline_type and marker.get("pipeline_type"):
-            pipeline_type = marker["pipeline_type"]
+        marked = marker.get("pipeline_type")
+        if marked and marked != "unknown" and pipeline_type and pipeline_type != marked:
+            raise CheckpointValidationError(
+                f"pipeline_type {pipeline_type!r} does not match the project's "
+                f"{marked!r} (project.json). Pass {marked!r}, or re-run init_project to "
+                "change the project's pipeline."
+            )
+        if not pipeline_type and marked:
+            pipeline_type = marked
         if not style_playbook and marker.get("style_playbook"):
             style_playbook = marker["style_playbook"]
     _validate_style_playbook(style_playbook)
@@ -515,15 +575,17 @@ def write_checkpoint(
     # Enforcement happens at write time only: a checkpoint already on disk is
     # read as it is, so an in-flight project keeps resuming.
     manifest_gate = _stage_requires_approval(pipeline_type, stage)
-    gated = bool(manifest_gate) or human_approval_required
+    manual_all = checkpoint_policy == "manual_all"
+    gated = bool(manifest_gate) or human_approval_required or manual_all
     if gated:
         human_approval_required = True
         if status == "completed" and not human_approved:
-            gate_source = (
-                f"human_approval_default: true in the {pipeline_type!r} manifest"
-                if manifest_gate
-                else "human_approval_required=True was passed by the caller"
-            )
+            if manifest_gate:
+                gate_source = f"human_approval_default: true in the {pipeline_type!r} manifest"
+            elif manual_all:
+                gate_source = "checkpoint_policy='manual_all' gates every stage"
+            else:
+                gate_source = "human_approval_required=True was passed by the caller"
             raise CheckpointValidationError(
                 f"GATE VIOLATION: stage {stage!r} requires human approval "
                 f"({gate_source}) but status='completed' was written without "

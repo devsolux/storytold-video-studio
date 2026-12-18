@@ -6,6 +6,7 @@ Loads and validates pipeline YAML manifests from src/storytold_video/resources/p
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -51,6 +52,10 @@ def load_pipeline(name: str, defs_dir: Path | None = None) -> dict[str, Any]:
         Validated pipeline manifest dict.
     """
     defs_dir = defs_dir or PIPELINE_DEFS_DIR
+    # A pipeline is a manifest file name, never a path: "../config" must not
+    # load another YAML file (an unknown name fails closed at checkpoint write).
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
+        raise FileNotFoundError(f"Pipeline manifest not found: {name!r} is not a pipeline name")
     path = defs_dir / f"{name}.yaml"
     if not path.exists():
         raise FileNotFoundError(f"Pipeline manifest not found: {path}")

@@ -33,6 +33,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ProductionState.register_asset` records a revert to earlier bytes (`supersedes` set) as a
   new revision, which marks the tasks that used the replaced asset stale, and gives the same
   bytes at a second path their own asset instead of overwriting the first one's row.
+- Approval gates can no longer be skipped through `pipeline_type`: `write_checkpoint` reads
+  the project marker on every write and refuses a `pipeline_type` that contradicts it
+  (`"unknown"` included), refuses to write when `project.json` is unreadable, and
+  `load_pipeline` accepts only manifest names, so a path such as `../config` is an unknown
+  pipeline and fails closed. `checkpoint_policy="manual_all"` now gates every stage, as
+  documented.
+- `init_project` and the checkpoint functions accept only a `project_id` that names one
+  folder inside the projects root; `../x` or an absolute path used to write outside it.
+- `project.json` and `decision_log.json` are written atomically, and decision-log merges
+  are serialized under a lock, so concurrent checkpoint writes no longer drop decisions or
+  leave a truncated file.
 
 ## [1.3.0] - 2026-12-17
 
