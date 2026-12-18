@@ -54,6 +54,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a snapshot counts only when it holds weight files that are all on disk (and every shard a
   sharded checkpoint's index lists). An interrupted first run used to let the next run
   download the weights without approval.
+- Local CogVideoX, LTX and HunyuanVideo `image_to_video` fails at once with a clear error,
+  and the download gate asks for nothing, instead of loading the text-to-video model and
+  failing after it.
 
 ## [1.3.0] - 2026-12-17
 

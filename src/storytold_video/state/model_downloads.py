@@ -132,12 +132,14 @@ def _video_variant(variants_name: str, default: str) -> Callable[[dict[str, Any]
         variants = getattr(_shared, variants_name)
         meta = variants.get(inputs.get("model_variant") or default) or variants[default]
         op = inputs.get("operation") or "text_to_video"
-        repo = (
-            meta.get(f"hf_{op}_id")
-            or (meta.get("hf_i2v_id") if op == "image_to_video" else None)
-            or meta["hf_id"]
-        )
-        return [hf_need(repo)]
+        i2v_repo = meta.get("hf_image_to_video_id") or meta.get("hf_i2v_id")
+        if op == "image_to_video" and not i2v_repo and variants_name != "WAN_VARIANTS":
+            # generate_local_video refuses image_to_video without its own checkpoint
+            # before loading anything, so the call downloads nothing. (Wan's engine
+            # runs image_to_video on hf_id, e.g. the TI2V checkpoints.)
+            return []
+        repo = meta.get(f"hf_{op}_id") or (i2v_repo if op == "image_to_video" else None)
+        return [hf_need(repo or meta["hf_id"])]
 
     return resolve
 

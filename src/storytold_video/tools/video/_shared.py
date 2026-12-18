@@ -393,9 +393,6 @@ def generate_local_video(
     default_variant: str,
     inputs: dict[str, Any],
 ) -> ToolResult:
-    import torch
-    from diffusers.utils import export_to_video
-
     variant = inputs.get("model_variant", default_variant)
     if variant not in variants:
         return ToolResult(
@@ -415,16 +412,33 @@ def generate_local_video(
             error=f"{meta['name']} does not support image_to_video.",
         )
 
+    model_id = meta["hf_id"]
+    pipeline_class = meta["pipeline_class"]
+    if operation == "image_to_video":
+        # The text-to-video checkpoint and pipeline cannot take an image, so
+        # image_to_video needs its own (``hf_image_to_video_id``, the key
+        # model_downloads resolves, plus the pipeline class that loads it).
+        # Refuse before importing or downloading anything without them.
+        model_id = meta.get("hf_image_to_video_id") or meta.get("hf_i2v_id")
+        pipeline_class = meta.get("image_to_video_pipeline_class")
+        if not model_id or not pipeline_class:
+            return ToolResult(
+                success=False,
+                error=(
+                    f"{meta['name']} has no image-to-video checkpoint configured, so "
+                    "image_to_video cannot run locally with it. Use text_to_video, or "
+                    "another tool for image_to_video."
+                ),
+            )
+
+    import torch
+    from diffusers.utils import export_to_video
+
     width = inputs.get("width", meta["default_width"])
     height = inputs.get("height", meta["default_height"])
     num_frames = inputs.get("num_frames", meta["default_num_frames"])
     fps = meta["fps"]
-    model_id = (
-        meta.get("hf_i2v_id")
-        if operation == "image_to_video" and meta.get("hf_i2v_id")
-        else meta["hf_id"]
-    )
-    pipeline = load_diffusers_pipeline(meta["pipeline_class"], model_id, enable_offload)
+    pipeline = load_diffusers_pipeline(pipeline_class, model_id, enable_offload)
 
     generation_args: dict[str, Any] = {
         "prompt": prompt,

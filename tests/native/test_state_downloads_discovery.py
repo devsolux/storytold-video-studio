@@ -249,3 +249,17 @@ def test_a_sharded_checkpoint_needs_every_shard(tmp_path, monkeypatch):
     assert hf_need("org/big")["cached"] is False
     (snap / shards[1]).write_bytes(b"2")
     assert hf_need("org/big")["cached"] is True
+
+
+def test_image_to_video_without_its_checkpoint_asks_for_no_download(tmp_path, monkeypatch):
+    from storytold_video.state.model_downloads import required_downloads
+
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
+    i2v = {"prompt": "x", "operation": "image_to_video", "model_variant": "cogvideo-5b"}
+    assert required_downloads("cogvideo_video", i2v) == []
+    t2v = {"prompt": "x", "operation": "text_to_video", "model_variant": "cogvideo-5b"}
+    assert [n["id"] for n in required_downloads("cogvideo_video", t2v)] == ["THUDM/CogVideoX-5b"]
+    wan = {"prompt": "x", "operation": "image_to_video", "model_variant": "wan2.2-ti2v-5b"}
+    assert [n["id"] for n in required_downloads("wan_video", wan)] == [
+        "Wan-AI/Wan2.2-TI2V-5B-Diffusers"
+    ]
