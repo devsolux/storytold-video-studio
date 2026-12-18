@@ -111,6 +111,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   reviewed.
 - Building a corpus fails, with the search errors, when every stock source search fails;
   it used to report success with no clips added.
+- Blank lines in a retrieval corpus index no longer mix up clips, and embeddings are saved
+  atomically.
 
 ## [1.3.0] - 2026-12-17
 

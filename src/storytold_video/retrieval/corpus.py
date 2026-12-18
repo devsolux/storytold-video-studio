@@ -31,6 +31,7 @@ implements the operations the agent names.
 from __future__ import annotations
 
 import json
+import os
 import time
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
@@ -134,14 +135,16 @@ class Corpus:
         self._id_to_row = {}
         if self.index_path.is_file():
             with open(self.index_path, encoding="utf-8") as f:
-                for i, line in enumerate(f):
+                for line in f:
                     line = line.strip()
                     if not line:
                         continue
                     data = json.loads(line)
                     rec = ClipRecord(**data)
+                    # The row is the record's position, not its line number: blank
+                    # lines are skipped, and rows align with the embedding arrays.
+                    self._id_to_row[rec.clip_id] = len(self.records)
                     self.records.append(rec)
-                    self._id_to_row[rec.clip_id] = i
 
         if self.embed_path.is_file():
             self.clip_embeddings = np.load(self.embed_path)
@@ -178,8 +181,19 @@ class Corpus:
                 f.write(json.dumps(asdict(rec)) + "\n")
         tmp_index.replace(self.index_path)
 
-        np.save(self.embed_path, self.clip_embeddings)
-        np.save(self.tag_embed_path, self.tag_embeddings)
+        self._save_array(self.embed_path, self.clip_embeddings)
+        self._save_array(self.tag_embed_path, self.tag_embeddings)
+
+    @staticmethod
+    def _save_array(path: Path, array: np.ndarray) -> None:
+        """Write an .npy beside *path* and swap it in, so a crash never leaves it half-written."""
+        tmp = path.with_name(path.name + ".tmp")
+        try:
+            with open(tmp, "wb") as f:
+                np.save(f, array)
+            os.replace(tmp, path)
+        finally:
+            tmp.unlink(missing_ok=True)
 
     # ------------------------------------------------------------------
     # Mutation
