@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import time
 from html import escape
 from pathlib import Path
@@ -24,10 +25,17 @@ from storytold_video.tools.base_tool import (
     ToolTier,
 )
 
+# SRT has no escape for "<": players parse <b>, <font ...> and even "<3 x>" as tags
+# (ffmpeg drops the unknown ones) and show "&lt;" literally. A word joiner after a "<"
+# that a ">" closes keeps transcript text literal without a visible change; a "<" that
+# cannot open a tag ("I <3 this") is left as it is.
+_SRT_TAG_OPEN = re.compile(r"<(?=[^<>]*>)")
+_SRT_TAG_BREAK = "<\u2060"
+
 
 class SubtitleGen(BaseTool):
     name = "subtitle_gen"
-    version = "0.1.1"
+    version = "0.1.2"
     tier = ToolTier.CORE
     capability = "subtitle"
     provider = "storytold-video"
@@ -255,23 +263,48 @@ class SubtitleGen(BaseTool):
 
         return result
 
+    @staticmethod
+    def _clean_text(text: Any) -> str:
+        """Trim each line and drop blank ones: a blank line ends an SRT/VTT cue."""
+        lines = str(text).replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        return "\n".join(line.strip() for line in lines if line.strip())
+
+    @staticmethod
+    def _srt_text(text: str) -> str:
+        """Transcript text for SRT, kept literal (see _SRT_TAG_BREAK)."""
+        return _SRT_TAG_OPEN.sub(_SRT_TAG_BREAK, text)
+
+    def _srt_words(self, words: list[dict]) -> list[str]:
+        """Each word of a cue for SRT, judged on the joined cue: "2<3" + "x>y" makes a tag."""
+        texts = [w["word"] for w in words]
+        if _SRT_TAG_OPEN.search(self._join_tokens(texts)):
+            return [t.replace("<", _SRT_TAG_BREAK) for t in texts]
+        return texts
+
+    @staticmethod
+    def _cue(index: int, buf: list[dict], text: str) -> dict:
+        return {
+            "index": index,
+            "start": buf[0]["start"],
+            # Out-of-order word times must not end the cue before it starts.
+            "end": max(b["end"] for b in buf),
+            "text": text,
+            "words": [{"word": b["word"], "start": b["start"], "end": b["end"]} for b in buf],
+        }
+
     def _build_cues(self, segments: list[dict], max_words: int, max_chars: int) -> list[dict]:
         """Group words into display cues respecting max_words and max_chars."""
-        # Collect all words with timestamps
+        # Collect all words with timestamps; a word with no visible text makes no cue.
         all_words = []
         for seg in segments:
             words = seg.get("words", [])
-            if words:
-                all_words.extend(words)
-            elif "text" in seg:
+            if not words and "text" in seg:
                 # Fallback: segment-level only (no word timestamps)
-                all_words.append(
-                    {
-                        "word": seg["text"],
-                        "start": seg["start"],
-                        "end": seg["end"],
-                    }
-                )
+                words = [{"word": seg["text"], "start": seg["start"], "end": seg["end"]}]
+            for w in words:
+                text = self._clean_text(w.get("word", ""))
+                if text:
+                    all_words.append({**w, "word": text})
 
         if not all_words:
             return []
@@ -285,18 +318,7 @@ class SubtitleGen(BaseTool):
             candidate = self._join_tokens([b["word"] for b in buf] + [word_text])
 
             if buf and (len(buf) >= max_words or len(candidate) > max_chars):
-                cues.append(
-                    {
-                        "index": len(cues) + 1,
-                        "start": buf[0]["start"],
-                        "end": buf[-1]["end"],
-                        "text": buf_text,
-                        "words": [
-                            {"word": b["word"].strip(), "start": b["start"], "end": b["end"]}
-                            for b in buf
-                        ],
-                    }
-                )
+                cues.append(self._cue(len(cues) + 1, buf, buf_text))
                 buf = []
                 buf_text = ""
 
@@ -305,18 +327,7 @@ class SubtitleGen(BaseTool):
 
         # Flush remaining
         if buf:
-            cues.append(
-                {
-                    "index": len(cues) + 1,
-                    "start": buf[0]["start"],
-                    "end": buf[-1]["end"],
-                    "text": buf_text,
-                    "words": [
-                        {"word": b["word"].strip(), "start": b["start"], "end": b["end"]}
-                        for b in buf
-                    ],
-                }
-            )
+            cues.append(self._cue(len(cues) + 1, buf, buf_text))
 
         return cues
 
@@ -331,37 +342,37 @@ class SubtitleGen(BaseTool):
                     lines.append(
                         f"{self._ts_srt(word_info['start'])} --> {self._ts_srt(word_info['end'])}"
                     )
-                    lines.append(word_info["word"])
+                    lines.append(self._srt_text(word_info["word"]))
                     lines.append("")
                     idx += 1
         elif highlight_style == "karaoke":
-            # Show full cue text but bold the active word using SRT HTML tags
+            # Show full cue text but bold the active word using SRT HTML tags.
+            # Numbered sequentially: index*100+word collided once a cue had 100 words.
+            idx = 1
             for cue in cues:
                 words = cue.get("words", [])
                 if not words:
-                    lines.append(str(cue["index"]))
+                    lines.append(str(idx))
                     lines.append(f"{self._ts_srt(cue['start'])} --> {self._ts_srt(cue['end'])}")
-                    lines.append(cue["text"])
+                    lines.append(self._srt_text(cue["text"]))
                     lines.append("")
+                    idx += 1
                     continue
                 for wi, word_info in enumerate(words):
-                    lines.append(str(cue["index"] * 100 + wi))
+                    lines.append(str(idx))
                     lines.append(
                         f"{self._ts_srt(word_info['start'])} --> {self._ts_srt(word_info['end'])}"
                     )
-                    parts = []
-                    for wj, w in enumerate(words):
-                        if wj == wi:
-                            parts.append(f"<b>{w['word']}</b>")
-                        else:
-                            parts.append(w["word"])
+                    texts = self._srt_words(words)
+                    parts = [f"<b>{t}</b>" if wj == wi else t for wj, t in enumerate(texts)]
                     lines.append(self._join_tokens([w["word"] for w in words], parts))
                     lines.append("")
+                    idx += 1
         else:
             for cue in cues:
                 lines.append(str(cue["index"]))
                 lines.append(f"{self._ts_srt(cue['start'])} --> {self._ts_srt(cue['end'])}")
-                lines.append(cue["text"])
+                lines.append(self._srt_text(cue["text"]))
                 lines.append("")
         return "\n".join(lines)
 

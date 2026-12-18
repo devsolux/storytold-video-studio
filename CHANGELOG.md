@@ -114,6 +114,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Blank lines in a retrieval corpus index no longer mix up clips, and embeddings are saved
   atomically.
 - Upscaling and face restoration fail when the result cannot be written.
+- Subtitles stay well-formed with blank lines inside text, empty or out-of-order words, and
+  karaoke cues of more than 100 words; transcript text that would read as an SRT tag (such as
+  `<i>`) stays literal.
 
 ## [1.3.0] - 2026-12-17
 
