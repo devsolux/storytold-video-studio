@@ -25,7 +25,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .base import Candidate, SearchFilters
+from .base import Candidate, SearchFilters, redact_secret
 
 _API_URL = "https://pixabay.com/api/videos/"
 _LICENSE = "Pixabay Content License (free, no attribution required)"
@@ -54,31 +54,41 @@ class PixabayVideoSource:
         if kind == "image":
             return []  # video-only adapter
 
+        api_key = os.environ["PIXABAY_API_KEY"].strip()
+        # The video API takes no duration parameters, so duration filters
+        # are applied to each hit below.
         params: dict[str, Any] = {
-            "key": os.environ["PIXABAY_API_KEY"].strip(),
+            "key": api_key,
             "q": query,
             "per_page": max(3, min(filters.per_page, 200)),
             "page": max(1, filters.page),
             "safesearch": "true",
         }
-        if filters.min_duration is not None:
-            params["min_duration"] = int(filters.min_duration)
-        if filters.max_duration is not None:
-            params["max_duration"] = int(filters.max_duration)
 
-        r = requests.get(_API_URL, params=params, timeout=30)
-        r.raise_for_status()
-        data = r.json()
+        try:
+            r = requests.get(_API_URL, params=params, timeout=30)
+            r.raise_for_status()
+            data = r.json()
+        except Exception as exc:
+            # The key is a query parameter, so transport and HTTP errors
+            # quote it in their URL.
+            raise redact_secret(exc, api_key) from None
         hits = data.get("hits", []) or []
 
         out: list[Candidate] = []
         for h in hits:
+            duration = float(h.get("duration", 0) or 0)
+            # 0 means unknown: pass it through rather than guess.
+            if filters.min_duration and duration and duration < filters.min_duration:
+                continue
+            if filters.max_duration and duration and duration > filters.max_duration:
+                continue
+
             videos = h.get("videos", {})
             rend = _pick_rendition(videos, min_width=filters.min_width or 0)
             if rend is None:
                 continue
 
-            duration = float(h.get("duration", 0) or 0)
             tags = h.get("tags", "") or ""
 
             out.append(

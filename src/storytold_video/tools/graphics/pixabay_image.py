@@ -115,7 +115,16 @@ class PixabayImage(BaseTool):
         cpu_cores=1, ram_mb=256, vram_mb=0, disk_mb=50, network_required=True
     )
     retry_policy = RetryPolicy(max_retries=2, retryable_errors=["rate_limit", "timeout"])
-    idempotency_key_fields = ["query", "image_type", "orientation", "category", "page"]
+    idempotency_key_fields = [
+        "query",
+        "image_type",
+        "orientation",
+        "category",
+        "page",
+        "safesearch",
+        "colors",
+        "editors_choice",
+    ]
     side_effects = ["writes image file to output_path", "calls Pixabay API"]
     user_visible_verification = ["Check that downloaded image matches the intended scene"]
 
@@ -187,7 +196,10 @@ class PixabayImage(BaseTool):
             output_path.write_bytes(image_response.content)
 
         except Exception as e:
-            return ToolResult(success=False, error=f"Pixabay image search failed: {e}")
+            # The key travels as a query parameter, so error text quoting the
+            # request URL carries it.
+            message = str(e).replace(api_key, "[redacted]")
+            return ToolResult(success=False, error=f"Pixabay image search failed: {message}")
 
         return ToolResult(
             success=True,

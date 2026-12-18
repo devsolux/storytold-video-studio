@@ -90,7 +90,7 @@ class PexelsImage(BaseTool):
         cpu_cores=1, ram_mb=256, vram_mb=0, disk_mb=50, network_required=True
     )
     retry_policy = RetryPolicy(max_retries=2, retryable_errors=["rate_limit", "timeout"])
-    idempotency_key_fields = ["query", "orientation", "size", "color", "page"]
+    idempotency_key_fields = ["query", "orientation", "size", "color", "page", "download_size"]
     side_effects = ["writes image file to output_path", "calls Pexels API"]
     user_visible_verification = ["Check that downloaded image matches the intended scene"]
 

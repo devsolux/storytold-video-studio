@@ -93,7 +93,16 @@ class PexelsVideo(BaseTool):
         cpu_cores=1, ram_mb=256, vram_mb=0, disk_mb=200, network_required=True
     )
     retry_policy = RetryPolicy(max_retries=2, retryable_errors=["rate_limit", "timeout"])
-    idempotency_key_fields = ["query", "orientation", "size", "page"]
+    idempotency_key_fields = [
+        "query",
+        "orientation",
+        "size",
+        "page",
+        "per_page",
+        "min_duration",
+        "max_duration",
+        "preferred_quality",
+    ]
     side_effects = ["writes video file to output_path", "calls Pexels API"]
     user_visible_verification = ["Watch downloaded clip to verify it matches the intended scene"]
 
@@ -165,7 +174,8 @@ class PexelsVideo(BaseTool):
             # Pick the best matching video file
             video_files = video.get("video_files", [])
             selected_file = None
-            for vf in sorted(video_files, key=lambda x: x.get("width", 0), reverse=True):
+            # HLS renditions carry width null, so `or 0` rather than a default.
+            for vf in sorted(video_files, key=lambda x: x.get("width") or 0, reverse=True):
                 if vf.get("quality") == preferred_quality:
                     selected_file = vf
                     break

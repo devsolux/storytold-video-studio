@@ -80,6 +80,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read as invalid, instead of crashing native status and `video_compose`, which now validate
   the inventory first. Hosted platforms given by display name or in another case (`MuAPI`)
   keep their place in the route priority.
+- `direct_clip_search` downloads to a `.part` file and moves it into place only when
+  complete, so a failed or timed-out download is no longer reused as a finished clip, and it
+  skips provider clip ids that would write outside the output folder; Mixkit and JAXA ids
+  are now stable and unique.
+- Pixabay errors no longer show the API key; Pixabay video search applies the duration
+  limits (the API ignores them) and falls back to a lower quality when 4K is missing; Pexels
+  video downloads no longer fail on renditions without a width; Pond5 hits are labelled
+  video or image correctly; archive.org file names with `#` or `?` download.
+- The asset cache keys of the Pixabay and Pexels tools include every option that changes
+  the result (safe search, durations, quality, size).
 
 ## [1.3.0] - 2026-12-17
 

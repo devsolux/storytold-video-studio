@@ -91,6 +91,21 @@ def stable_url_id(url: str) -> str:
     return hashlib.sha256(url.encode("utf-8")).hexdigest()[:16]
 
 
+def redact_secret(exc: BaseException, secret: str) -> BaseException:
+    """Replace ``secret`` in ``exc``'s message with ``[redacted]`` and return it.
+
+    Sources that pass an API key as a query parameter see it quoted back in
+    transport and HTTP error messages (which include the request URL), and
+    callers report those messages. The exception keeps its type, so callers
+    that catch a specific class still do; re-raise it ``from None`` so the
+    original, unredacted cause is not chained onto it.
+    """
+    text = str(exc)
+    if secret and secret in text:
+        exc.args = (text.replace(secret, "[redacted]"),)
+    return exc
+
+
 @dataclass
 class SearchFilters:
     """Filters a source adapter applies when searching.

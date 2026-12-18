@@ -118,7 +118,18 @@ class PixabayVideo(BaseTool):
         cpu_cores=1, ram_mb=256, vram_mb=0, disk_mb=200, network_required=True
     )
     retry_policy = RetryPolicy(max_retries=2, retryable_errors=["rate_limit", "timeout"])
-    idempotency_key_fields = ["query", "video_type", "category", "page"]
+    idempotency_key_fields = [
+        "query",
+        "video_type",
+        "category",
+        "page",
+        "per_page",
+        "safesearch",
+        "editors_choice",
+        "min_duration",
+        "max_duration",
+        "preferred_quality",
+    ]
     side_effects = ["writes video file to output_path", "calls Pixabay API"]
     user_visible_verification = ["Watch downloaded clip to verify it matches the intended scene"]
 
@@ -190,13 +201,15 @@ class PixabayVideo(BaseTool):
 
             hit = hits[0]
             preferred = inputs.get("preferred_quality", "large")
-            video_info = hit.get("videos", {}).get(preferred)
-            if not video_info:
-                # Fallback to best available
-                for quality in ["large", "medium", "small", "tiny"]:
-                    video_info = hit.get("videos", {}).get(quality)
-                    if video_info:
-                        break
+            # Pixabay lists every tier, with an empty url for one it lacks
+            # (e.g. `large` when there is no 4K), so test the url itself.
+            videos = hit.get("videos") or {}
+            video_info = None
+            for quality in [preferred, "large", "medium", "small", "tiny"]:
+                candidate = videos.get(quality)
+                if candidate and candidate.get("url"):
+                    video_info = candidate
+                    break
 
             if not video_info:
                 return ToolResult(success=False, error="No downloadable video file found.")
@@ -211,7 +224,10 @@ class PixabayVideo(BaseTool):
             output_path.write_bytes(video_response.content)
 
         except Exception as e:
-            return ToolResult(success=False, error=f"Pixabay video search failed: {e}")
+            # The key travels as a query parameter, so error text quoting the
+            # request URL carries it.
+            message = str(e).replace(api_key, "[redacted]")
+            return ToolResult(success=False, error=f"Pixabay video search failed: {message}")
 
         return ToolResult(
             success=True,

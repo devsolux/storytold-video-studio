@@ -22,7 +22,7 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from .base import Candidate, SearchFilters
+from .base import Candidate, SearchFilters, stable_url_id
 
 _log = logging.getLogger(__name__)
 
@@ -116,12 +116,13 @@ class JAXASource:
                     thumb = f"{_BASE_URL}/{thumb.lstrip('/')}"
 
             candidate_kind = "video" if kind == "video" else "image"
-            clip_id = href.rstrip("/").rsplit("/", 1)[-1].split("?")[0].split(".")[0]
 
             out.append(
                 Candidate(
                     source=self.name,
-                    source_id=f"jaxa_{clip_id}",
+                    # Detail pages differ only in their query string
+                    # (result.php?id=...), so the whole URL is the identity.
+                    source_id=stable_url_id(href),
                     source_url=href,
                     download_url=href,
                     kind=candidate_kind,

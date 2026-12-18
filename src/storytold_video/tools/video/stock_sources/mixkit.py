@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .base import Candidate, SearchFilters
+from .base import Candidate, SearchFilters, stable_url_id
 
 _log = logging.getLogger(__name__)
 
@@ -233,7 +233,12 @@ class MixkitSource:
                 if not content_url.lower().endswith(".mp4"):
                     continue
                 href = (node.get("@id") or "").split("#", 1)[0]
-                clip_id = href.rstrip("/").rsplit("-", 1)[-1] if href else content_url
+                # Mixkit page URLs end in "-<number>/"; anything else (or no
+                # @id at all) gets a file-name-safe id from the file URL.
+                suffix = href.rstrip("/").rsplit("-", 1)[-1] if href else ""
+                clip_id = (
+                    suffix if suffix.isascii() and suffix.isdigit() else stable_url_id(content_url)
+                )
                 out.append(
                     Candidate(
                         source=self.name,

@@ -38,6 +38,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 from .base import Candidate, SearchFilters
 
@@ -387,8 +388,10 @@ class ArchiveOrgSource:
 
         # Build the direct download URL. archive.org/download/<id>/<file>
         # is the stable public pattern and works without auth.
+        # The name is a path inside the item and may hold spaces, "#" or "?",
+        # so quote it (keeping "/") or the URL loses everything after them.
         file_name = picked.get("name", "")
-        download_url = f"{_DOWNLOAD_URL}/{identifier}/{file_name}"
+        download_url = f"{_DOWNLOAD_URL}/{identifier}/{quote(file_name, safe='/')}"
 
         # Tags: flatten title + description + subject. Archive.org is
         # verbose, so we truncate to keep the CLIP text encoder focused

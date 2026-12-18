@@ -34,6 +34,7 @@ No CLIP model. No embeddings. No corpus index. Just files on disk.
 
 from __future__ import annotations
 
+import os
 import subprocess
 import time
 import urllib.parse
@@ -412,7 +413,22 @@ class DirectClipSearch(BaseTool):
 
                         clip_id = cand.clip_id
                         ext = _guess_ext(cand)
+                        # Provider ids are untrusted: one carrying a separator
+                        # or ".." must not read or write outside output_dir.
                         clip_path = clips_dir / f"{clip_id}{ext}"
+                        if (
+                            not _is_safe_clip_id(clip_id)
+                            or _safe_child_path(clips_dir, f"{clip_id}{ext}") is None
+                        ):
+                            errors.append(
+                                {
+                                    "phase": "download",
+                                    "clip_id": clip_id,
+                                    "source": src.name,
+                                    "error": "Unsafe clip id from the provider; skipped",
+                                }
+                            )
+                            continue
 
                         # Skip if already downloaded
                         if skip_existing and clip_path.exists() and clip_path.stat().st_size > 1024:
@@ -442,43 +458,46 @@ class DirectClipSearch(BaseTool):
                             collected_for_query += 1
                             continue
 
-                        # Download
+                        # Download to a sibling ".part" file and move it into
+                        # place only once it is complete, so an interrupted
+                        # download never looks finished to skip_existing.
+                        part_path = clip_path.with_name(f"{clip_path.name}.part")
                         try:
-                            with _requests_deadline(deadline):
-                                src.download(cand, clip_path)
-                        except _DeadlineExceeded:
-                            return timeout_result(
-                                phase="download",
-                                query=query,
-                                source=src.name,
-                                clip_id=clip_id,
-                            )
-                        except Exception as e:
-                            errors.append(
-                                {
-                                    "phase": "download",
-                                    "clip_id": clip_id,
-                                    "source": src.name,
-                                    "error": f"{type(e).__name__}: {e}",
-                                }
-                            )
-                            continue
-
-                        if not clip_path.exists() or clip_path.stat().st_size < 1024:
-                            errors.append(
-                                {
-                                    "phase": "download",
-                                    "clip_id": clip_id,
-                                    "source": src.name,
-                                    "error": "Download produced empty or tiny file",
-                                }
-                            )
                             try:
-                                if clip_path.exists():
-                                    clip_path.unlink()
-                            except OSError:
-                                pass
-                            continue
+                                with _requests_deadline(deadline):
+                                    src.download(cand, part_path)
+                            except _DeadlineExceeded:
+                                return timeout_result(
+                                    phase="download",
+                                    query=query,
+                                    source=src.name,
+                                    clip_id=clip_id,
+                                )
+                            except Exception as e:
+                                errors.append(
+                                    {
+                                        "phase": "download",
+                                        "clip_id": clip_id,
+                                        "source": src.name,
+                                        "error": f"{type(e).__name__}: {e}",
+                                    }
+                                )
+                                continue
+
+                            if not part_path.exists() or part_path.stat().st_size < 1024:
+                                errors.append(
+                                    {
+                                        "phase": "download",
+                                        "clip_id": clip_id,
+                                        "source": src.name,
+                                        "error": "Download produced empty or tiny file",
+                                    }
+                                )
+                                continue
+
+                            os.replace(part_path, clip_path)
+                        finally:
+                            _discard_partial(part_path)
 
                         downloaded_record = {
                             "clip_id": clip_id,
@@ -585,6 +604,46 @@ def _guess_ext(cand) -> str:
     if ext in known:
         return ".jpg" if ext == ".jpeg" else ext
     return ".mp4" if cand.kind == "video" else ".jpg"
+
+
+def _is_safe_clip_id(clip_id: str) -> bool:
+    """Whether a provider clip id is safe to use as a file name.
+
+    Same rule as ``corpus_builder._is_safe_clip_id``: no separators, no
+    ``..``, no drive colon, no control characters.
+    """
+    if not clip_id or not isinstance(clip_id, str):
+        return False
+    if "\x00" in clip_id:
+        return False
+    if any(sep in clip_id for sep in ("/", "\\", ":")) or ".." in clip_id:
+        return False
+    if any(ord(c) < 32 or ord(c) == 127 for c in clip_id):
+        return False
+    stripped = clip_id.strip()
+    if not stripped or stripped in {".", ".."}:
+        return False
+    return True
+
+
+def _safe_child_path(parent_dir: Path, name: str) -> Path | None:
+    """Resolve ``parent_dir / name``, or None if it would leave ``parent_dir``."""
+    try:
+        resolved_parent = Path(parent_dir).resolve()
+        candidate = (Path(parent_dir) / name).resolve()
+        if candidate.is_relative_to(resolved_parent) and candidate != resolved_parent:
+            return candidate
+    except (ValueError, RuntimeError, OSError):
+        return None
+    return None
+
+
+def _discard_partial(part_path: Path) -> None:
+    """Remove an unfinished download, if one is left."""
+    try:
+        part_path.unlink(missing_ok=True)
+    except OSError:
+        pass
 
 
 def remaining_seconds(deadline: float) -> float:

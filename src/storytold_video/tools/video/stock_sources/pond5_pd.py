@@ -21,8 +21,9 @@ What Pond5 Public Domain is good for
 from __future__ import annotations
 
 import logging
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Any
+from urllib.parse import urlparse
 
 from .base import Candidate, SearchFilters
 
@@ -34,6 +35,11 @@ _LICENSE = "Public domain (CC0 equivalent, Pond5 Public Domain Project)"
 
 # Pond5 public domain items are tagged with specific collection IDs
 _VIDEO_EXTENSIONS = {".mp4", ".mov", ".avi", ".wmv", ".webm", ".mpg", ".mpeg"}
+_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".gif", ".tif", ".tiff", ".webp"}
+_AUDIO_EXTENSIONS = {".mp3", ".wav", ".aif", ".aiff", ".flac", ".ogg", ".m4a"}
+_VIDEO_TYPES = {"video", "videos", "footage"}
+_IMAGE_TYPES = {"photo", "photos", "image", "images", "illustration", "illustrations"}
+_AUDIO_TYPES = {"music", "sfx", "audio", "sound", "sound effects"}
 
 
 class Pond5PublicDomainSource:
@@ -125,7 +131,12 @@ class Pond5PublicDomainSource:
             width = int(item.get("w", 0) or item.get("width", 0) or 0)
             height = int(item.get("h", 0) or item.get("height", 0) or 0)
 
-            candidate_kind = "video" if kind != "image" else "image"
+            if kind in ("video", "image"):
+                candidate_kind = kind  # the search already asked for this media type
+            else:
+                candidate_kind = _item_kind(item, preview_url, duration)
+                if candidate_kind is None:
+                    continue  # audio: neither a clip nor a still
             source_url = f"https://www.pond5.com/stock-footage/{item_id}"
 
             out.append(
@@ -165,3 +176,26 @@ class Pond5PublicDomainSource:
                     if chunk:
                         f.write(chunk)
         return out_path
+
+
+def _item_kind(item: dict, file_url: str, duration: float) -> str | None:
+    """Say whether an unfiltered (``kind="any"``) hit is a video or an image.
+
+    Reads a declared media type first, then the file's extension, then
+    whether it has a running time. Returns None for audio.
+    """
+    declared = str(item.get("type", "") or item.get("media_type", "") or "").lower()
+    if declared in _AUDIO_TYPES:
+        return None
+    if declared in _IMAGE_TYPES:
+        return "image"
+    if declared in _VIDEO_TYPES:
+        return "video"
+    ext = PurePosixPath(urlparse(file_url).path).suffix.lower()
+    if ext in _AUDIO_EXTENSIONS:
+        return None
+    if ext in _VIDEO_EXTENSIONS:
+        return "video"
+    if ext in _IMAGE_EXTENSIONS:
+        return "image"
+    return "video" if duration > 0 else "image"

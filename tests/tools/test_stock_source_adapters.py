@@ -214,7 +214,7 @@ def test_stable_url_id_is_deterministic_and_url_specific():
     assert stable_url_id(url) != stable_url_id("https://example.test/media/landing.mp4")
 
 
-@pytest.mark.parametrize("adapter", ["esa.py", "noaa.py", "loc.py"])
+@pytest.mark.parametrize("adapter", ["esa.py", "noaa.py", "loc.py", "jaxa.py"])
 def test_url_backed_adapters_do_not_use_randomized_python_hash(adapter):
     source = (PACKAGE_DIR / "tools" / "video" / "stock_sources" / adapter).read_text(
         encoding="utf-8"
