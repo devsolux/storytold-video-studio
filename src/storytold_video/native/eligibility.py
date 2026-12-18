@@ -22,6 +22,7 @@ Chain of evidence for one app:
 from __future__ import annotations
 
 import os
+import stat
 from collections.abc import Iterable, Mapping
 from datetime import datetime, timedelta
 from functools import lru_cache
@@ -34,16 +35,50 @@ from storytold_video.native.registration import direct_registration_command, dis
 
 
 @lru_cache(maxsize=64)
-def _identity_cached(path: str, size: int, mtime_ns: int, inode: int) -> dict[str, Any]:
+def _identity_cached(path: str, key: tuple[tuple[int, ...], ...]) -> dict[str, Any]:
     return binary_identity(path)
+
+
+def _stat_key(st: os.stat_result) -> tuple[int, ...]:
+    # Mode and link count feed the hygiene problems; ctime moves on chmod, link and rename.
+    return (
+        st.st_dev,
+        st.st_ino,
+        st.st_mode,
+        st.st_nlink,
+        st.st_size,
+        st.st_mtime_ns,
+        st.st_ctime_ns,
+    )
 
 
 def _identity(path: str) -> dict[str, Any]:
     try:
-        st = os.stat(path)
-    except OSError:
+        st = os.lstat(path)
+        key = (_stat_key(st),) + ((_stat_key(os.stat(path)),) if stat.S_ISLNK(st.st_mode) else ())
+    except (OSError, ValueError):  # missing, dangling, or a path the OS refuses (NUL byte)
         return binary_identity(path)
-    return dict(_identity_cached(path, st.st_size, st.st_mtime_ns, st.st_ino))
+    return dict(_identity_cached(path, key))
+
+
+def _launch(reg: dict[str, Any]) -> tuple[Any, ...]:
+    """What a registration makes the host start: transport, command and args."""
+    args = reg.get("args")
+    return (
+        reg.get("transport") or "stdio",
+        reg.get("command"),
+        None if args is None else tuple(args),
+    )
+
+
+def _describe(reg: dict[str, Any]) -> str:
+    kind = "direct" if reg["direct"] else "indirect"
+    if reg["direct"]:
+        kind += ", compliant" if reg["compliant"] else ", non-compliant"
+    what = (
+        Path(reg["command"]).name if isinstance(reg.get("command"), str) else reg.get("transport")
+    )
+    return f"{reg['host']} ({kind}: `{what}`)"
 
 
 def _blocker(code: str, message: str, fix: str | None = None) -> dict[str, str]:
@@ -105,6 +140,24 @@ def app_status(
                 f"Optionally add a direct registration under another name: `{direct_registration_command(app, None, catalog, name=app + '-direct')}`",
             )
         )
+    if chosen:
+        # The host connects one registration per server name, chosen by its own scope precedence
+        # (Claude Code: local > project > user), and the inventory names only the server. Every
+        # registration under that name must launch the same thing, or the live server cannot be
+        # tied to the binary judged here.
+        namesakes = [r for r in registrations if r["server"] == chosen["server"]]
+        if len({_launch(r) for r in namesakes}) > 1:
+            blockers.append(
+                _blocker(
+                    "registration_ambiguous",
+                    f"Server `{chosen['server']}` is registered differently in "
+                    + ", ".join(_describe(r) for r in namesakes)
+                    + "; the host connects only one of them, so the connected server cannot be "
+                    "tied to the reviewed binary.",
+                    f"After approval, make every `{chosen['server']}` registration the same direct "
+                    f"catalog launch (`{fix_register}`), or remove or rename the others.",
+                )
+            )
 
     identity = None
     if chosen:
@@ -114,6 +167,11 @@ def app_status(
             catalog.identify(identity["sha256"]) if identity.get("sha256") else None
         )
         reviewed = identity["reviewed"]
+        # A reviewed hash of another app (a GridCraft build saved as filmcraft-cli) says nothing
+        # about this app's version or launch rules.
+        wrong_app = reviewed if reviewed and reviewed.get("app") != app else None
+        if wrong_app:
+            reviewed = identity["reviewed"] = None
         obs["executable"] = {
             "value": "present" if identity["present"] else "absent",
             "path": identity["path"],
@@ -129,6 +187,11 @@ def app_status(
             "pinned_release": row["release"]["version"],
             "freshness": "observed",
         }
+        if wrong_app:
+            obs["version"]["identified_as"] = {
+                "app": wrong_app.get("app"),
+                "version": wrong_app.get("version"),
+            }
         if not chosen["compliant"]:
             blockers.append(
                 _blocker(
@@ -141,7 +204,18 @@ def app_status(
             blockers.append(_blocker("not_installed", f"{identity['path']} is missing."))
         elif identity["problems"]:
             blockers.append(_blocker("binary_untrusted", "; ".join(identity["problems"])))
-        if not reviewed:
+        if wrong_app:
+            other = catalog.apps.get(wrong_app.get("app"), {}).get("name") or wrong_app.get("app")
+            blockers.append(
+                _blocker(
+                    "binary_wrong_app",
+                    f"{identity['path']} is the reviewed {other} {wrong_app.get('version')} binary, "
+                    f"not {row['name']}; it is never routed as {row['name']}.",
+                    f"Install the reviewed release {row['release']['tag']} from {row['repository']}/releases "
+                    "and register that binary.",
+                )
+            )
+        elif not reviewed:
             blockers.append(
                 _blocker(
                     "version_unverified",

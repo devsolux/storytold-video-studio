@@ -65,8 +65,18 @@ FORWARDERS = {
 }
 
 
-def host_configs(env: Mapping[str, str], cwd: Path, home: Path) -> list[tuple[str, Path, str]]:
-    """Static registration sources, user scope first (as Storytold's doctor reads them)."""
+ConfigKey = str | tuple[str, ...]
+
+
+def host_configs(
+    env: Mapping[str, str], cwd: Path, home: Path
+) -> list[tuple[str, Path, ConfigKey]]:
+    """Static registration sources, user scope first (as Storytold's doctor reads them).
+
+    Local divergence: Claude Code's local scope (``projects[<cwd>].mcpServers`` in
+    ``~/.claude.json``) is read too, because it outranks the project and user scopes in
+    that host; a server name registered differently there must not go unseen.
+    """
     codex_home = Path(env["CODEX_HOME"]) if env.get("CODEX_HOME") else home / ".codex"
     claude_home = Path(env["CLAUDE_CONFIG_DIR"]) if env.get("CLAUDE_CONFIG_DIR") else home
     return [
@@ -74,6 +84,7 @@ def host_configs(env: Mapping[str, str], cwd: Path, home: Path) -> list[tuple[st
         ("claude_user", claude_home / ".claude.json", "mcpServers"),
         ("codex_project", cwd / ".codex" / "config.toml", "mcp_servers"),
         ("claude_project", cwd / ".mcp.json", "mcpServers"),
+        ("claude_local", claude_home / ".claude.json", ("projects", str(cwd), "mcpServers")),
     ]
 
 
@@ -83,8 +94,12 @@ def _string_list(value: object) -> list[str] | None:
     )
 
 
-def read_registrations(path: Path, key: str) -> dict[str, dict[str, Any]]:
-    """Server name -> {transport, command, args} from one TOML or JSON host config."""
+def read_registrations(path: Path, key: ConfigKey) -> dict[str, dict[str, Any]]:
+    """Server name -> {transport, command, args} from one TOML or JSON host config.
+
+    ``key`` is the servers table, or a path to it (``("projects", <cwd>, "mcpServers")``);
+    a missing table on the way means no registrations.
+    """
     if path.stat().st_size > MAX_CONFIG:
         raise ValueError("host config exceeds the size limit")
     data = path.read_bytes()
@@ -101,9 +116,15 @@ def read_registrations(path: Path, key: str) -> dict[str, dict[str, Any]]:
         ) from None
     if not isinstance(parsed, dict):
         raise ValueError("host config must be an object/table")
-    servers = parsed.get(key, {})
-    if not isinstance(servers, dict):
-        raise ValueError(f"{key} must be an object/table")
+    servers: Any = parsed
+    for part in (key,) if isinstance(key, str) else key:
+        servers = servers.get(part, {})
+        if not isinstance(servers, dict):
+            # Name the table without the folder path (the message lands in results).
+            raise ValueError(
+                f"{key if isinstance(key, str) else '.'.join((key[0], '<this folder>', key[-1]))} "
+                "must be an object/table"
+            )
     out: dict[str, dict[str, Any]] = {}
     for name, row in servers.items():
         if not isinstance(row, dict):
@@ -157,6 +178,11 @@ def classify(
         return result
     if not isinstance(command, str):
         result["problems"].append("registration has no command")
+        return result
+    if "\x00" in command or any("\x00" in a for a in args or []):
+        # No host can launch it, and the OS refuses the path: unusable, never stat'ed.
+        result["app"] = catalog.app_for_executable(command.replace("\x00", ""))
+        result["problems"].append("command or args contain a NUL byte; the host cannot launch it")
         return result
     app = catalog.app_for_executable(command)
     base = Path(command).name.lower()

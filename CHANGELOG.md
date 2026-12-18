@@ -59,6 +59,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   failing after it.
 - DashScope transcription stops at once on a canceled or unknown task instead of polling
   until the timeout.
+- Native status blocks an app (`registration_ambiguous`) when one server name is registered
+  to launch different things in different host scopes, Claude's local scope
+  (`~/.claude.json` → `projects[<cwd>].mcpServers`) now included: the host connects only one
+  of them, so the live server could not be tied to the binary that was checked. A reviewed
+  binary of another app saved under an app's executable name is blocked
+  (`binary_wrong_app`), the binary-identity cache notices permission changes and new hard
+  links, and a NUL byte in a registered command blocks that app instead of crashing Discover.
 
 ## [1.3.0] - 2026-12-17
 

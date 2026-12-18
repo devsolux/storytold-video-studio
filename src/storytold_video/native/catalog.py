@@ -134,6 +134,11 @@ class NativeCatalog:
                 parse_version(row.get("version")) is not None,
                 f"reviewed binary {digest[:12]} lacks a version",
             )
+            # Identity is judged per app: a hash must say which app's release it is.
+            _require(
+                row.get("app") in known,
+                f"reviewed binary {digest[:12]} names no app of the reviewed catalog",
+            )
 
     # -- launch rules ---------------------------------------------------------------
     def honours_roots(self, app: str, version: object) -> bool:
@@ -233,6 +238,9 @@ def binary_identity(
         st = p.lstat()
     except OSError:
         out["problems"].append("missing")
+        return out
+    except ValueError:  # e.g. an embedded NUL byte: no file can have this path
+        out["problems"].append("invalid path")
         return out
     if stat.S_ISLNK(st.st_mode):
         out["problems"].append("symlinked executable; register the real file")
