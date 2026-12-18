@@ -108,9 +108,14 @@ def read_events(project_dir: Path | str, limit: int | None = None) -> list[dict[
                 if not line:
                     continue
                 try:
-                    events.append(json.loads(line))
+                    event = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                # Readers call .get() on every event: a line holding any
+                # other JSON value (a list, a string) is as malformed as one
+                # that does not parse.
+                if isinstance(event, dict):
+                    events.append(event)
     except OSError:
         return []
     if limit is not None:

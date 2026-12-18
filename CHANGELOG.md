@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The Backlot board no longer fails with a server error when a project file is valid JSON
+  of an unexpected shape (a `null` scene-plan `metadata`, scene times written as strings,
+  `script.sections` as an object, a checkpoint's `artifacts` as a list, a non-string asset
+  `path`, or an `events.jsonl` line that is not an object): the affected card or field is
+  left empty and the rest of the board renders, as `load_board_state` promises.
+
 ## [1.3.0] - 2026-12-17
 
 ### Added

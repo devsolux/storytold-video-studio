@@ -520,3 +520,75 @@ class TestStoryboardVisualSelection:
         assert card["visual"]["exists"] is True
         assert card["visual"]["path"].endswith("real.png")
         assert [t["path"].split("/")[-1] for t in card["takes"]] == ["real.png"]
+
+
+class TestMalformedFieldsDegrade:
+    """Valid JSON with the wrong shape degrades the board; it never raises."""
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            {"artifacts/scene_plan.json": {"scenes": [{"id": "s1"}], "metadata": None}},
+            {
+                "artifacts/scene_plan.json": {
+                    "scenes": [{"id": "s1", "start_seconds": "0", "end_seconds": "5"}]
+                },
+                "artifacts/script.json": {
+                    "sections": [{"id": "x", "start_seconds": 0, "end_seconds": 5}]
+                },
+            },
+            {
+                "artifacts/scene_plan.json": {
+                    "scenes": [{"id": "s1", "start_seconds": 0, "end_seconds": 5}]
+                },
+                "artifacts/script.json": {"sections": {"a": 1}},
+            },
+            {
+                "checkpoint_script.json": {
+                    "stage": "script",
+                    "status": "completed",
+                    "artifacts": ["x"],
+                }
+            },
+            {"checkpoint_script.json": {"stage": "script", "status": "completed", "metadata": [1]}},
+            {
+                "artifacts/scene_plan.json": {"scenes": [{"id": "s1"}]},
+                "artifacts/asset_manifest.json": {
+                    "assets": [{"id": "a", "scene_id": "s1", "path": 3}]
+                },
+            },
+        ],
+        ids=[
+            "scene-plan-metadata-null",
+            "scene-times-are-strings",
+            "script-sections-is-object",
+            "checkpoint-artifacts-is-list",
+            "checkpoint-metadata-is-list",
+            "asset-path-is-number",
+        ],
+    )
+    def test_board_state_does_not_raise(self, projects_root, files):
+        p = _make_project(projects_root, "odd")
+        for rel, data in files.items():
+            _write(p / rel, data)
+        state = load_board_state(p)
+        assert state["project_id"] == "odd"
+
+    def test_string_times_give_no_duration(self, projects_root):
+        p = _make_project(projects_root, "odd")
+        _write(
+            p / "artifacts" / "scene_plan.json",
+            {"scenes": [{"id": "s1", "start_seconds": "0", "end_seconds": "5"}]},
+        )
+        card = load_board_state(p)["storyboard"]["scenes"][0]
+        assert card["duration_seconds"] is None
+
+    def test_non_object_event_lines_are_skipped(self, projects_root):
+        p = _make_project(projects_root, "odd")
+        _write(p / "artifacts" / "scene_plan.json", {"scenes": [{"id": "s1"}]})
+        (p / "events.jsonl").write_text(
+            '[1, 2]\n"text"\n{"event": "start", "scene_id": "s1", "tool": "t"}\n',
+            encoding="utf-8",
+        )
+        card = load_board_state(p)["storyboard"]["scenes"][0]
+        assert card["generating"] is True

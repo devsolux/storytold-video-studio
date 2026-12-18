@@ -58,6 +58,23 @@ def _read_json(path: Path) -> dict | None:
         return None
 
 
+def _as_dict(value: Any) -> dict:
+    """``value`` when it is a JSON object, else an empty one."""
+    return value if isinstance(value, dict) else {}
+
+
+def _as_list(value: Any) -> list:
+    """``value`` when it is a JSON array, else an empty one."""
+    return value if isinstance(value, list) else []
+
+
+def _num(value: Any) -> float | None:
+    """A JSON number as a float; None for anything else (strings, bools, null)."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return float(value)
+
+
 def _rel(project_dir: Path, path: Path) -> str:
     """Project-relative POSIX path for media URLs."""
     try:
@@ -178,7 +195,9 @@ def _build_stage_rail(
             "cost_snapshot": cp.get("cost_snapshot") if cp else None,
             "error": cp.get("error") if cp else None,
             "human_approved": cp.get("human_approved") if cp else None,
-            "partial_progress": (cp.get("metadata") or {}).get("partial_progress") if cp else None,
+            "partial_progress": (
+                _as_dict(cp.get("metadata")).get("partial_progress") if cp else None
+            ),
             "versions": len(versions) + (1 if cp else 0),
             # Chronological status trail (history + current) — powers replay.
             "history_entries": (
@@ -206,7 +225,7 @@ def _build_stage_rail(
             "gated": False,
             "produces": [
                 str(artifact_name)
-                for artifact_name in (cp.get("artifacts") or {})
+                for artifact_name in _as_dict(cp.get("artifacts"))
                 if isinstance(artifact_name, str) and artifact_name
             ],
             "status": cp.get("status") or "unknown",
@@ -267,7 +286,7 @@ def _collect_artifacts(project_dir: Path, checkpoints: dict[str, dict]) -> dict[
             artifacts["decision_log"] = data
     # Backfill from checkpoint-embedded artifacts.
     for cp in checkpoints.values():
-        for name, value in (cp.get("artifacts") or {}).items():
+        for name, value in _as_dict(cp.get("artifacts")).items():
             if name not in artifacts:
                 resolved = _resolve_artifact(project_dir, value)
                 if resolved is not None:
@@ -316,7 +335,9 @@ def _asset_entry(project_dir: Path, asset: dict) -> dict:
     not-servable (exists=False): /media only serves within the project, and
     a bare-filename fallback path would 404 or hit the wrong file.
     """
-    raw_path = asset.get("path") or ""
+    raw_path = asset.get("path")
+    if not isinstance(raw_path, str):
+        raw_path = ""
     resolved = _resolve_asset_path(project_dir, raw_path)
     if resolved is not None:
         try:
@@ -391,18 +412,19 @@ def _find_scene_snapshot(project_dir: Path, scene_id: str) -> dict | None:
 
 def _find_script_section(scene: dict, sections: list[dict]) -> dict | None:
     """Join scene → script section by id, falling back to timing overlap."""
+    sections = [s for s in sections if isinstance(s, dict)]
     sid = scene.get("script_section_id")
     if sid:
         for s in sections:
             if s.get("id") == sid:
                 return s
-    start = scene.get("start_seconds")
-    end = scene.get("end_seconds")
+    start = _num(scene.get("start_seconds"))
+    end = _num(scene.get("end_seconds"))
     if start is None or end is None:
         return None
     best, best_overlap = None, 0.0
     for s in sections:
-        s0, s1 = s.get("start_seconds"), s.get("end_seconds")
+        s0, s1 = _num(s.get("start_seconds")), _num(s.get("end_seconds"))
         if s0 is None or s1 is None:
             continue
         overlap = min(end, s1) - max(start, s0)
@@ -420,8 +442,8 @@ def _build_storyboard(
     scene_plan = artifacts.get("scene_plan")
     if not scene_plan or not isinstance(scene_plan.get("scenes"), list):
         return None
-    sections = (artifacts.get("script") or {}).get("sections") or []
-    manifest_assets = (artifacts.get("asset_manifest") or {}).get("assets") or []
+    sections = _as_list(_as_dict(artifacts.get("script")).get("sections"))
+    manifest_assets = _as_list(_as_dict(artifacts.get("asset_manifest")).get("assets"))
 
     def scene_key(value: Any) -> str:
         # 0 is a legitimate scene id — only None/absent collapses to "".
@@ -465,6 +487,7 @@ def _build_storyboard(
             continue
         sid = scene_key(scene.get("id"))
         section = _find_script_section(scene, sections)
+        start, end = _num(scene.get("start_seconds")), _num(scene.get("end_seconds"))
         scene_assets = assets_by_scene.get(sid, [])
         visuals = [
             a for a in scene_assets if a["type"] in ("image", "video", "diagram", "animation")
@@ -494,10 +517,7 @@ def _build_storyboard(
                 "start_seconds": scene.get("start_seconds"),
                 "end_seconds": scene.get("end_seconds"),
                 "duration_seconds": (
-                    max(0, (scene.get("end_seconds") or 0) - (scene.get("start_seconds") or 0))
-                    if scene.get("end_seconds") is not None
-                    and scene.get("start_seconds") is not None
-                    else None
+                    max(0, end - start) if start is not None and end is not None else None
                 ),
                 "hero_moment": bool(scene.get("hero_moment")),
                 "shot_language": scene.get("shot_language"),
@@ -515,9 +535,9 @@ def _build_storyboard(
             }
         )
 
-    total = scene_plan.get("metadata", {}).get("total_duration_seconds")
+    total = _as_dict(scene_plan.get("metadata")).get("total_duration_seconds")
     if total is None and cards:
-        ends = [c["end_seconds"] for c in cards if c["end_seconds"] is not None]
+        ends = [e for e in (_num(c["end_seconds"]) for c in cards) if e is not None]
         total = max(ends) if ends else None
     return {
         "scenes": cards,
