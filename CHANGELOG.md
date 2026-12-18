@@ -102,6 +102,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   tools no longer count as video or image generation coverage at preflight.
 - Failed or timed-out screen recordings are reported as failures, and macOS recording
   captures the screen (not the camera) and the microphone, reporting audio as captured.
+- `video_downloader` gives each download its own file names, so a second URL into the same
+  folder no longer returns the first video or its subtitles, and an unknown duration (a live
+  stream) no longer bypasses `max_duration_seconds` (`0` disables the limit).
+  `video_analyzer` fails when no step succeeded and passes on model-download approval
+  requests from the steps it runs.
 
 ## [1.3.0] - 2026-12-17
 

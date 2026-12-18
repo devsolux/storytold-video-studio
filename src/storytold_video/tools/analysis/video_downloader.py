@@ -8,6 +8,7 @@ at analysis quality (720p), not production quality.
 from __future__ import annotations
 
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -83,7 +84,11 @@ class VideoDownloader(BaseTool):
             "max_duration_seconds": {
                 "type": "integer",
                 "default": 600,
-                "description": "Reject videos longer than this (safety limit)",
+                "description": (
+                    "Reject videos longer than this (safety limit). A video whose duration "
+                    "is unknown (a live stream, or a site that reports none) is rejected "
+                    "too; 0 disables the limit."
+                ),
             },
         },
     }
@@ -174,6 +179,7 @@ class VideoDownloader(BaseTool):
                     "like_count": info.get("like_count", 0),
                     "resolution": f"{info.get('width', 0)}x{info.get('height', 0)}",
                     "fps": info.get("fps", 0),
+                    "is_live": bool(info.get("is_live")),
                 }
         except Exception as e:
             return {"error": str(e), "title": "", "duration": 0}
@@ -192,14 +198,30 @@ class VideoDownloader(BaseTool):
         # Step 1: Always get metadata first
         metadata = self._extract_metadata(url)
 
-        # Check duration limit
-        duration = metadata.get("duration", 0)
-        if duration and duration > max_duration:
+        # Check duration limit. An unknown duration (a live stream, a site that
+        # reports none, a failed metadata call) cannot be shown to be within it.
+        duration = metadata.get("duration") or 0
+        if max_duration and duration > max_duration:
             return ToolResult(
                 success=False,
                 error=(
                     f"Video is {duration}s, exceeds max_duration_seconds={max_duration}. "
                     f"Increase the limit or use a shorter video."
+                ),
+                data={"metadata": metadata, "platform": platform},
+            )
+        downloads_media = dl_format in ("video", "audio_only")
+        if downloads_media and max_duration and (metadata.get("is_live") or not duration):
+            reason = "it is a live stream" if metadata.get("is_live") else "none was reported"
+            if metadata.get("error"):
+                reason = f"metadata extraction failed: {metadata['error']}"
+            return ToolResult(
+                success=False,
+                error=(
+                    f"Video duration is unknown ({reason}), so the "
+                    f"max_duration_seconds={max_duration} limit cannot be checked. "
+                    "Nothing was downloaded. Pass max_duration_seconds=0 to download "
+                    "without a limit."
                 ),
                 data={"metadata": metadata, "platform": platform},
             )
@@ -220,14 +242,17 @@ class VideoDownloader(BaseTool):
         video_path = None
         audio_path = None
         subtitle_path = None
+        # Every call writes under its own name: yt-dlp does not overwrite an existing
+        # video, so a fixed name returned an earlier URL's file from the same folder.
+        token = uuid.uuid4().hex[:12]
 
         try:
             if dl_format == "video":
-                video_path, audio_path = self._download_video(url, output_dir, max_res)
+                video_path, audio_path = self._download_video(url, output_dir, max_res, token)
             elif dl_format == "audio_only":
-                audio_path = self._download_audio(url, output_dir)
+                audio_path = self._download_audio(url, output_dir, token)
             elif dl_format == "subtitles_only":
-                subtitle_path = self._download_subtitles(url, output_dir)
+                subtitle_path = self._download_subtitles(url, output_dir, token)
         except Exception as e:
             elapsed = time.time() - start
             return ToolResult(
@@ -254,13 +279,14 @@ class VideoDownloader(BaseTool):
         )
 
     def _download_video(
-        self, url: str, output_dir: Path, max_res: str
+        self, url: str, output_dir: Path, max_res: str, token: str
     ) -> tuple[str | None, str | None]:
         """Download video + extract audio track."""
         import yt_dlp
 
         height = self._RES_MAP.get(max_res, 720)
-        video_out = str(output_dir / "reference_video.%(ext)s")
+        stem = f"reference_video_{token}"
+        video_out = str(output_dir / f"{stem}.%(ext)s")
 
         ydl_opts = {
             "format": f"bestvideo[height<={height}]+bestaudio/best[height<={height}]/best",
@@ -271,15 +297,17 @@ class VideoDownloader(BaseTool):
             "no_warnings": True,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
+            info = ydl.extract_info(url, download=True)
 
-        # Find the downloaded video file
-        video_path = self._find_downloaded(output_dir, "reference_video", ["mp4", "mkv", "webm"])
+        # The downloaded file as yt-dlp reports it, else this call's own name.
+        video_path = self._downloaded_path(info, output_dir, stem) or self._find_downloaded(
+            output_dir, stem, ["mp4", "mkv", "webm"]
+        )
 
         # Extract audio separately for transcription
         audio_path = None
         if video_path:
-            audio_out = output_dir / "reference_audio.wav"
+            audio_out = output_dir / f"reference_audio_{token}.wav"
             try:
                 audio_cmd = [
                     "ffmpeg",
@@ -303,11 +331,12 @@ class VideoDownloader(BaseTool):
 
         return video_path, audio_path
 
-    def _download_audio(self, url: str, output_dir: Path) -> str | None:
+    def _download_audio(self, url: str, output_dir: Path, token: str) -> str | None:
         """Download audio only."""
         import yt_dlp
 
-        audio_out = str(output_dir / "reference_audio.%(ext)s")
+        stem = f"reference_audio_{token}"
+        audio_out = str(output_dir / f"{stem}.%(ext)s")
         ydl_opts = {
             "format": "bestaudio/best",
             "postprocessors": [
@@ -323,14 +352,17 @@ class VideoDownloader(BaseTool):
             "no_warnings": True,
         }
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            ydl.download([url])
-        return self._find_downloaded(output_dir, "reference_audio", ["wav", "mp3", "m4a", "opus"])
+            info = ydl.extract_info(url, download=True)
+        return self._downloaded_path(info, output_dir, stem) or self._find_downloaded(
+            output_dir, stem, ["wav", "mp3", "m4a", "opus"]
+        )
 
-    def _download_subtitles(self, url: str, output_dir: Path) -> str | None:
+    def _download_subtitles(self, url: str, output_dir: Path, token: str) -> str | None:
         """Download subtitles only."""
         import yt_dlp
 
-        sub_out = str(output_dir / "reference_subs.%(ext)s")
+        stem = f"reference_subs_{token}"
+        sub_out = str(output_dir / f"{stem}.%(ext)s")
         ydl_opts = {
             "writesubtitles": True,
             "writeautomaticsub": True,
@@ -347,7 +379,21 @@ class VideoDownloader(BaseTool):
                 ydl.download([url])
         except Exception:
             pass
-        return self._find_downloaded(output_dir, "reference_subs", ["srt", "vtt", "ass"])
+        return self._find_downloaded(output_dir, stem, ["srt", "vtt", "ass"])
+
+    @staticmethod
+    def _downloaded_path(info: Any, output_dir: Path, stem: str) -> str | None:
+        """The final file yt-dlp reports for this call (after merging/post-processing)."""
+        if not isinstance(info, dict):
+            return None
+        for item in info.get("requested_downloads") or []:
+            path = item.get("filepath") if isinstance(item, dict) else None
+            if path and Path(path).is_file() and Path(path).name.startswith(stem):
+                return str(path)
+        path = info.get("filepath")
+        if path and Path(path).is_file() and Path(path).name.startswith(stem):
+            return str(path)
+        return None
 
     def _find_downloaded(self, output_dir: Path, prefix: str, extensions: list[str]) -> str | None:
         """Find a downloaded file by prefix and possible extensions."""

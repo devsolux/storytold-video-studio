@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import time
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -158,7 +159,10 @@ class VideoAnalyzer(BaseTool):
         if inputs.get("output_dir"):
             output_dir = Path(inputs["output_dir"])
         else:
-            output_dir = PROJECTS_DIR / "_analysis" / f"analysis_{int(time.time())}"
+            # Unique per run: two analyses started in the same second used to share it.
+            output_dir = (
+                PROJECTS_DIR / "_analysis" / f"analysis_{int(time.time())}_{uuid.uuid4().hex[:8]}"
+            )
         output_dir.mkdir(parents=True, exist_ok=True)
 
         platform = self._detect_platform(source)
@@ -192,6 +196,14 @@ class VideoAnalyzer(BaseTool):
         # Track what succeeded and what failed
         steps_completed = []
         steps_failed = []
+        # Model-download approvals a nested tool asked for (see model_downloads.gate).
+        authorization_required: list[dict] = []
+
+        def record_failure(step: str, result: ToolResult) -> None:
+            steps_failed.append(f"{step}: {result.error or 'failed'}")
+            request = (result.data or {}).get("authorization_required")
+            if request:
+                authorization_required.append(request)
 
         # ─── STEP 1: Get metadata + download (if URL) ───
         video_path = None
@@ -241,7 +253,7 @@ class VideoAnalyzer(BaseTool):
                     if video_path:
                         steps_completed.append("download")
                 else:
-                    steps_failed.append(f"download: {dl_result.error}")
+                    record_failure("download", dl_result)
             except Exception as e:
                 steps_failed.append(f"download: {e}")
         else:
@@ -306,6 +318,8 @@ class VideoAnalyzer(BaseTool):
                         "word_count": transcript_data.get("word_count", 0),
                     }
                     steps_completed.append("transcript_youtube")
+                else:
+                    record_failure("transcript_youtube", tf_result)
             except Exception as e:
                 steps_failed.append(f"transcript_youtube: {e}")
 
@@ -334,6 +348,8 @@ class VideoAnalyzer(BaseTool):
                         metadata = dl_result.data.get("metadata", {})
                         brief["source"]["title"] = metadata.get("title", "")
                         brief["source"]["duration_seconds"] = metadata.get("duration", 0)
+                else:
+                    record_failure("download_for_whisper", dl_result)
             except Exception as e:
                 steps_failed.append(f"download_for_whisper: {e}")
 
@@ -374,6 +390,8 @@ class VideoAnalyzer(BaseTool):
                     }
                     transcript_data = brief["narration_transcript"]
                     steps_completed.append("transcript_whisper")
+                else:
+                    record_failure("transcript_whisper", tr_result)
             except Exception as e:
                 steps_failed.append(f"transcript_whisper: {e}")
 
@@ -385,12 +403,12 @@ class VideoAnalyzer(BaseTool):
                 "steps_failed": steps_failed,
                 "duration_seconds": round(time.time() - start, 2),
             }
-            self._save_brief(brief, output_dir)
-            return ToolResult(
-                success=True,
-                data=brief,
-                artifacts=[str(output_dir / "video_analysis_brief.json")],
-                duration_seconds=round(time.time() - start, 2),
+            return self._finish(
+                brief,
+                output_dir,
+                [str(output_dir / "video_analysis_brief.json")],
+                authorization_required,
+                start,
             )
 
         # ─── STEP 3: Scene detection (standard + deep) ───
@@ -411,6 +429,8 @@ class VideoAnalyzer(BaseTool):
                 if sd_result.success:
                     scenes = sd_result.data.get("scenes", [])
                     steps_completed.append("scene_detect")
+                else:
+                    record_failure("scene_detect", sd_result)
             except Exception as e:
                 steps_failed.append(f"scene_detect: {e}")
 
@@ -492,6 +512,8 @@ class VideoAnalyzer(BaseTool):
                             }
                         )
                     steps_completed.append("keyframes")
+                else:
+                    record_failure("keyframes", fs_result)
             except Exception as e:
                 steps_failed.append(f"keyframes: {e}")
         elif video_path and not scenes:
@@ -521,6 +543,8 @@ class VideoAnalyzer(BaseTool):
                             }
                         )
                     steps_completed.append("keyframes_uniform")
+                else:
+                    record_failure("keyframes_uniform", fs_result)
             except Exception as e:
                 steps_failed.append(f"keyframes_uniform: {e}")
 
@@ -548,6 +572,8 @@ class VideoAnalyzer(BaseTool):
                         "has_energy_data": True,
                     }
                     steps_completed.append("audio_energy")
+                else:
+                    record_failure("audio_energy", ae_result)
             except Exception as e:
                 steps_failed.append(f"audio_energy: {e}")
 
@@ -610,19 +636,39 @@ class VideoAnalyzer(BaseTool):
             "duration_seconds": round(time.time() - start, 2),
         }
 
-        self._save_brief(brief, output_dir)
-
-        elapsed = time.time() - start
         artifacts = [str(output_dir / "video_analysis_brief.json")]
         if keyframe_dir.exists():
             artifacts.append(str(keyframe_dir))
+        return self._finish(brief, output_dir, artifacts, authorization_required, start)
 
-        return ToolResult(
-            success=True,
-            data=brief,
-            artifacts=artifacts,
-            duration_seconds=round(elapsed, 2),
-        )
+    def _finish(
+        self,
+        brief: dict,
+        output_dir: Path,
+        artifacts: list[str],
+        authorization_required: list[dict],
+        start: float,
+    ) -> ToolResult:
+        """Save the brief; fail when no step succeeded; surface nested approval requests."""
+        meta = brief["_analysis_meta"]
+        if authorization_required:
+            meta["authorization_required"] = authorization_required
+        self._save_brief(brief, output_dir)
+        data = dict(brief)
+        if authorization_required:
+            data["authorization_required"] = authorization_required
+        elapsed = round(time.time() - start, 2)
+        if not meta["steps_completed"]:
+            return ToolResult(
+                success=False,
+                data=data,
+                error=(
+                    "No analysis step succeeded: "
+                    + ("; ".join(meta["steps_failed"]) or "nothing could be analysed")
+                ),
+                duration_seconds=elapsed,
+            )
+        return ToolResult(success=True, data=data, artifacts=artifacts, duration_seconds=elapsed)
 
     # ─── Helpers ───
 
