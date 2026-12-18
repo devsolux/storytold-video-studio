@@ -205,7 +205,9 @@ class Upscale(BaseTool):
             raise ValueError(f"Could not read image: {input_path}")
 
         output, _ = upsampler.enhance(img, outscale=scale)
-        cv2.imwrite(str(output_path), output)
+        # cv2.imwrite reports a failed write (unknown extension, full disk) by returning False.
+        if not cv2.imwrite(str(output_path), output):
+            raise OSError(f"Could not write the upscaled image to {output_path}")
 
         h, w = output.shape[:2]
         return {"output_width": w, "output_height": h}
@@ -254,7 +256,9 @@ class Upscale(BaseTool):
             for frame_file in frame_files:
                 img = cv2.imread(str(frame_file), cv2.IMREAD_UNCHANGED)
                 output, _ = upsampler.enhance(img, outscale=scale)
-                cv2.imwrite(str(upscaled_dir / frame_file.name), output)
+                # A missing frame would end the reassembled image sequence early.
+                if not cv2.imwrite(str(upscaled_dir / frame_file.name), output):
+                    raise OSError(f"Could not write upscaled frame {frame_file.name}")
 
             # Reassemble with ffmpeg, copy audio from original
             reassemble_cmd = [
@@ -281,6 +285,8 @@ class Upscale(BaseTool):
                 str(output_path),
             ]
             self.run_command(reassemble_cmd)
+            if not output_path.is_file():
+                raise OSError(f"ffmpeg wrote no video at {output_path}")
 
         return {"total_frames": total_frames, "fps": fps}
 

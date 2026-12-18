@@ -225,7 +225,12 @@ class FaceRestore(BaseTool):
 
         # Save restored output
         output_path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(output_path), restored_img)
+        # cv2.imwrite reports a failed write (unknown extension, full disk) by returning False.
+        if not cv2.imwrite(str(output_path), restored_img):
+            return ToolResult(
+                success=False,
+                error=f"Could not write the restored image to {output_path}",
+            )
 
         elapsed = time.time() - start
         faces_detected = len(restored_faces) if restored_faces else 0

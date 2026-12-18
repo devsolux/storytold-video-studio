@@ -113,6 +113,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   it used to report success with no clips added.
 - Blank lines in a retrieval corpus index no longer mix up clips, and embeddings are saved
   atomically.
+- Upscaling and face restoration fail when the result cannot be written.
 
 ## [1.3.0] - 2026-12-17
 
