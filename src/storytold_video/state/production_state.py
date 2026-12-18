@@ -62,7 +62,6 @@ APPROVAL_KINDS = (
     "publish",
     "other",
 )
-TERMINAL = {"succeeded", "failed", "cancelled"}
 
 
 class StateError(ValueError):
@@ -365,13 +364,24 @@ class ProductionState:
             if task["status"] != "unknown":
                 raise StateError(f"{task_id} is {task['status']}, not unknown")
             outputs = evidence.get("outputs") or {}
+            # Paths are project-relative or absolute, in the evidence as in expected_outputs.
             present = {
-                p: Path(p).is_file() and (h is None or sha256_file(p) == h)
+                p: (self.project_dir / p).is_file()
+                and (h is None or sha256_file(self.project_dir / p) == h)
                 for p, h in outputs.items()
             }
+            # Evidence for some outputs is not evidence for the task: every
+            # output the task declared must be among the ones checked.
+            checked = {(self.project_dir / p).resolve() for p in outputs}
+            missing = [
+                p
+                for p in task.get("expected_outputs", [])
+                if (self.project_dir / p).resolve() not in checked
+            ]
             job = (evidence.get("native_job") or {}).get("state")
             if (
                 outputs
+                and not missing
                 and all(present.values())
                 and job not in ("failed", "cancelled", "running", "queued")
             ):
@@ -384,7 +394,7 @@ class ProductionState:
             task["attempts"][-1].setdefault("reconciliations", []).append(
                 {
                     "at": _now(),
-                    "evidence": {"outputs": present, "native_job": job},
+                    "evidence": {"outputs": present, "native_job": job, "missing": missing},
                     "verdict": verdict,
                 }
             )
@@ -466,10 +476,22 @@ class ProductionState:
         p = Path(path)
         digest = sha256_file(p)
         with self._edit() as d:
+            # The same current file registered again is the same asset; a revert to
+            # earlier bytes (``supersedes`` names another asset) is a new revision.
             for aid, row in d["assets"].items():
-                if row["sha256"] == digest and row["path"] == str(p):
+                if (
+                    row["sha256"] == digest
+                    and row["path"] == str(p)
+                    and not row.get("superseded_by")
+                    and supersedes in (None, aid)
+                ):
                     return aid
-            aid = f"ast_{digest[:12]}"
+            # Identical bytes at another path, or a revert, must not replace the
+            # row of the asset that already has this digest.
+            base = f"ast_{digest[:12]}"
+            aid, n = base, 2
+            while aid in d["assets"]:
+                aid, n = f"{base}_{n}", n + 1
             revision = 1
             invalidated: dict[str, list[str]] = {"approvals": [], "tasks": []}
             if supersedes:

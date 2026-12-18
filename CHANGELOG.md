@@ -24,6 +24,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the new run does not write (an old thumbnail, tags, chapters or subtitles), so the bundle
   holds only the current deliverable. The `publish_log` is validated before anything is
   written, and a chapter whose start time is not a number is an error, not a crash.
+- A failed production task can be retried again: a second definition of the terminal task
+  states in `production_state.py` had made `failed` final, although `ready()` listed the
+  task as runnable.
+- `ProductionState.reconcile` settles an unknown attempt as succeeded only when the evidence
+  covers every output the task declared in `expected_outputs`, and it reads relative
+  evidence paths against the project folder, as `expected_outputs` are.
+- `ProductionState.register_asset` records a revert to earlier bytes (`supersedes` set) as a
+  new revision, which marks the tasks that used the replaced asset stale, and gives the same
+  bytes at a second path their own asset instead of overwriting the first one's row.
 
 ## [1.3.0] - 2026-12-17
 
