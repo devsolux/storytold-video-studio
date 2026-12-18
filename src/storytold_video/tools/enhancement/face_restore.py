@@ -92,7 +92,7 @@ class FaceRestore(BaseTool):
     }
 
     resource_profile = ResourceProfile(cpu_cores=2, ram_mb=2048, vram_mb=2048, disk_mb=1000)
-    idempotency_key_fields = ["input_path", "model", "fidelity", "upscale"]
+    idempotency_key_fields = ["input_path", "model", "fidelity", "upscale", "bg_upsampler"]
     side_effects = ["writes restored image to output_path"]
     user_visible_verification = [
         "Compare restored face with original for natural appearance",

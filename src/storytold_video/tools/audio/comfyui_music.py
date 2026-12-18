@@ -162,7 +162,18 @@ class ComfyUIMusic(BaseTool):
         network_required=False,
     )
     retry_policy = RetryPolicy(max_retries=1, retryable_errors=["timeout"])
-    idempotency_key_fields = ["prompt", "lyrics", "duration_seconds", "seed"]
+    idempotency_key_fields = [
+        "prompt",
+        "lyrics",
+        "duration_seconds",
+        "seed",
+        "steps",
+        "cfg",
+        "lyrics_strength",
+        "workflow_json",
+        "workflow_path",
+        "output_node",
+    ]
     side_effects = ["writes audio file to output_path"]
     user_visible_verification = ["Listen to generated audio for mood, genre accuracy, and quality"]
 

@@ -92,7 +92,7 @@ class PiperTTS(BaseTool):
         cpu_cores=2, ram_mb=512, vram_mb=0, disk_mb=200, network_required=False
     )
     retry_policy = RetryPolicy(max_retries=1, retryable_errors=[])
-    idempotency_key_fields = ["text", "model", "speaker_id", "length_scale"]
+    idempotency_key_fields = ["text", "model", "speaker_id", "length_scale", "sentence_silence"]
     side_effects = ["writes audio file to output_path"]
     user_visible_verification = ["Listen to generated audio for intelligibility"]
 

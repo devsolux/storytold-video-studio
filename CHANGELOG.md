@@ -117,6 +117,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Subtitles stay well-formed with blank lines inside text, empty or out-of-order words, and
   karaoke cues of more than 100 words; transcript text that would read as an SRT tag (such as
   `<i>`) stays literal.
+- Changing Piper's `sentence_silence`, ComfyUI music's sampling or workflow settings, or face
+  restoration's `bg_upsampler` produces a new file instead of a cached one.
 
 ## [1.3.0] - 2026-12-17
 
