@@ -22,6 +22,7 @@ meaning. Native app downloads (FilmCraft ``tts.downloadVoices``,
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -43,12 +44,44 @@ def hf_cache_dir() -> Path:
     return base / "huggingface" / "hub"
 
 
+# Files that hold model weights in a Hugging Face snapshot (CTranslate2's model.bin included).
+WEIGHT_SUFFIXES = frozenset(
+    {".safetensors", ".bin", ".pt", ".pth", ".ckpt", ".onnx", ".gguf", ".msgpack", ".h5"}
+)
+
+
+def _snapshot_has_weights(snapshot: Path) -> bool:
+    """True when the snapshot holds weights and every one of them is on disk.
+
+    The hub links each snapshot file to a blob only once that blob is complete,
+    so an interrupted first run leaves config files (and perhaps a dangling
+    link) but no readable weights: that is not cached. A sharded checkpoint's
+    index must have every shard it lists.
+    """
+    try:
+        files = [p for p in snapshot.rglob("*") if p.is_symlink() or p.is_file()]
+        weights = [p for p in files if p.suffix in WEIGHT_SUFFIXES]
+        if not weights or not all(p.is_file() for p in weights):
+            return False
+        for index in (p for p in files if p.name.endswith(".index.json")):
+            shards = set(
+                json.loads(index.read_text(encoding="utf-8")).get("weight_map", {}).values()
+            )
+            if not all((index.parent / shard).is_file() for shard in shards):
+                return False
+    except (OSError, ValueError, AttributeError):
+        return False
+    return True
+
+
 def hf_need(repo_id: str) -> Need:
     if Path(repo_id).expanduser().is_dir():  # a local model folder never downloads
         return {"kind": "local_dir", "id": repo_id, "cached": True, "where": repo_id}
     folder = hf_cache_dir() / ("models--" + repo_id.replace("/", "--"))
     snapshots = folder / "snapshots"
-    cached = snapshots.is_dir() and any(any(s.iterdir()) for s in snapshots.iterdir() if s.is_dir())
+    cached = snapshots.is_dir() and any(
+        _snapshot_has_weights(s) for s in snapshots.iterdir() if s.is_dir()
+    )
     return {"kind": "hf", "id": repo_id, "cached": cached, "where": str(folder)}
 
 

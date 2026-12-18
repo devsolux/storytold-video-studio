@@ -50,6 +50,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Negative, NaN and infinite amounts are refused (a negative reservation used to enlarge the
   usable budget), and a reservation that exactly fits is no longer refused for float
   rounding.
+- The model-download gate no longer treats a partly downloaded Hugging Face model as cached:
+  a snapshot counts only when it holds weight files that are all on disk (and every shard a
+  sharded checkpoint's index lists). An interrupted first run used to let the next run
+  download the weights without approval.
 
 ## [1.3.0] - 2026-12-17
 

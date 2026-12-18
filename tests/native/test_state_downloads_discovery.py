@@ -85,6 +85,10 @@ def test_uncached_weights_need_approval_cached_do_not(tmp_path, monkeypatch):
     snap = tmp_path / "hub" / "models--org--some-model" / "snapshots" / "abc"
     snap.mkdir(parents=True)
     (snap / "model_index.json").write_text("{}")
+    # Config files alone are what an interrupted first download leaves behind.
+    assert gate("local_diffusion", inputs) is not None
+    (snap / "unet").mkdir()
+    (snap / "unet" / "diffusion_pytorch_model.safetensors").write_bytes(b"w")
     assert gate("local_diffusion", inputs) is None
     assert (
         required_downloads("piper_tts", {"text": "hi"}) == []
@@ -211,3 +215,37 @@ def test_subprocess_avatar_tools_ask_before_their_repos_fetch_weights(tmp_path, 
     (w2l / "face_detection" / "detection" / "sfd").mkdir(parents=True)
     (w2l / "face_detection" / "detection" / "sfd" / "s3fd.pth").write_bytes(b"x")
     assert required_downloads("lip_sync", {}) == []
+
+
+def test_partial_hub_downloads_are_not_cached(tmp_path, monkeypatch):
+    from storytold_video.state.model_downloads import hf_need
+
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
+    repo = tmp_path / "hub" / "models--org--clip"
+    snap = repo / "snapshots" / "rev"
+    snap.mkdir(parents=True)
+    (snap / "preprocessor_config.json").write_text("{}")
+    (repo / "blobs").mkdir()
+    (repo / "blobs" / "abc.incomplete").write_bytes(b"part")
+    (snap / "model.safetensors").symlink_to(repo / "blobs" / "abc")  # dangling: not finished
+    assert hf_need("org/clip")["cached"] is False
+    (repo / "blobs" / "abc.incomplete").rename(repo / "blobs" / "abc")
+    assert hf_need("org/clip")["cached"] is True
+
+
+def test_a_sharded_checkpoint_needs_every_shard(tmp_path, monkeypatch):
+    import json
+
+    from storytold_video.state.model_downloads import hf_need
+
+    monkeypatch.setenv("HF_HUB_CACHE", str(tmp_path / "hub"))
+    snap = tmp_path / "hub" / "models--org--big" / "snapshots" / "rev"
+    snap.mkdir(parents=True)
+    shards = ["model-00001-of-00002.safetensors", "model-00002-of-00002.safetensors"]
+    (snap / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": {"a": shards[0], "b": shards[1]}})
+    )
+    (snap / shards[0]).write_bytes(b"1")
+    assert hf_need("org/big")["cached"] is False
+    (snap / shards[1]).write_bytes(b"2")
+    assert hf_need("org/big")["cached"] is True
