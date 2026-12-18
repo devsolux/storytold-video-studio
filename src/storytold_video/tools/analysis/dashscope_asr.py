@@ -298,6 +298,12 @@ class DashscopeAsr(BaseTool):
             if status == "FAILED":
                 msg = data.get("output", {}).get("message", "unknown error")
                 raise RuntimeError(f"DashScope ASR task failed: {msg}")
+            if status in ("CANCELED", "UNKNOWN"):
+                # Terminal too: a canceled task never resumes, and UNKNOWN
+                # means DashScope has no such task (e.g. it expired).
+                msg = data.get("output", {}).get("message", "")
+                detail = f": {msg}" if msg else ""
+                raise RuntimeError(f"DashScope ASR task {task_id} ended {status}{detail}")
         raise TimeoutError(f"DashScope ASR task {task_id} did not finish within {timeout_seconds}s")
 
     @staticmethod

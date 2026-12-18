@@ -57,6 +57,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Local CogVideoX, LTX and HunyuanVideo `image_to_video` fails at once with a clear error,
   and the download gate asks for nothing, instead of loading the text-to-video model and
   failing after it.
+- DashScope transcription stops at once on a canceled or unknown task instead of polling
+  until the timeout.
 
 ## [1.3.0] - 2026-12-17
 
