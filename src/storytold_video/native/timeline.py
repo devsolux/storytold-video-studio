@@ -40,10 +40,13 @@ def exact(value: Number) -> Fraction:
         if value != value or value in (float("inf"), float("-inf")):
             raise ValueError("time value must be finite")
         return Fraction(Decimal(repr(value)))
-    if isinstance(value, str) and "/" in value:
-        num, _, den = value.partition("/")
-        return Fraction(int(num), int(den))
-    return Fraction(Decimal(str(value)))
+    try:
+        if isinstance(value, str) and "/" in value:
+            num, _, den = value.partition("/")
+            return Fraction(int(num), int(den))
+        return Fraction(Decimal(str(value)))
+    except (ArithmeticError, ValueError):  # InvalidOperation, ZeroDivisionError, NaN/Infinity
+        raise ValueError(f"not a finite number: {value!r}") from None
 
 
 def parse_fps(value: Number) -> Fraction:

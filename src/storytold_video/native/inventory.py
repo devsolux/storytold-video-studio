@@ -65,6 +65,7 @@ def validate_inventory(inventory: dict[str, Any]) -> dict[str, Any]:
     names = [s["name"] for s in inventory["servers"]]
     if len(names) != len(set(names)):
         raise ValueError("inventory lists a server twice")
+    captured_at(inventory)  # the pattern admits impossible dates such as month 13
     return inventory
 
 
@@ -73,7 +74,10 @@ def load_inventory(path: str | Path) -> dict[str, Any]:
 
 
 def captured_at(inventory: dict[str, Any]) -> datetime:
-    ts = datetime.fromisoformat(inventory["captured_at"].replace("Z", "+00:00"))
+    raw = inventory.get("captured_at")
+    if not isinstance(raw, str):
+        raise ValueError("inventory captured_at must be an ISO-8601 string")
+    ts = datetime.fromisoformat(raw.replace("Z", "+00:00"))  # ValueError when unreadable
     if ts.tzinfo is None:
         raise ValueError("inventory timestamp must include a timezone")
     return ts
@@ -85,11 +89,18 @@ def freshness(
     now: datetime | None = None,
     max_age: timedelta = DEFAULT_MAX_AGE,
 ) -> dict[str, Any]:
-    """``fresh`` / ``stale`` / ``future`` / ``absent`` for Execute-time revalidation."""
+    """``fresh`` / ``stale`` / ``future`` / ``absent`` / ``invalid`` for Execute-time revalidation.
+
+    ``invalid``: the timestamp is unreadable or has no timezone, so its age is unknown; an
+    inventory that skipped :func:`validate_inventory` is judged, never trusted or crashed on.
+    """
     if inventory is None:
         return {"value": "absent", "age_seconds": None}
     now = now or datetime.now(UTC)
-    age = (now - captured_at(inventory)).total_seconds()
+    try:
+        age = (now - captured_at(inventory)).total_seconds()
+    except ValueError:
+        return {"value": "invalid", "age_seconds": None}
     if age < -60:
         return {"value": "future", "age_seconds": age}
     return {"value": "fresh" if age <= max_age.total_seconds() else "stale", "age_seconds": age}

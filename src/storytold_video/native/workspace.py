@@ -412,7 +412,7 @@ def verify_artifact(
     h = hashlib.sha256(data).hexdigest()
     require(len(data) > 0, "missing/empty output")
     if expected_sha256 is not None:  # an empty value must fail, not skip the digest check
-        require(h == expected_sha256, "artifact digest mismatch")
+        require(h == str(expected_sha256).strip().lower(), "artifact digest mismatch")
     try:
         level, facts = inspect_bytes(data, fmt)
     except (wave.Error, EOFError, UnicodeError, json.JSONDecodeError) as exc:

@@ -68,10 +68,10 @@ class NativeAppStatus(BaseTool):
         from storytold_video.native.inventory import validate_inventory
 
         inventory = inputs.get("inventory")
-        if isinstance(inventory, str):
-            inventory = json.loads(Path(inventory).read_text(encoding="utf-8"))
         if inventory is not None:
             try:
+                if isinstance(inventory, str):
+                    inventory = json.loads(Path(inventory).read_text(encoding="utf-8"))
                 validate_inventory(inventory)
             except Exception as exc:  # noqa: BLE001 - report, never guess
                 return ToolResult(success=False, error=f"Invalid capability inventory: {exc}")

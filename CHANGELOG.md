@@ -66,6 +66,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   binary of another app saved under an app's executable name is blocked
   (`binary_wrong_app`), the binary-identity cache notices permission changes and new hard
   links, and a NUL byte in a registered command blocks that app instead of crashing Discover.
+- FilmCraft export verification is stricter where it used to pass on bad evidence: a
+  missing-media receipt in an unrecognised shape, an export whose job failed, was cancelled
+  or did not finish, reopened per-track clip counts that differ from the plan (when the
+  receipt has them), and fewer spot-frame receipts than the plan's `spot_frames` no longer
+  verify. `video_compose verify` returns `success: false` and writes no render report until
+  every gate has passed. `skills/native/filmcraft-composition.md` says to record a receipt for
+  every planned spot frame.
+- Composition plans block video overlays longer than their media, narration that ends at or
+  before its start, negative source in-points and unreadable frame rates; digests are
+  compared without regard to case or surrounding spaces.
+- A capability inventory whose `captured_at` has no timezone is rejected by the schema and
+  read as invalid, instead of crashing native status and `video_compose`, which now validate
+  the inventory first. Hosted platforms given by display name or in another case (`MuAPI`)
+  keep their place in the route priority.
 
 ## [1.3.0] - 2026-12-17
 

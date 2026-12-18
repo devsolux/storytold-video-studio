@@ -32,11 +32,14 @@ second orchestrator.
    - after `file.newSequence`, `sequence_inspect` must show the planned size and `frame_rate`;
    - record every result verbatim (start/finish attempts in production state; one owner per task).
 4. `file.saveAs` → `media.findMissing` (must be empty) → `file.exportMedia` with `wait: true`.
-5. `file.open` the saved project → `sequence_inspect` (durationFrames) → `media.findMissing`.
-6. `render_frame` at the plan's `spot_frames`; look at them.
+5. `file.open` the saved project → `sequence_inspect` (durationFrames; record the whole result:
+   per-track clip counts, when it has them, are compared with the plan) → `media.findMissing`.
+6. `render_frame` at **every** one of the plan's `spot_frames` and look at them; record one
+   `{frame or seconds, ok}` receipt per planned frame (a missing one leaves the gate pending).
 7. `video_compose` `verify` with `receipts` = {pre_export_missing, export_result, reopen_sequence,
    reopen_missing, spot_frames, project_sha256}. Only `verified` may be reported as a finished export,
-   and even then it is not a quality approval.
+   and even then it is not a quality approval: anything else returns `success: false` and writes no
+   `render_report` (the verification file still lists the failed and pending gates).
 
 ## What the planner applies, reports or refuses
 

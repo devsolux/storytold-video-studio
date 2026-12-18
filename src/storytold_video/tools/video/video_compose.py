@@ -58,6 +58,22 @@ def _write(path: Path, data: dict[str, Any]) -> str:
     return str(path)
 
 
+def _inventory(inputs: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
+    """The host inventory (object or path), validated; an invalid one is an error, never guessed."""
+    from storytold_video.native.inventory import validate_inventory
+
+    if inputs.get("inventory") is None:
+        return None, None
+    try:
+        inventory = _load(inputs["inventory"])
+        if not isinstance(inventory, dict):
+            raise ValueError("expected a capability_inventory object or the path of its .json file")
+        validate_inventory(inventory)
+    except Exception as exc:  # noqa: BLE001 - report, never guess
+        return None, f"Invalid capability inventory: {exc}"
+    return inventory, None
+
+
 def app_binding(app_row: dict[str, Any], inventory: dict[str, Any] | None) -> dict[str, Any]:
     """What a plan was made against: binary identity, reviewed version, live server and command set."""
     from storytold_video.native import inventory as inv
@@ -282,7 +298,9 @@ class VideoCompose(FinalReviewMixin, BaseTool):
     def _preflight(self, inputs: dict[str, Any]) -> ToolResult:
         from storytold_video.native.eligibility import native_status
 
-        inventory = _load(inputs.get("inventory"))
+        inventory, invalid = _inventory(inputs)
+        if invalid:
+            return ToolResult(success=False, error=invalid)
         plan = _load(inputs.get("plan"))
         mix_owner = inputs.get("audio_mix_owner") or (plan or {}).get("audio_mix_owner")
         apps = ["filmcraft"] + (["soundcraft"] if mix_owner == "soundcraft" else [])
@@ -327,6 +345,9 @@ class VideoCompose(FinalReviewMixin, BaseTool):
                 ).args[0],
                 data={"blockers": [{"code": "unsupported_runtime"}]},
             )
+        inventory, invalid = _inventory(inputs)
+        if invalid:  # before anything is written
+            return ToolResult(success=False, error=invalid)
         manifest = _load(inputs.get("asset_manifest"))
         blocks, warnings = creative_gates(edit, inputs.get("scene_plan"), manifest)
         if blocks:
@@ -353,7 +374,6 @@ class VideoCompose(FinalReviewMixin, BaseTool):
         # Edit fields FilmCraft cannot express are reported for review, never silently dropped.
         plan["warnings"] = warnings + [f"not applied: {u}" for u in plan.get("unapplied", [])]
         plan["renderer_family"] = edit.get("renderer_family")
-        inventory = _load(inputs.get("inventory"))
         if inventory:
             from storytold_video.native.eligibility import native_status
 
@@ -396,6 +416,17 @@ class VideoCompose(FinalReviewMixin, BaseTool):
                     "Export is not acceptable: "
                     + ", ".join(result["failed_gates"])
                     + ". A finished job or a non-empty file is not proof; fix the cause and export again."
+                ),
+            )
+        if result["status"] != "verified":
+            # Pending gates are not a finished export: no final review, no render_report.
+            return ToolResult(
+                success=False,
+                data=data,
+                error=(
+                    "Export verification is incomplete; pending gates: "
+                    + ", ".join(result["pending_gates"])
+                    + ". Record the missing receipts verbatim and call verify again."
                 ),
             )
         edit = _load(inputs.get("edit_decisions")) or {}

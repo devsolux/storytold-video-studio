@@ -64,6 +64,17 @@ PLATFORM_NAMES = {
     "replicate": "Replicate",
 }
 
+
+def platform_id(label: str) -> str:
+    """A multi-model platform's id from its id or display name, any case (``"MuAPI"`` -> ``muapi``,
+    ``"Atlas Cloud"`` -> ``atlas_cloud``); any other label (a specialist) is returned unchanged."""
+    key = "_".join(str(label).strip().lower().replace("-", " ").split())
+    for pid, name in PLATFORM_NAMES.items():
+        if key in (pid, "_".join(name.lower().split())):
+            return pid
+    return label
+
+
 ELIGIBLE = "eligible"
 BLOCKED = "blocked"
 PENDING = "pending_verification"
@@ -108,6 +119,8 @@ class Requirement:
             raise ValueError(f"optimize must be one of {OPTIMIZATIONS}, not {self.optimize!r}")
         _check_amount("hard_cap_usd", self.hard_cap_usd)
         object.__setattr__(self, "controls", frozenset(self.controls))
+        if self.platform is not None:
+            object.__setattr__(self, "platform", platform_id(self.platform))
 
 
 @dataclass(frozen=True)
@@ -155,6 +168,8 @@ class Offer:
         if self.quote_expires_at is not None and self.quote_expires_at.tzinfo is None:
             raise ValueError("quote_expires_at must include a timezone")
         object.__setattr__(self, "controls", frozenset(self.controls))
+        # A display name or another case must not demote a platform to a specialist.
+        object.__setattr__(self, "platform", platform_id(self.platform))
 
     @property
     def multi_model(self) -> bool:
@@ -221,7 +236,7 @@ class Decision:
 
 def proposal_order(platforms: Iterable[str]) -> list[str]:
     """The multi-model platforms in ``platforms`` in priority order (others are ignored)."""
-    present = set(platforms)
+    present = {platform_id(p) for p in platforms}
     return [p for p in MULTI_MODEL_PLATFORMS if p in present]
 
 

@@ -202,7 +202,11 @@ def build_plan(
             }
         )
 
-    fps = parse_fps(sequence["fps"])
+    try:
+        fps = parse_fps(sequence["fps"])
+    except ValueError as exc:
+        # Every position depends on the rate: stop here with a blocker, not a stray exception.
+        raise PlanError(blockers + [{"code": "fps", "message": f"sequence fps: {exc}"}]) from None
     try:
         frames_to_ticks(1, fps)
     except ValueError as exc:
@@ -297,6 +301,11 @@ def build_plan(
             )
         speed = exact(cut.get("speed", 1) or 1)
         src_in, src_out = exact(cut["in_seconds"]), exact(cut["out_seconds"])
+        if src_in < 0:
+            blockers.append(
+                {"code": "cut_range", "message": f"{cid}: in_seconds must not be negative"}
+            )
+            continue
         if src_out <= src_in:
             blockers.append(
                 {"code": "cut_range", "message": f"{cid}: out_seconds must exceed in_seconds"}
@@ -348,6 +357,8 @@ def build_plan(
             seconds_to_frames(ov["end_seconds"], fps),
         )
         if ref and end > start:
+            # Placed from the start of its media, so a video overlay needs that much footage.
+            within_media(ref, f"overlay{i}", frames_to_seconds(end - start, fps))
             overlays.append(
                 {"id": f"ov{i}", "media": ref, "start": start, "frames": end - start, "spec": ov}
             )
@@ -368,6 +379,15 @@ def build_plan(
             }
             if seg.get("end_seconds") is not None:
                 row["frames"] = seconds_to_frames(seg["end_seconds"], fps) - row["start"]
+                if row["frames"] <= 0:
+                    # Zero frames would place the whole file; fewer is a negative duration.
+                    blockers.append(
+                        {
+                            "code": "narration_range",
+                            "message": f"narration{i}: end_seconds must be at least one frame after start_seconds",
+                        }
+                    )
+                    continue
                 within_media(ref, f"narration{i}", frames_to_seconds(row["frames"], fps))
             narration.append(row)
     music_cfg = audio.get("music") or edit_decisions.get("music") or {}
@@ -943,6 +963,97 @@ def _gate(name: str, ok: bool | None, detail: str, **facts: Any) -> dict[str, An
     }
 
 
+def _missing(receipt: Any) -> list | None:
+    """Items a media.findMissing receipt lists ([...] or {"missing": [...]}); None for any other shape."""
+    if isinstance(receipt, list):
+        return receipt
+    if isinstance(receipt, dict) and isinstance(receipt.get("missing"), list):
+        return receipt["missing"]
+    return None
+
+
+# Job states that mean the export ran to the end (jobs.list / file.exportMedia with wait: true).
+_DONE = {"completed", "complete", "done", "finished", "succeeded", "success"}
+
+
+def _export_failure(result: Any) -> str | None:
+    """Why an export result, or the result/job nested in it, reports an error or an unfinished job."""
+    if not isinstance(result, dict):
+        return None
+    for part in (result, result.get("result"), result.get("job")):
+        if not isinstance(part, dict):
+            continue
+        if part.get("isError") or part.get("error"):
+            return "export reported an error"
+        status = part.get("status")
+        if status is not None and str(status).strip().lower() not in _DONE:
+            return f"export job status is {status!r}, not completed"
+        if part.get("finished") is False:
+            return "export job has not finished"
+    return None
+
+
+def _clip_counts(seq: dict[str, Any]) -> dict[str, int] | None:
+    """Clips per video track (V1, V2, ...) from a sequence_inspect receipt; None when it does not say."""
+
+    def count(value: Any) -> int | None:
+        if isinstance(value, bool):
+            return None
+        if isinstance(value, int):
+            return value
+        if isinstance(value, list):
+            return len(value)
+        if isinstance(value, dict):
+            return count(value["clips"] if "clips" in value else value.get("clipCount"))
+        return None
+
+    def track(value: Any) -> str | None:
+        name = value.strip().upper() if isinstance(value, str) else ""
+        return name if name[:1] in ("V", "A") and name[1:].isdigit() else None
+
+    clips, tracks, video = seq.get("clips"), seq.get("tracks"), seq.get("videoTracks")
+    counts: dict[str, int | None] = {}
+    if isinstance(clips, dict):
+        for key, value in clips.items():
+            name = track(key)
+            if name:
+                counts[name] = count(value)
+        if not counts:
+            return None
+    elif isinstance(clips, list):  # [{track: "V1", ...}, ...]
+        for clip in clips:
+            name = track(clip.get("track")) if isinstance(clip, dict) else None
+            if name is None:
+                return None
+            counts[name] = (counts.get(name) or 0) + 1
+    elif isinstance(tracks, list):  # [{name: "V1", clips: [...]}, ...]
+        for row in tracks:
+            name = (
+                track(row.get("name") or row.get("id") or row.get("label"))
+                if isinstance(row, dict)
+                else None
+            )
+            if name is None:
+                return None
+            counts[name] = count(row)
+    elif isinstance(video, list):  # [{clips: [...]}, ...] in V1, V2 order
+        counts = {f"V{i}": count(row) for i, row in enumerate(video, start=1)}
+    else:
+        return None
+    if any(v is None for v in counts.values()):
+        return None
+    return {k: int(v) for k, v in counts.items() if k.startswith("V") and v is not None}
+
+
+def _spot_frame(row: dict[str, Any], fps: Fraction) -> int | None:
+    try:
+        if isinstance(row.get("frame"), int) and not isinstance(row.get("frame"), bool):
+            return row["frame"]
+        return seconds_to_frames(row["seconds"], fps) if "seconds" in row else None
+    except (TypeError, ValueError):
+        return None
+
+
 def _offline(result: Any) -> list | None:
     """offlineMedia from an export result in any of its documented shapes; None when absent."""
     if not isinstance(result, dict):
@@ -974,33 +1085,37 @@ def verify_export(
     gates: list[dict[str, Any]] = []
 
     pre = receipts.get("pre_export_missing")
-    pre_list = (
-        pre
-        if isinstance(pre, list)
-        else (pre or {}).get("missing")
-        if isinstance(pre, dict)
-        else None
-    )
+    pre_list = _missing(pre)
     gates.append(
         _gate(
             "pre_export_media",
-            None if pre is None else not pre_list,
-            "media.findMissing before export" + ("" if pre is not None else ": receipt missing"),
+            # An unrecognised shape cannot prove that nothing is missing.
+            None if pre is None else pre_list == [],
+            "media.findMissing before export"
+            + (
+                ": receipt missing"
+                if pre is None
+                else ": unrecognised receipt (expected [] or {missing: []})"
+                if pre_list is None
+                else ""
+            ),
             missing=pre_list,
         )
     )
 
     result = receipts.get("export_result")
     offline = _offline(result)
-    is_error = isinstance(result, dict) and (result.get("isError") or result.get("error"))
-    ok_export = None if result is None else (not is_error and offline == [])
+    failure = _export_failure(result)
+    ok_export = None if result is None else (failure is None and offline == [])
     detail = (
         "export receipt missing"
         if result is None
-        else "export reported an error"
-        if is_error
+        else failure
+        if failure
         else "offlineMedia absent from the export result: cannot prove media was present"
         if offline is None
+        else f"offlineMedia is not a list: {offline!r}"
+        if not isinstance(offline, list)
         else f"{len(offline)} item(s) rendered as MEDIA NOT FOUND placeholders"
         if offline
         else "offlineMedia == []"
@@ -1094,44 +1209,77 @@ def verify_export(
     if reopen is None:
         gates.append(_gate("reopen", None, "saved project not reopened yet"))
     else:
-        dur = (reopen or {}).get("durationFrames")
+        seq_receipt = reopen if isinstance(reopen, dict) else {}
+        dur = seq_receipt.get("durationFrames")
         missing = receipts.get("reopen_missing")
-        miss_list = (
-            missing
-            if isinstance(missing, list)
-            else (missing or {}).get("missing")
-            if isinstance(missing, dict)
-            else None
-        )
+        miss_list = _missing(missing)
         problems = []
-        if dur is None or abs(int(dur) - expected_frames) > 1:
+        try:
+            dur_ok = not isinstance(dur, bool) and abs(int(dur) - expected_frames) <= 1
+        except (TypeError, ValueError):
+            dur_ok = False
+        if not dur_ok:
             problems.append(f"reopened durationFrames {dur} != planned {expected_frames}")
+        planned_clips = plan["expected"].get("clips") or {}
+        clips = _clip_counts(seq_receipt)
+        if clips is not None:
+            wrong = [
+                f"{t} {clips.get(t, 0)} != planned {planned_clips.get(t, 0)}"
+                for t in sorted(set(planned_clips) | set(clips))
+                if clips.get(t, 0) != planned_clips.get(t, 0)
+            ]
+            if wrong:
+                problems.append("reopened clips per track: " + ", ".join(wrong))
         if missing is None:
             problems.append("media.findMissing after reopen not recorded")
+        elif miss_list is None:
+            problems.append(
+                "media.findMissing after reopen is unrecognised (expected [] or {missing: []})"
+            )
         elif miss_list:
             problems.append(f"{len(miss_list)} media item(s) missing after reopen")
-        gates.append(
-            _gate(
-                "reopen", not problems, "; ".join(problems) or "reopened project matches the plan"
+        if problems:
+            gates.append(_gate("reopen", False, "; ".join(problems)))
+        elif clips is None and planned_clips:
+            # sequence_inspect receipts recorded so far carry durationFrames only;
+            # counts are compared whenever the receipt has them.
+            gates.append(
+                _gate(
+                    "reopen",
+                    True,
+                    "reopened project matches the plan (durationFrames; the receipt has no "
+                    "per-track clip counts to compare)",
+                )
             )
-        )
+        else:
+            gates.append(_gate("reopen", True, "reopened project matches the plan", clips=clips))
 
     spots = receipts.get("spot_frames")
-    gates.append(
-        _gate(
-            "spot_frames",
-            None if not spots else all(s.get("ok") for s in spots),
-            "frames rendered for visual review; quality judgment stays with the host/user"
-            if spots
-            else "no spot frames recorded",
+    planned_spots = [int(f) for f in plan["expected"].get("spot_frames") or []]
+    if not spots:
+        gates.append(_gate("spot_frames", None, "no spot frames recorded"))
+    elif not isinstance(spots, list) or not all(isinstance(s, dict) for s in spots):
+        gates.append(_gate("spot_frames", False, "spot_frames must be a list of {seconds, ok}"))
+    elif not all(s.get("ok") for s in spots):
+        gates.append(_gate("spot_frames", False, "a spot frame did not render"))
+    else:
+        seen = {_spot_frame(s, fps) for s in spots}
+        absent = [f for f in planned_spots if f not in seen]
+        gates.append(
+            _gate(
+                "spot_frames",
+                None if absent else True,
+                f"planned spot frames {absent} not recorded"
+                if absent
+                else "frames rendered for visual review; quality judgment stays with the host/user",
+            )
         )
-    )
 
     proj = Path(plan["project_path"])
     fresh_ok = None
     detail = "project hash not supplied"
     if receipts.get("project_sha256") and proj.is_file():
-        fresh_ok = file_sha256(proj) == receipts["project_sha256"]
+        fresh_ok = file_sha256(proj) == str(receipts["project_sha256"]).strip().lower()
         detail = (
             "export made from the current saved project"
             if fresh_ok

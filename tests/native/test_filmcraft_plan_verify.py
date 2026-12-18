@@ -175,9 +175,10 @@ def good_receipts(plan):
     return {
         "pre_export_missing": {"missing": []},
         "export_result": {"job": 1, "offlineMedia": [], "result": {"frames": 132}, "warnings": []},
-        "reopen_sequence": {"durationFrames": 132},
+        "reopen_sequence": {"durationFrames": 132, "clips": dict(plan["expected"]["clips"])},
         "reopen_missing": {"missing": []},
-        "spot_frames": [{"seconds": 0.0, "ok": True}],
+        # Every planned spot frame (24 fps), not just the first.
+        "spot_frames": [{"seconds": f / 24, "ok": True} for f in plan["expected"]["spot_frames"]],
         "project_sha256": hashlib.sha256(b"saved project").hexdigest(),
     }
 
