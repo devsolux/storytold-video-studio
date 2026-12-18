@@ -14,6 +14,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `script.sections` as an object, a checkpoint's `artifacts` as a list, a non-string asset
   `path`, or an `events.jsonl` line that is not an object): the affected card or field is
   left empty and the rest of the board renders, as `load_board_state` promises.
+- A relative `STORYTOLD_VIDEO_PROJECTS_DIR` is resolved (and stripped) once, like the
+  workspace, so a later change of folder no longer moves where projects are written.
 
 ## [1.3.0] - 2026-12-17
 

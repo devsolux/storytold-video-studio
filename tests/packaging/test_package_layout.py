@@ -221,3 +221,10 @@ def test_unconfigured_path_fails_with_a_clear_error_on_any_use():
         with pytest.raises(WorkspaceNotConfiguredError) as info:
             use()
         assert WORKSPACE_ENV in str(info.value) and PROJECTS_ENV in str(info.value)
+
+
+def test_a_relative_projects_dir_is_resolved_once(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    resolved = resolve_projects_dir({PROJECTS_ENV: "  projs  "}, None)
+    assert resolved == (tmp_path / "projs").resolve()
+    assert resolved.is_absolute()

@@ -195,9 +195,10 @@ def resolve_projects_dir(
     workspace: Path | None = None,
 ) -> Path | None:
     """``STORYTOLD_VIDEO_PROJECTS_DIR``, else ``<workspace>/projects``, else None."""
-    explicit = environ.get(PROJECTS_ENV)
+    # Resolved like the workspace: a relative value must not follow later chdir()s.
+    explicit = (environ.get(PROJECTS_ENV) or "").strip()
     if explicit:
-        return Path(explicit).expanduser()
+        return Path(explicit).expanduser().resolve()
     if workspace is None:
         return None
     return workspace / PROJECTS_DIRNAME
