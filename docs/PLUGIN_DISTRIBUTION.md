@@ -243,7 +243,7 @@ is not installed here; *blocked* = no documented way to check.
 
 | Host | Release and platform | Route and package source | Workflows | Contract checked | Artifact validated | Host validator run | Installed | Loaded | Behavior verified |
 |---|---|---|---|---|---|---|---|---|---|
-| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot, reel | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.3.0 through the release catalog (`claude plugin update`), user scope, replacing 1.2.0 and 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled, and its plugin cache matches the published ZIP | **yes**: a new session's init lists the plugin (1.3.0, from Claude Code's plugin cache), `/storytold-video:reel` and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` and `reel` skills | not run in the host: the headless session stopped at sign-in (OAuth session expired) before the model; the skills' commands verified from an extracted plugin cache (below), and `storytold-video` and `storytold-backlot` 1.3.0 installed as a uv tool from the `v1.3.0` tag, where `storytold-video paths` found the guide and, with no setting, the projects in `~/storytold-video/projects` |
+| Claude Code | 2.1.282, macOS arm64 | `.claude-plugin/plugin.json`; `--plugin-dir` on the ZIP or `dist/marketplace`; installed through the release catalog (`devsolux/storytold-video-studio`) | backlot, reel | yes | yes | **yes**: `claude plugin validate --strict` passed for the plugin and the marketplace (isolated `HOME` and plugin cache) | **yes**: 1.3.1 through the release catalog (`claude plugin update`), user scope, replacing 1.3.0, 1.2.0 and 1.1.0 from the same catalog, which replaced 1.0.0 installed from the `v1.0.0` release ZIP through a local marketplace; `claude plugin list` shows it enabled, and its plugin cache matches the published ZIP | **yes**: a new session's init lists the plugin (1.3.1, from Claude Code's plugin cache), `/storytold-video:reel` and `/storytold-video:backlot`; `claude plugin details` lists the `backlot` and `reel` skills | not run in the host: the headless check reads a new session's init and stops before the model; the skills' commands verified from an extracted plugin cache (below), and `storytold-video` and `storytold-backlot` 1.3.1 installed as a uv tool from the `v1.3.1` tag, where `storytold-video paths` found the guide and, with no setting, the projects in `~/storytold-video/projects` |
 | Codex CLI | rust-v0.178.0 (not installed) | root `plugin.json`; `dist/marketplace/.agents/plugins/marketplace.json` | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
 | GitHub Copilot CLI | 1.0.128 (not installed) | root `plugin.json`; `copilot --plugin-dir` on the extracted folder | backlot, reel | yes | yes | blocked: no validator documented | not run | not run | not run |
 | Antigravity CLI | not installed (1.0.0 needs 1.5.9+) | root `plugin.json`; `agy plugin install` on the extracted folder | backlot, reel | yes (partly summary) | yes | not run: `agy` is not installed | not run | not run | not run |
@@ -276,6 +276,14 @@ configuration):
   `storytold-video` and `storytold-backlot` 1.3.0; `storytold-video paths`, run from an
   unrelated folder with no workspace setting, found the guide in the tool's environment and the
   existing projects in `~/storytold-video/projects`.
+- Release 1.3.1: the same two commands moved the plugin from 1.3.0 to 1.3.1; its plugin cache
+  matched the published ZIP, `claude plugin details` listed the `backlot` and `reel` skills,
+  and a new session's init listed 1.3.1, `/storytold-video:reel` and
+  `/storytold-video:backlot` (the session was stopped after its init, before the model).
+  `uv tool install --force` from `@v1.3.1` installed `storytold-video` and
+  `storytold-backlot` 1.3.1; `storytold-video paths`, run from an unrelated folder with no
+  workspace setting, reported 1.3.1, found the guide in the tool's environment and the
+  projects in `~/storytold-video/projects`.
 - An `archive` catalog for 1.0.0, served from `127.0.0.1` and added by URL, passed
   `claude plugin validate --strict`; `claude plugin install` downloaded the published
   `v1.0.0` ZIP from GitHub, and the plugin listed as enabled with the `backlot` skill.
