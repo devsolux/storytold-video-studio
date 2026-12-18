@@ -97,6 +97,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   promise could not be validated), lacks the audio the edit placed, misses its target length
   by more than 25%, or could not be sampled: the status used to depend on keywords in the
   issue text. It no longer counts frames left over from an earlier review either.
+- ComfyUI configured with a server on another machine no longer counts as local generation,
+  so `local_only`, `fully_offline` and `no_external_asset_transfer` rule it out; stock search
+  tools no longer count as video or image generation coverage at preflight.
 
 ## [1.3.0] - 2026-12-17
 

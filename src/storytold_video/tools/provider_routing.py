@@ -14,14 +14,45 @@ unknown cost is never free) via ``lib.native.inventory.policy_admits``.
 Stock/source tools (Pexels, Pixabay) may share a generation capability name in
 the registry, but they search and download existing media, so they are not
 ranked as generation providers.
+
+A tool that talks to a generation server (ComfyUI) is local only while that
+server is on this machine: its client sends workflows and reference images to
+whatever URL is configured, so a remote host is not local.
 """
 
 from __future__ import annotations
 
+import ipaddress
 from typing import Any
+from urllib.parse import urlsplit
 
 #: Runtimes that execute on this machine (``ToolRuntime.LOCAL`` / ``LOCAL_GPU``).
 LOCAL_RUNTIMES = frozenset({"local", "local_gpu"})
+
+
+def is_loopback_url(url: str) -> bool:
+    """True when *url* names this machine: ``localhost``, 127.0.0.0/8 or ``::1``."""
+    if not isinstance(url, str) or not url.strip():
+        return False
+    url = url.strip()
+    try:
+        host = urlsplit(url if "://" in url else f"http://{url}").hostname
+    except ValueError:
+        return False
+    if not host:
+        return False
+    if host.lower() == "localhost":
+        return True
+    try:
+        return ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def generation_server_url(tool: Any) -> str | None:
+    """The server URL a tool's client sends work to (e.g. ComfyUI), if it has one."""
+    url = getattr(getattr(tool, "_client", None), "server_url", None)
+    return url if isinstance(url, str) else None
 
 
 def is_local_generator(tool: Any) -> bool:
@@ -32,7 +63,11 @@ def is_local_generator(tool: Any) -> bool:
     if getattr(runtime, "value", runtime) not in LOCAL_RUNTIMES:
         return False
     profile = getattr(tool, "resource_profile", None)
-    return not getattr(profile, "network_required", False)
+    if getattr(profile, "network_required", False):
+        return False
+    # A local runtime flag is static; the configured server decides where the work goes.
+    server_url = generation_server_url(tool)
+    return server_url is None or is_loopback_url(server_url)
 
 
 def is_stock_source(tool: Any) -> bool:

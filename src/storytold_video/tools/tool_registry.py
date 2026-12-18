@@ -174,9 +174,13 @@ class ToolRegistry:
         """Count available concrete providers for capabilities touched by tools.
 
         Selector tools identify a capability but are excluded from its provider
-        totals. Unknown tool names are ignored so stale optional manifest entries
-        do not hide coverage for tools that are still registered.
+        totals, and so are stock search tools (Pexels, Pixabay): they find existing
+        media, so they do not provide generation, and the selectors never rank them
+        as generators. Unknown tool names are ignored so stale optional manifest
+        entries do not hide coverage for tools that are still registered.
         """
+        from storytold_video.tools.provider_routing import is_stock_source
+
         self.ensure_discovered()
         capabilities = {
             tool.capability for name in tool_names if (tool := self._tools.get(name)) is not None
@@ -186,7 +190,9 @@ class ToolRegistry:
             providers = [
                 tool
                 for tool in self._tools.values()
-                if tool.capability == capability and tool.provider != "selector"
+                if tool.capability == capability
+                and tool.provider != "selector"
+                and not is_stock_source(tool)
             ]
             coverage[capability] = {
                 "available": sum(tool.get_status() == ToolStatus.AVAILABLE for tool in providers),
