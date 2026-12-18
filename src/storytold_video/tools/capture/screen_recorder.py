@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import platform
+import re
 import subprocess
 import time
 from pathlib import Path
@@ -55,8 +56,14 @@ def _detect_audio_device_windows() -> str | None:
     return None
 
 
-def _detect_audio_device_mac() -> str | None:
-    """Find the default audio input index on macOS via avfoundation."""
+# "[AVFoundation indev @ 0x...] [1] Capture screen 0": the device index follows the log prefix.
+_AVF_DEVICE_LINE = re.compile(r"(?:^|\]\s*)\[(\d+)\]\s+(.+?)\s*$")
+
+
+def _list_avfoundation_devices() -> tuple[list[tuple[str, str]], list[tuple[str, str]]]:
+    """(video, audio) avfoundation devices as (index, name), from ffmpeg's device list."""
+    video: list[tuple[str, str]] = []
+    audio: list[tuple[str, str]] = []
     try:
         result = subprocess.run(
             ["ffmpeg", "-f", "avfoundation", "-list_devices", "true", "-i", ""],
@@ -64,20 +71,36 @@ def _detect_audio_device_mac() -> str | None:
             text=True,
             timeout=10,
         )
-        output = result.stderr
-        in_audio = False
-        for line in output.splitlines():
-            if "AVFoundation audio devices" in line:
-                in_audio = True
-                continue
-            if in_audio and "[" in line and "]" in line:
-                # Return first audio device index
-                idx = line.split("[")[1].split("]")[0].strip()
-                if idx.isdigit():
-                    return idx
     except Exception:
-        pass
-    return None
+        return video, audio
+    section: list[tuple[str, str]] | None = None
+    for line in (result.stderr or "").splitlines():
+        if "AVFoundation video devices" in line:
+            section = video
+            continue
+        if "AVFoundation audio devices" in line:
+            section = audio
+            continue
+        match = _AVF_DEVICE_LINE.search(line)
+        if section is not None and match:
+            section.append((match.group(1), match.group(2)))
+    return video, audio
+
+
+def _detect_audio_device_mac() -> str | None:
+    """Find the default audio input index on macOS via avfoundation."""
+    _, audio = _list_avfoundation_devices()
+    return audio[0][0] if audio else None
+
+
+def _screen_device_mac(screen_index: int, video: list[tuple[str, str]]) -> str:
+    """The avfoundation video device of screen *screen_index* (cameras come first).
+
+    Falls back to the device name, which avfoundation also accepts, when the list
+    has no such screen.
+    """
+    name = f"Capture screen {screen_index}"
+    return next((idx for idx, device in video if device == name), name)
 
 
 class ScreenRecorder(BaseTool):
@@ -208,8 +231,11 @@ class ScreenRecorder(BaseTool):
                 f"Supported: Windows, macOS, Linux.",
             )
 
+        has_audio = self._captures_audio(cmd)
         start_time = time.time()
         try:
+            # A file left at output_path by an earlier run must not pass for this one.
+            output_path.unlink(missing_ok=True)
             proc = subprocess.run(
                 cmd,
                 capture_output=True,
@@ -218,10 +244,15 @@ class ScreenRecorder(BaseTool):
             )
             elapsed = time.time() - start_time
 
-            if not output_path.exists():
+            if proc.returncode != 0 or not output_path.exists():
+                reason = (
+                    f"ffmpeg exited with code {proc.returncode}"
+                    if proc.returncode != 0
+                    else "no output file"
+                )
                 return ToolResult(
                     success=False,
-                    error=f"Recording failed — no output file. FFmpeg stderr: {proc.stderr[-500:]}",
+                    error=f"Recording failed — {reason}. FFmpeg stderr: {(proc.stderr or '')[-500:]}",
                 )
 
             file_size_mb = output_path.stat().st_size / (1024 * 1024)
@@ -235,7 +266,7 @@ class ScreenRecorder(BaseTool):
                     "output_path": str(output_path),
                     "duration_seconds": round(elapsed, 1),
                     "resolution": resolution,
-                    "has_audio": capture_audio,
+                    "has_audio": has_audio,
                     "file_size_mb": round(file_size_mb, 1),
                     "platform": sys_platform,
                     "capture_method": "ffmpeg",
@@ -245,23 +276,16 @@ class ScreenRecorder(BaseTool):
             )
 
         except subprocess.TimeoutExpired:
-            # Recording completed by timeout — this is expected behavior
-            if output_path.exists():
-                file_size_mb = output_path.stat().st_size / (1024 * 1024)
-                return ToolResult(
-                    success=True,
-                    data={
-                        "output_path": str(output_path),
-                        "duration_seconds": duration,
-                        "has_audio": capture_audio,
-                        "file_size_mb": round(file_size_mb, 1),
-                        "platform": sys_platform,
-                        "capture_method": "ffmpeg",
-                    },
-                    artifacts=[str(output_path)],
-                    duration_seconds=duration,
-                )
-            return ToolResult(success=False, error="Recording timed out with no output")
+            # ffmpeg stops by itself after -t seconds; one still running after the grace
+            # period was killed, so whatever it wrote is unfinished (an MP4 without its index).
+            partial = " A partial, unplayable file may remain." if output_path.exists() else ""
+            return ToolResult(
+                success=False,
+                error=(
+                    f"Recording timed out: ffmpeg did not finish within {duration + 30}s "
+                    f"and was stopped.{partial}"
+                ),
+            )
 
         except Exception as exc:
             return ToolResult(success=False, error=str(exc))
@@ -353,12 +377,13 @@ class ScreenRecorder(BaseTool):
     ) -> list[str]:
         cmd = ["ffmpeg", "-y"]
 
-        # avfoundation: "screen_index:audio_index" or "screen_index:none"
+        # avfoundation: "video_device:audio_device" or "video_device:none". Video
+        # devices list cameras before screens, so screen N is looked up by name.
+        video_devices, audio_devices = _list_avfoundation_devices()
+        screen_device = _screen_device_mac(screen_index, video_devices)
         audio_idx = "none"
-        if capture_audio:
-            detected = _detect_audio_device_mac()
-            if detected:
-                audio_idx = detected
+        if capture_audio and audio_devices:
+            audio_idx = audio_devices[0][0]
 
         cmd += ["-f", "avfoundation"]
         cmd += ["-framerate", str(fps)]
@@ -366,13 +391,13 @@ class ScreenRecorder(BaseTool):
 
         if region:
             # avfoundation doesn't support region directly — we crop in post
-            cmd += ["-i", f"{screen_index}:{audio_idx}"]
+            cmd += ["-i", f"{screen_device}:{audio_idx}"]
             cmd += [
                 "-vf",
                 f"crop={region['width']}:{region['height']}:{region.get('x', 0)}:{region.get('y', 0)}",
             ]
         else:
-            cmd += ["-i", f"{screen_index}:{audio_idx}"]
+            cmd += ["-i", f"{screen_device}:{audio_idx}"]
 
         cmd += ["-c:v", "libx264", "-preset", "ultrafast", "-crf", "23"]
         if capture_audio and audio_idx != "none":
@@ -415,6 +440,16 @@ class ScreenRecorder(BaseTool):
         cmd += [output_path]
 
         return cmd
+
+    @staticmethod
+    def _captures_audio(cmd: list[str]) -> bool:
+        """Whether the capture command records an audio input, as built (not as requested)."""
+        if "dshow" in cmd or "pulse" in cmd:
+            return True
+        if "avfoundation" in cmd:
+            spec = cmd[cmd.index("-i", cmd.index("avfoundation")) + 1]
+            return not spec.endswith(":none")
+        return False
 
     def _probe_resolution(self, path: str) -> str:
         """Get video resolution via ffprobe."""

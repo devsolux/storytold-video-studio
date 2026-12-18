@@ -100,6 +100,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ComfyUI configured with a server on another machine no longer counts as local generation,
   so `local_only`, `fully_offline` and `no_external_asset_transfer` rule it out; stock search
   tools no longer count as video or image generation coverage at preflight.
+- Failed or timed-out screen recordings are reported as failures, and macOS recording
+  captures the screen (not the camera) and the microphone, reporting audio as captured.
 
 ## [1.3.0] - 2026-12-17
 
