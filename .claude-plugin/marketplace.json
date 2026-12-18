@@ -9,11 +9,11 @@
       "name": "storytold-video",
       "source": {
         "source": "archive",
-        "url": "https://github.com/devsolux/storytold-video-studio/releases/download/v1.3.0/storytold-video-1.3.0-plugin.zip",
-        "sha256": "13c0e751d10f170d55476136ba95c5695c4f83ee98f165699bc416c696bd23f9"
+        "url": "https://github.com/devsolux/storytold-video-studio/releases/download/v1.3.1/storytold-video-1.3.1-plugin.zip",
+        "sha256": "ec48d7f107262380f104b5d3c31bb56a33d98888c00c801c5385fd2c584a25b1"
       },
       "description": "Explicitly invoked storytold-video workflows for AI coding hosts: Reel, which makes or continues a video production by following the agent guide and skills the package carries, and Backlot, which opens the living storyboard of a project. Both need the storytold-video Python package, installed separately.",
-      "version": "1.3.0"
+      "version": "1.3.1"
     }
   ]
 }
