@@ -44,6 +44,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `project.json` and `decision_log.json` are written atomically, and decision-log merges
   are serialized under a lock, so concurrent checkpoint writes no longer drop decisions or
   leave a truncated file.
+- `CostTracker` enforces the budget it is given: an explicit `budget_total_usd` (the approved
+  budget) now wins over the one saved in `cost_log.json`, which used to replace it, so a
+  lowered budget was never applied. Without one, the ledger's budget applies as before.
+  Negative, NaN and infinite amounts are refused (a negative reservation used to enlarge the
+  usable budget), and a reservation that exactly fits is no longer refused for float
+  rounding.
 
 ## [1.3.0] - 2026-12-17
 

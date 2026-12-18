@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import contextlib
 import json
+import math
 import os
 import uuid
 from datetime import UTC, datetime
@@ -46,19 +47,38 @@ class ApprovalRequiredError(Exception):
     pass
 
 
+def _usd(value: float, what: str) -> float:
+    """A money amount: a finite, non-negative number (NaN or a negative cost corrupts the ledger)."""
+    if isinstance(value, bool) or not isinstance(value, int | float) or not math.isfinite(value):
+        raise ValueError(f"{what} must be a finite number of USD, not {value!r}")
+    if value < 0:
+        raise ValueError(f"{what} cannot be negative: {value!r}")
+    return float(value)
+
+
+DEFAULT_BUDGET_USD = 10.0
+
+
 class CostTracker:
     """Tracks estimated, reserved, and actual costs for a pipeline project."""
 
     def __init__(
         self,
-        budget_total_usd: float = 10.0,
+        budget_total_usd: float | None = None,
         reserve_pct: float = 0.10,
         single_action_approval_usd: float = 0.50,
         require_approval_for_new_paid_tool: bool = True,
         mode: BudgetMode = BudgetMode.WARN,
         cost_log_path: Path | None = None,
     ) -> None:
-        self.budget_total_usd = budget_total_usd
+        # An explicitly passed budget is the approved one and wins over the ledger's;
+        # without one the ledger's budget (or the default) applies.
+        self._budget_explicit = budget_total_usd is not None
+        self.budget_total_usd = (
+            _usd(budget_total_usd, "budget_total_usd")
+            if budget_total_usd is not None
+            else DEFAULT_BUDGET_USD
+        )
         self.reserve_pct = reserve_pct
         self.single_action_approval_usd = single_action_approval_usd
         self.require_approval_for_new_paid_tool = require_approval_for_new_paid_tool
@@ -137,6 +157,7 @@ class CostTracker:
             return self._estimate(tool, operation, estimated_usd)
 
     def _estimate(self, tool: str, operation: str, estimated_usd: float) -> str:
+        estimated_usd = _usd(estimated_usd, "estimated_usd")
         entry_id = self._new_id()
         self.entries.append(
             {
@@ -184,8 +205,9 @@ class CostTracker:
                         f"First paid use of tool {entry['tool']!r} requires approval"
                     )
 
-        # Check budget
-        if estimated > self.usable_budget_usd:
+        # Check budget (in the ledger's 4-decimal precision: an amount that exactly
+        # fits must not be refused for float noise such as 0.29999999999999993)
+        if round(estimated, 4) > round(self.usable_budget_usd, 4):
             message = (
                 f"Reservation of ${estimated:.2f} exceeds usable budget "
                 f"${self.usable_budget_usd:.2f}"
@@ -213,6 +235,7 @@ class CostTracker:
             self._reconcile(entry_id, actual_usd, success)
 
     def _reconcile(self, entry_id: str, actual_usd: float, success: bool) -> None:
+        actual_usd = _usd(actual_usd, "actual_usd")
         entry = self._find(entry_id)
         self._require_status(entry, EntryStatus.RESERVED, "reconcile")
         entry["status"] = EntryStatus.COMPLETED.value if success else EntryStatus.FAILED.value
@@ -605,7 +628,8 @@ class CostTracker:
         with open(self.cost_log_path) as f:  # type: ignore[arg-type]
             data = json.load(f)
         self.entries = data.get("entries", [])
-        self.budget_total_usd = data.get("budget_total_usd", self.budget_total_usd)
+        if not self._budget_explicit:
+            self.budget_total_usd = data.get("budget_total_usd", self.budget_total_usd)
         self._approved_tools = set(data.get("approved_tools", []))
 
     # ---- Helpers ----
