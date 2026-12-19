@@ -221,6 +221,23 @@ Every factual claim in the script should be traceable to the `research_brief`.
 If you make a claim that isn't in the research, do additional research and
 add the source. Do not invent statistics, dates, or attributions.
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the project has a `remake_plan` (`docs/REFERENCE_REMAKE.md`).
+
+- Write original copy for every active moment and record, per moment,
+  `script_section_ids` (the sections holding its copy) and `visual_action` (the new action
+  on screen). Copy is never lifted from the reference transcript or its on-screen text.
+- With narration in `audio_design`, give each moment a `narration_budget_seconds` and,
+  with captions, a `caption_space_seconds`. The checkpoint writer estimates each line's
+  time before any voice exists and reports an overrun with the line, the time needed, the
+  time available and the fix. Fix it by cutting words or giving the moment more time;
+  never plan to speed the voice up, truncate it or swap motion for stills. Leave observed
+  pauses free of speech.
+- With no narration (`narration: none`), music or sound design carries the moments; the
+  line-fit check does not apply.
+- Raise the plan's `revision`, add a `history` entry, and carry it in this checkpoint.
+
 ## Common Pitfalls
 
 - **Writing too many words**: The #1 failure. TTS pacing is fixed. If you write 250 words for a 60-second video, either the audio will be rushed or the video will be 100 seconds. Count your words.

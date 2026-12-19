@@ -129,6 +129,57 @@
               "items": { "type": "string" }
             }
           }
+        },
+        "remake": {
+          "type": "object",
+          "description": "Optional: the promised moments of a remake_plan checked in this export (src/storytold_video/review/remake_review.py). Technical verification (timing, identity, coverage, evidence) is reported apart from whether the approved creative promises were met; only both together earn remake_pass.",
+          "required": ["phase", "binding", "technical", "creative", "coverage", "remake_pass"],
+          "properties": {
+            "phase": { "enum": ["sample", "final"] },
+            "binding": {
+              "type": "object",
+              "description": "What these findings were made against; any change makes them stale",
+              "properties": {
+                "source_sha256": { "type": ["string", "null"] },
+                "observations_revision": { "type": ["integer", "null"] },
+                "mapping_sha256": { "type": "string" },
+                "timeline_sha256": { "type": ["string", "null"] },
+                "export_sha256": { "type": ["string", "null"] }
+              }
+            },
+            "technical": {
+              "type": "object",
+              "required": ["status", "findings"],
+              "properties": {
+                "status": { "enum": ["passed", "failed"] },
+                "findings": { "type": "array", "items": { "$ref": "#/$defs/remake_finding" } }
+              }
+            },
+            "creative": {
+              "type": "object",
+              "required": ["status", "findings"],
+              "properties": {
+                "status": { "enum": ["met", "not_met", "unresolved"] },
+                "findings": { "type": "array", "items": { "$ref": "#/$defs/remake_finding" } }
+              }
+            },
+            "coverage": {
+              "type": "object",
+              "required": ["status"],
+              "properties": {
+                "status": { "enum": ["complete", "incomplete"] },
+                "planned_points": { "type": "integer", "minimum": 0 },
+                "inspected_points": { "type": "integer", "minimum": 0 },
+                "dropped_points": { "type": "integer", "minimum": 0 },
+                "missing": { "type": "array", "items": { "type": "object" } }
+              }
+            },
+            "inspection_plan": { "type": "object" },
+            "moments": { "type": "array", "items": { "type": "object" } },
+            "repairs": { "type": "array", "items": { "type": "object" } },
+            "stale": { "type": "array", "items": { "type": "object" } },
+            "remake_pass": { "type": "boolean" }
+          }
         }
       },
       "additionalProperties": false
@@ -140,10 +191,23 @@
     },
     "recommended_action": {
       "type": "string",
-      "enum": ["present_to_user", "re_render", "revise_edit", "revise_assets", "block", "re_author"],
-      "description": "What the agent should do next based on the review findings"
+      "enum": ["present_to_user", "re_render", "revise_edit", "revise_assets", "block", "re_author", "inspect"],
+      "description": "What the agent should do next based on the review findings. inspect: frames and audio windows of a remake still have to be looked at before the review can pass"
     },
     "metadata": { "type": "object" }
   },
-  "additionalProperties": false
+  "additionalProperties": false,
+  "$defs": {
+    "remake_finding": {
+      "type": "object",
+      "required": ["code", "severity", "message"],
+      "properties": {
+        "code": { "type": "string" },
+        "severity": { "enum": ["critical", "warning", "info"] },
+        "moment_id": { "type": "string" },
+        "message": { "type": "string" },
+        "repair": { "type": "string" }
+      }
+    }
+  }
 }

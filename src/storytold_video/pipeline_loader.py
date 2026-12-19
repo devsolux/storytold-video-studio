@@ -124,6 +124,18 @@ def pipeline_supports_reference_input(manifest: dict) -> bool:
     return bool(get_reference_input_config(manifest).get("supported", False))
 
 
+def pipeline_supports_remake(manifest: dict) -> bool:
+    """Whether a reference may be remade with original content (a ``remake_plan``).
+
+    Opt-in on top of reference input: the reference stays evidence of structure and
+    timing only, and every deliverable file is original or the user's own.
+    """
+    config = get_reference_input_config(manifest)
+    return bool(config.get("supported", False)) and bool(
+        (config.get("remake") or {}).get("supported", False)
+    )
+
+
 def get_stage_sub_stages(
     manifest: dict,
     stage_name: str,

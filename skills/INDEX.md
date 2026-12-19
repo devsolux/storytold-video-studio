@@ -154,7 +154,7 @@ Cross-cutting skills that apply to all pipelines:
 |---|---|---|
 | Onboarding | `meta/onboarding.md` | First interaction: passive discovery, capability menu, starter prompts |
 | Creative Intake | `meta/creative-intake.md` | Targeted questions (purpose, audience, platform, tone) before research on a vague brief |
-| Video Reference Analyst | `meta/video-reference-analyst.md` | A reference video ("make something like this") -> analysis brief and concept options |
+| Video Reference Analyst | `meta/video-reference-analyst.md` | A reference video ("make something like this") -> analysis brief and concept options; remake mode records structured observations for a `remake_plan` |
 | Taste Direction | `meta/taste-direction.md` | Convert a brief into a `taste_profile`: taste dials, anti-patterns and reference strategy for proposal, playbook and atelier work |
 | Bespoke Composition (Atelier) | `meta/bespoke-composition.md` | Atelier mode: fresh assets from native apps or admitted MCP generation, assembled in FilmCraft, closed with a distinctness review |
 | Animation Runtime Selector | `meta/animation-runtime-selector.md` | Which native maker produces each motion element and which technique pack informs it (the runtime is always native) |

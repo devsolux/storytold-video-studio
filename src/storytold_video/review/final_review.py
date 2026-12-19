@@ -191,6 +191,7 @@ class FinalReviewMixin:
         script_text: str | None = None,
         asset_manifest: dict[str, Any] | None = None,
         project_dir: str | Path | None = None,
+        remake: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         """Run post-render self-review and produce a final_review artifact.
 
@@ -204,6 +205,11 @@ class FinalReviewMixin:
         actually flip. Without it, we fall back to
         `edit_decisions.metadata.proposal_render_runtime` (which the edit
         director can set explicitly to opt into swap detection).
+
+        ``remake`` is the remake findings for this export
+        (``storytold_video.review.remake_review.evaluate``). It adds ``checks.remake`` and
+        the review cannot pass until the promised moments are verified and inspected.
+        The general spot checks above still run.
 
         Returns a dict conforming to final_review.schema.json.
         """
@@ -628,6 +634,20 @@ class FinalReviewMixin:
             status = "pass"
             recommended_action = "present_to_user"
 
+        if remake is not None:
+            for finding in remake["technical"]["findings"] + remake["creative"]["findings"]:
+                if finding.get("severity") == "critical":
+                    issues.append(f"Remake: {finding['message']}")
+            if status == "pass":
+                if remake["technical"]["status"] == "failed" or (
+                    remake["creative"]["status"] == "not_met"
+                ):
+                    status, recommended_action = "revise", "revise_edit"
+                elif not remake["remake_pass"]:
+                    # Nothing is known to be wrong yet, but the promised moments have not
+                    # all been looked at: missing evidence stays unresolved.
+                    status, recommended_action = "revise", "inspect"
+
         if not technical_probe.get("valid_container"):
             status = "fail"
             recommended_action = "re_render"
@@ -643,6 +663,7 @@ class FinalReviewMixin:
                 "promise_preservation": promise_preservation,
                 "subtitle_check": subtitle_check,
                 "transcript_comparison": transcript_comparison,
+                **({"remake": remake} if remake is not None else {}),
             },
             "issues_found": issues,
             "recommended_action": recommended_action,

@@ -112,6 +112,7 @@ include = [
     "docs/NATIVE_CATALOG.md",
     "docs/PROJECT_CONTEXT.md",
     "docs/PROVIDERS.md",
+    "docs/REFERENCE_REMAKE.md",
     "docs/RESPONSIBILITY_MAP.md",
     "skills",
     ".agents/skills",

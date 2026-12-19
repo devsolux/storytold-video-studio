@@ -65,6 +65,20 @@ Recommended metadata keys:
 - strong moments are not buried under coverage,
 - the locked runtime, renderer family, composition mode and delivery promise are carried unchanged.
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the project has a `remake_plan` (`docs/REFERENCE_REMAKE.md`).
+
+- Bind every required active moment to the edit with `bindings`: `picture` or `audio`
+  with a `cut_id` (and `media_interval`, the span of the cut's source media that shows the
+  moment), `title` with a title card's `cut_id`, `overlay` with its 1-based index in
+  `overlays`, or `audio` with its 1-based `sfx` index. One moment may span several cuts.
+- Source time, media trim points and output positions are three different clocks: a
+  `media_interval` is in the source file's seconds, never in output time.
+- The checkpoint writer resolves the bindings on a preview of the timeline and rejects a
+  required moment that is unbound, trimmed away or out of order; `video_compose plan`
+  refuses the same timeline before anything is exported.
+
 ## Common Pitfalls
 
 - Overcutting emotional material.

@@ -127,6 +127,24 @@ Add to `render_report.metadata`, re-validate and checkpoint:
 - `mix_notes` (owner, and LUFS / true peak from a SoundCraft bounce)
 - `variant_outputs`
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the project has a `remake_plan` (`docs/REFERENCE_REMAKE.md`).
+
+- `video_compose` reads `artifacts/remake_plan.json` and
+  `artifacts/video_analysis_brief.json` (or the `remake_plan` and `video_analysis_brief`
+  inputs). `plan` stops when the timeline breaks a promised moment and names the repair.
+- After the export, `verify` writes the remake findings to `final_review.checks.remake`
+  and `renders/remake_review.json`, with an inspection plan: the frames to look at and the
+  audio windows to listen to for each moment. Look at and listen to every one, then run
+  `verify` again with `remake_inspections` (one entry per frame, audio window and moment
+  judgement, each with `phase` and the export's `export_sha256`).
+- Report the technical and creative results separately, with the repairs exactly as the
+  findings give them. The compose stage completes only when `remake_pass` is true; a valid
+  file of the right length is not enough, and sample evidence never counts.
+- A recut makes earlier findings stale: they move to history, and every point of the new
+  export is inspected again.
+
 ## Common Pitfalls
 
 - Flattening the audio so the piece loses dynamics.

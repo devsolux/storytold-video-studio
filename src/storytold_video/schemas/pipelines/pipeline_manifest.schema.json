@@ -174,7 +174,16 @@
       "properties": {
         "supported": { "type": "boolean", "default": false },
         "analysis_depth": { "type": "string", "enum": ["transcript_only", "standard", "deep"], "default": "standard" },
-        "analysis_tools": { "type": "array", "items": { "type": "string" } }
+        "analysis_tools": { "type": "array", "items": { "type": "string" } },
+        "remake": {
+          "type": "object",
+          "description": "Opt-in remake workflow: rebuild chosen moments of the reference with original content, tracked in a remake_plan",
+          "properties": {
+            "supported": { "type": "boolean", "default": false },
+            "artifact": { "const": "remake_plan" }
+          },
+          "additionalProperties": false
+        }
       }
     },
     "metadata": { "type": "object" },

@@ -174,6 +174,32 @@ Run at **every stage** when a VideoAnalysisBrief exists (reference-driven produc
 - User preference not honored: **SUGGESTION**
 - Cost drift >30%: **CRITICAL**
 
+## Remake Promise Review
+
+Run at **every stage** when the project has a `remake_plan` (a reference remade with
+original content, `docs/REFERENCE_REMAKE.md`). The checkpoint writer already enforces the
+links that are due; review what it cannot judge.
+
+### Checks:
+
+1. **Evidence kept apart from intent:** events in `video_analysis_brief.observations`
+   describe the reference (each with its basis and evidence); preserve, adapt and omit
+   decisions live only in the `remake_plan`. An event invented to fit a concept, or a
+   moment without a reason → **CRITICAL**
+2. **Every promise accounted for:** each moment the user asked for is preserved, adapted
+   (with its translation) or omitted with the user's recorded approval. A required moment
+   that silently disappears → **CRITICAL**
+3. **Causal order:** a moment that depends on another (the beam after the press) keeps
+   its `ordering` rule from scene_plan onward → **CRITICAL** if missing
+4. **No reuse:** no frame, sound, title or music of the reference reaches the deliverable
+   → **CRITICAL**
+5. **Compose evidence:** `final_review.checks.remake` belongs to this plan, this timeline
+   and this export, is `final` (not sample) evidence, and has complete coverage. Technical
+   and creative results are reported separately; a technically valid export whose
+   promised moment is wrong on screen fails → **CRITICAL**
+6. **Repairs are precise:** each failure names the moment, the cut and the frames, and
+   says what to change and what to inspect again → **SUGGESTION** if vague
+
 ## Slideshow Risk Review
 
 Run at **scene_plan** and **edit** stages. Use `src/storytold_video/review/slideshow_risk.py` to compute the score.

@@ -1,0 +1,266 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "storytold-video/artifacts/remake_plan",
+  "title": "remake_plan",
+  "description": "Optional editable plan for remaking a reference video with original content: which observed moments are preserved, adapted or omitted, and how each one is carried into the script, the scene plan, the assets and the cuts. It references the ids those stages create (each stage adds the links that fall due) and owns only what no other artifact holds: intents, the source-to-target timing anchors and the ordering rules. Times of scenes and cuts stay in their own artifacts. Validated by src/storytold_video/planning/remake_plan.py.",
+  "type": "object",
+  "required": ["version", "revision", "reference", "inputs", "audio_design", "target", "moments"],
+  "properties": {
+    "version": { "const": "1.0" },
+    "revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Raise on every change; review findings bind to the plan's content hash"
+    },
+    "reference": {
+      "type": "object",
+      "description": "The analysed reference this plan was made against (video_analysis_brief.observations)",
+      "required": ["source_sha256", "observations_revision", "selected_range"],
+      "properties": {
+        "source_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "observations_revision": { "type": "integer", "minimum": 1 },
+        "brief_path": { "type": "string" },
+        "selected_range": {
+          "$ref": "#/$defs/interval",
+          "description": "The retained part of the reference, inside observations.selected_range"
+        }
+      },
+      "additionalProperties": false
+    },
+    "inputs": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Every user-supplied file and its role. A reference is analysed only and never appears in the deliverable; reference analysis grants no permission to reuse its footage, music, branding or voices.",
+      "items": {
+        "type": "object",
+        "required": ["id", "role"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "role": { "enum": ["reference", "deliverable_source"] },
+          "path": { "type": "string" },
+          "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+          "authorization": {
+            "enum": ["user_owned", "licensed", "generated", "public_domain", "unknown"],
+            "description": "Why a deliverable_source may appear in the output"
+          },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "constraints": {
+      "type": "array",
+      "description": "The user's constraints, in their words (no voiceover, length, own product shots)",
+      "items": {
+        "type": "object",
+        "required": ["id", "text"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "text": { "type": "string", "minLength": 1 }
+        },
+        "additionalProperties": false
+      }
+    },
+    "audio_design": {
+      "type": "object",
+      "description": "The approved audio design; the sample and the review respect it",
+      "required": ["narration", "music"],
+      "properties": {
+        "narration": { "enum": ["none", "single_narrator", "dialogue", "narrator_and_characters"] },
+        "music": { "enum": ["none", "original", "library", "licensed"] },
+        "sound_design": { "enum": ["none", "original", "library"] },
+        "notes": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "description": "Output timeline range the retained reference range maps onto: [start_frame, end_frame) at fps",
+      "required": ["fps", "start_frame", "end_frame"],
+      "properties": {
+        "fps": { "type": "string", "pattern": "^[1-9][0-9]*(/[1-9][0-9]*)?$" },
+        "start_frame": { "type": "integer", "minimum": 0 },
+        "end_frame": { "type": "integer", "minimum": 1 }
+      },
+      "additionalProperties": false
+    },
+    "anchors": {
+      "type": "array",
+      "description": "Ordered timing anchors: a reference point and the output frame it lands on. Between anchors the mapping is piecewise linear; the range ends are implicit anchors.",
+      "items": {
+        "type": "object",
+        "required": ["id", "source", "target_frame"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "source": {
+            "type": "object",
+            "required": ["value", "unit"],
+            "properties": {
+              "value": { "type": "number", "minimum": 0 },
+              "unit": { "enum": ["frame", "second"] }
+            },
+            "additionalProperties": false
+          },
+          "target_frame": { "type": "integer", "minimum": 0 },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "moments": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/moment" }
+    },
+    "ordering": {
+      "type": "array",
+      "description": "Orders that must hold in the output (cause before effect)",
+      "items": {
+        "type": "object",
+        "required": ["before", "after"],
+        "properties": {
+          "before": { "type": "string" },
+          "after": { "type": "string" },
+          "relation": {
+            "enum": ["after_end", "after_start"],
+            "default": "after_end",
+            "description": "after_end: the later moment becomes visible only once the earlier one has ended; after_start: only after it has begun"
+          },
+          "reason": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "exceptions": {
+      "type": "array",
+      "description": "Deviations the user approved for one moment",
+      "items": {
+        "type": "object",
+        "required": ["id", "moment_id", "rule", "decision_ref"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "moment_id": { "type": "string" },
+          "rule": {
+            "enum": ["timing", "scene_fit"],
+            "description": "timing: the cut may land away from the mapped span; scene_fit: the mapped span may fall outside its scenes"
+          },
+          "decision_ref": { "type": "string", "minLength": 1 },
+          "note": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "history": {
+      "type": "array",
+      "description": "What changed at each revision",
+      "items": {
+        "type": "object",
+        "required": ["revision", "change"],
+        "properties": {
+          "revision": { "type": "integer", "minimum": 1 },
+          "stage": { "type": "string" },
+          "change": { "type": "string" },
+          "at": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "metadata": { "type": "object" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "interval": {
+      "type": "object",
+      "description": "Half-open interval [start, end) in reference frames (verified timebase) or seconds",
+      "required": ["start", "end", "unit"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 },
+        "unit": { "enum": ["frame", "second"] }
+      },
+      "additionalProperties": false
+    },
+    "binding": {
+      "type": "object",
+      "description": "Where the moment is in the edit. picture and title name a cut; overlay names the 1-based overlays[] entry; audio names a 1-based audio.sfx[] entry or the source audio of a cut. media_interval is in the clip's own media seconds (trim-point time), not timeline time.",
+      "required": ["layer"],
+      "properties": {
+        "layer": { "enum": ["picture", "title", "overlay", "audio"] },
+        "cut_id": { "type": "string" },
+        "overlay": { "type": "integer", "minimum": 1 },
+        "sfx": { "type": "integer", "minimum": 1 },
+        "media_interval": {
+          "type": "object",
+          "required": ["start_seconds", "end_seconds"],
+          "properties": {
+            "start_seconds": { "type": "number", "minimum": 0 },
+            "end_seconds": { "type": "number", "minimum": 0 }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "moment": {
+      "type": "object",
+      "required": ["id", "source_event_ids", "intent", "required", "reason"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "label": { "type": "string" },
+        "source_event_ids": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "type": "string" },
+          "description": "Observed events this moment carries (proposal)"
+        },
+        "intent": { "enum": ["preserve", "adapt", "omit"] },
+        "required": { "type": "boolean", "description": "The user asked for this moment" },
+        "reason": { "type": "string", "minLength": 1 },
+        "translation": {
+          "type": "string",
+          "description": "What the moment becomes in the new piece (a rotating dial becomes a thumb press)"
+        },
+        "omission_approval": {
+          "type": "object",
+          "description": "Needed to omit a required moment: an approved omission, distinct from a missing one",
+          "required": ["decision_ref"],
+          "properties": {
+            "decision_ref": { "type": "string", "minLength": 1 },
+            "note": { "type": "string" }
+          },
+          "additionalProperties": false
+        },
+        "script_section_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "script.sections ids holding the original copy (script)"
+        },
+        "visual_action": { "type": "string", "description": "The new on-screen action (script)" },
+        "scene_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "scene_plan.scenes ids (scene_plan); several moments may share a scene"
+        },
+        "narration_budget_seconds": { "type": "number", "minimum": 0 },
+        "caption_space_seconds": { "type": "number", "minimum": 0 },
+        "asset_ids": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "asset_manifest.assets ids (assets)"
+        },
+        "bindings": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/binding" },
+          "description": "Placements in edit_decisions (edit); one moment may span several cuts"
+        },
+        "inspect": {
+          "type": "array",
+          "items": { "enum": ["picture", "audio"] },
+          "description": "What the review inspects for this moment (default picture)"
+        },
+        "issues": { "type": "array", "items": { "type": "string" }, "description": "Unresolved issues" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

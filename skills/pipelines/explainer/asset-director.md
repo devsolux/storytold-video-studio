@@ -231,6 +231,20 @@ If you encounter uncertainty during asset generation:
 
 Visual accuracy matters. If the script mentions a specific place, person, or object, verify what it actually looks like before generating images. Don't rely on the model's training data — it may be wrong or outdated.
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the project has a `remake_plan` (`docs/REFERENCE_REMAKE.md`).
+
+- Record `asset_ids` for every active moment (an empty list says the moment is made in
+  FilmCraft without a file, such as a title).
+- Every asset is original, generated, or one of the user's deliverable sources. The
+  checkpoint writer rejects an asset that is the reference or has its content: analysing
+  the reference grants no permission to reuse it. Only when the user owns the reference
+  and wants its footage used is it listed again in `inputs` as a `deliverable_source`
+  with its authorization (and reviewed with `source_media_review`).
+- When one moment is revised later, regenerate only the assets that moment lists and
+  keep every other asset id unchanged.
+
 ## Common Pitfalls
 
 - **Generating before checking budget and approvals**: estimate first; a paid server call without its `paid_mcp` approval is a governance violation.

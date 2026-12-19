@@ -45,10 +45,17 @@ This is a first-class workflow in storytold-video.
 4. **Then** run normal capability audit and pipeline selection
 5. Present **2-3 differentiated concepts** for the user's version — not a carbon copy
 
+When the user wants the reference **remade with original content** (keep its structure,
+timing and order of moments; replace the subject, copy and sound), it is still this entry
+point, in remake mode: follow the Remake Mode section of the analyst skill and
+`docs/REFERENCE_REMAKE.md`. Only pipelines that declare `reference_input.remake` offer it
+(cinematic, animated-explainer).
+
 ### Important distinction
 
 - **Reference-driven request:** "make me something like this" -> use `video-reference-analyst.md`
 - **Source-footage request:** "edit this footage" / "cut this into clips" -> use `source_media_review` and the appropriate footage-led pipeline
+- **Remake request:** "use this as the reference for my ad; keep the pause before the reveal" -> remake mode of `video-reference-analyst.md` (the reference is evidence only; every deliverable file is original or the user's own)
 
 If a model misses this distinction, it will often fall back to plain search + guesswork. That is incorrect for storytold-video.
 

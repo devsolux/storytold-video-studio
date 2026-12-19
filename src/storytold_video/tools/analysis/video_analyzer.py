@@ -7,13 +7,22 @@ detection, FFmpeg for frame extraction, and faster-whisper for transcription.
 
 The agent's own vision model analyzes extracted keyframes — this tool provides
 the structured data; the agent provides the visual interpretation.
+
+With ``structured_observations`` it also records the evidence a remake binds to: the
+content hash of the analysed file, the stream's timebase as ffprobe reports it (never a
+default), shots, transcribed speech as its own layer, and focus frames on the opening
+and at every shot boundary. Events, audio roles and anything seen or heard are added by
+the agent afterwards, kept apart from what the user wants done with them.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
+import math
 import time
 import uuid
+from fractions import Fraction
 from pathlib import Path
 from typing import Any
 
@@ -100,6 +109,28 @@ class VideoAnalyzer(BaseTool):
                 "type": "string",
                 "description": "Directory for analysis outputs (default: auto-generated)",
             },
+            "structured_observations": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "Also record brief.observations for a remake: content hash, verified "
+                    "timebase, shots, speech segments, focus frames on the opening and the "
+                    "shot boundaries, and what stayed unknown. Events are added by the agent."
+                ),
+            },
+            "selected_range": {
+                "type": "object",
+                "required": ["end_seconds"],
+                "properties": {
+                    "start_seconds": {"type": "number", "minimum": 0, "default": 0},
+                    "end_seconds": {"type": "number", "exclusiveMinimum": 0},
+                },
+                "additionalProperties": False,
+                "description": (
+                    "Half-open range [start, end) of the reference the structured "
+                    "observations cover (default: the whole video)"
+                ),
+            },
         },
     }
 
@@ -115,10 +146,17 @@ class VideoAnalyzer(BaseTool):
         disk_mb=3000,
         network_required=False,  # Only needed for URL sources
     )
-    idempotency_key_fields = ["source", "analysis_depth"]
+    idempotency_key_fields = [
+        "source",
+        "analysis_depth",
+        "max_keyframes",
+        "structured_observations",
+        "selected_range",
+    ]
     side_effects = [
         "downloads video to output_dir (if URL)",
         "writes keyframe images to output_dir/keyframes/",
+        "writes focus frames to output_dir/focus_frames/ (structured_observations)",
         "writes analysis JSON to output_dir/video_analysis_brief.json",
     ]
     fallback_tools = []
@@ -154,6 +192,19 @@ class VideoAnalyzer(BaseTool):
         source = inputs["source"]
         depth = inputs.get("analysis_depth", "standard")
         max_keyframes = inputs.get("max_keyframes", 20)
+        observe = bool(inputs.get("structured_observations"))
+        selected_range = inputs.get("selected_range")
+        if selected_range is not None:
+            try:
+                first = float(selected_range.get("start_seconds", 0))
+                last = float(selected_range["end_seconds"])
+            except (AttributeError, KeyError, TypeError, ValueError):
+                first, last = -1.0, -1.0
+            if not (0 <= first < last) or not math.isfinite(last):
+                return ToolResult(
+                    success=False,
+                    error="selected_range needs 0 <= start_seconds < end_seconds",
+                )
 
         # Setup output directory
         if inputs.get("output_dir"):
@@ -397,6 +448,18 @@ class VideoAnalyzer(BaseTool):
 
         # For transcript_only depth, we're done
         if depth == "transcript_only":
+            if observe:
+                brief["observations"] = self._build_observations(
+                    brief,
+                    source=source,
+                    is_url=is_url,
+                    video_path=video_path,
+                    scenes=[],
+                    selected_range=selected_range,
+                    output_dir=output_dir,
+                    steps_completed=steps_completed,
+                    steps_failed=steps_failed,
+                )
             brief["_analysis_meta"] = {
                 "depth": depth,
                 "steps_completed": steps_completed,
@@ -625,6 +688,19 @@ class VideoAnalyzer(BaseTool):
         brief["style_profile"].setdefault("closest_playbook", "")
         brief["style_profile"].setdefault("playbook_delta", "")
 
+        if observe:
+            brief["observations"] = self._build_observations(
+                brief,
+                source=source,
+                is_url=is_url,
+                video_path=video_path,
+                scenes=scenes,
+                selected_range=selected_range,
+                output_dir=output_dir,
+                steps_completed=steps_completed,
+                steps_failed=steps_failed,
+            )
+
         # ─── Finalize ───
         brief["_analysis_meta"] = {
             "depth": depth,
@@ -669,6 +745,324 @@ class VideoAnalyzer(BaseTool):
                 duration_seconds=elapsed,
             )
         return ToolResult(success=True, data=data, artifacts=artifacts, duration_seconds=elapsed)
+
+    # ─── Structured observations (remake evidence) ───
+
+    MAX_FOCUS_FRAMES = 24
+    OPENING_SECONDS = 3.0
+    OPENING_STEP_SECONDS = 0.5
+
+    def _build_observations(
+        self,
+        brief: dict,
+        *,
+        source: str,
+        is_url: bool,
+        video_path: str | None,
+        scenes: list[dict],
+        selected_range: dict | None,
+        output_dir: Path,
+        steps_completed: list[str],
+        steps_failed: list[str],
+    ) -> dict:
+        """What tools measured about the reference; the agent adds what it sees and hears.
+
+        Nothing here is a guess: the rate comes from the stream or stays unknown, a missing
+        transcript is reported as unknown speech (not silence), and transcribed words are
+        recorded as ``speech`` until someone establishes whether they are dialogue,
+        narration or sung.
+        """
+        unknowns: list[dict[str, str]] = []
+        src: dict[str, Any] = {"sha256": None}
+        if is_url:
+            src["url"] = source
+        if video_path:
+            src["path"] = str(video_path)
+            try:
+                src["sha256"], src["bytes"] = _file_digest(Path(video_path))
+            except OSError as exc:
+                steps_failed.append(f"source_hash: {exc}")
+        if src["sha256"] is None:
+            unknowns.append(
+                {
+                    "subject": "reference content",
+                    "impact": "No file was analysed, so the reference has no content hash; "
+                    "a remake cannot be planned against it until a file is analysed.",
+                }
+            )
+
+        if video_path:
+            timebase = self._probe_timebase(Path(video_path))
+        else:
+            timebase = {"status": "unknown", "method": "none", "note": "no video file"}
+        fps = Fraction(timebase["fps"]) if timebase["status"] == "verified" else None
+        if fps is None:
+            unknowns.append(
+                {
+                    "subject": "frame rate",
+                    "impact": "The rate is not verified, so intervals are recorded in seconds "
+                    "and no frame number in the reference is exact.",
+                }
+            )
+
+        duration = float(brief["source"].get("duration_seconds") or 0)
+        start, end = 0.0, duration
+        if selected_range:
+            start = float(selected_range.get("start_seconds", 0))
+            end = float(selected_range["end_seconds"])
+            if duration > 0 and end > duration:
+                unknowns.append(
+                    {
+                        "subject": "selected range",
+                        "impact": f"The requested range ends at {end:g} s, after the video "
+                        f"({duration:g} s); it was cut to the video's end.",
+                    }
+                )
+                end = duration
+        if end <= start:
+            unknowns.append(
+                {
+                    "subject": "selected range",
+                    "impact": "The analysed range is empty (the video's duration is unknown "
+                    "or the range starts after its end): nothing in it can be planned.",
+                }
+            )
+            end = start
+
+        def interval(a: float, b: float) -> dict[str, Any]:
+            if fps is not None:
+                first, last = round(Fraction(a) * fps), round(Fraction(b) * fps)
+                if last > first:
+                    return {"start": first, "end": last, "unit": "frame"}
+            return {"start": round(a, 6), "end": round(b, 6), "unit": "second"}
+
+        shots: list[dict[str, Any]] = []
+        for i, scene in enumerate(scenes):
+            a = float(scene.get("start_seconds", 0))
+            b = float(scene.get("end_seconds", 0))
+            if b <= a or b <= start or a >= end:
+                continue
+            shots.append(
+                {
+                    "id": f"S{len(shots) + 1}",
+                    "interval": interval(a, b),
+                    "scene_index": int(scene.get("index", scene.get("scene_index", i))),
+                    "basis": "tool_measurement",
+                    "uncertainty": {
+                        "level": "medium",
+                        "note": "content-based cut detection: confirm the boundary on the "
+                        "focus frames",
+                    },
+                }
+            )
+        if video_path and not shots:
+            unknowns.append(
+                {
+                    "subject": "shots",
+                    "impact": "No shot boundaries were measured in the range: record shots "
+                    "from the frames before planning.",
+                }
+            )
+
+        transcript = brief.get("narration_transcript") or {}
+        tool = "transcript_fetcher" if "transcript_youtube" in steps_completed else "transcriber"
+        audio: list[dict[str, Any]] = []
+        for seg in transcript.get("segments") or []:
+            try:
+                a = float(seg.get("start", 0))
+                b = (
+                    float(seg["end"])
+                    if seg.get("end") is not None
+                    else a + float(seg.get("duration", 0))
+                )
+            except (TypeError, ValueError):
+                continue
+            if b <= a or b <= start or a >= end:
+                continue
+            audio.append(
+                {
+                    "id": f"A{len(audio) + 1}",
+                    "layer": "speech",
+                    "interval": {"start": round(a, 3), "end": round(b, 3), "unit": "second"},
+                    "text": str(seg.get("text", "")).strip(),
+                    "basis": "tool_measurement",
+                    "evidence": [{"kind": "transcript", "tool": tool}],
+                    "uncertainty": {
+                        "level": "medium",
+                        "note": "transcript timing; who speaks, and whether it is sung, is "
+                        "not established",
+                    },
+                }
+            )
+        if not transcript:
+            unknowns.append(
+                {
+                    "subject": "speech",
+                    "impact": "No transcript was produced, so whether anyone speaks is "
+                    "unknown (not silence): listen before planning narration or pauses.",
+                }
+            )
+        else:
+            unknowns.append(
+                {
+                    "subject": "speech role",
+                    "impact": "Transcribed words are recorded as speech: whether they are "
+                    "dialogue, narration or sung is not established "
+                    "(style_profile.narration_style.has_narration is a word-count guess).",
+                }
+            )
+        unknowns.append(
+            {
+                "subject": "music, effects and ambience",
+                "impact": "No tool separates these layers: listen around each event and "
+                "record them as agent observations.",
+            }
+        )
+        unknowns.append(
+            {
+                "subject": "events",
+                "impact": "No events are recorded yet: watch the focus frames and keyframes "
+                "and record the hook, pauses, actions, reveals and other events with their "
+                "evidence before planning a remake.",
+            }
+        )
+
+        focus: list[dict[str, Any]] = []
+        if video_path and end > start:
+            focus = self._focus_frames(video_path, shots, start, end, fps, output_dir)
+            if focus and all("path" in f for f in focus):
+                steps_completed.append("focus_frames")
+            elif focus:
+                steps_failed.append("focus_frames: some frames were not extracted")
+
+        return {
+            "revision": 1,
+            "source": src,
+            "timebase": timebase,
+            "selected_range": {"start": round(start, 6), "end": round(end, 6), "unit": "second"},
+            "shots": shots,
+            "events": [],
+            "audio": audio,
+            "focus_frames": focus,
+            "unknowns": unknowns,
+        }
+
+    def _probe_timebase(self, video_path: Path) -> dict[str, Any]:
+        """The video stream's rate as ffprobe reports it; never a default."""
+        method = "ffprobe r_frame_rate and avg_frame_rate"
+        cmd = [
+            "ffprobe",
+            "-v",
+            "quiet",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=r_frame_rate,avg_frame_rate,nb_frames",
+            "-of",
+            "json",
+            str(video_path),
+        ]
+        try:
+            streams = json.loads(self.run_command(cmd).stdout or "{}").get("streams") or []
+        except Exception as exc:  # noqa: BLE001 - reported, never replaced by a default
+            return {"status": "unknown", "method": method, "note": f"ffprobe failed: {exc}"}
+        stream = streams[0] if streams else {}
+
+        def rate(value: Any) -> Fraction | None:
+            try:
+                r = Fraction(str(value))
+            except (ValueError, ZeroDivisionError):
+                return None
+            return r if r > 0 else None
+
+        r, avg = rate(stream.get("r_frame_rate")), rate(stream.get("avg_frame_rate"))
+        if r is None or avg is None:
+            return {
+                "status": "unknown",
+                "method": method,
+                "note": f"no usable rate (r_frame_rate {stream.get('r_frame_rate')!r}, "
+                f"avg_frame_rate {stream.get('avg_frame_rate')!r})",
+            }
+        if r != avg:
+            return {
+                "status": "variable",
+                "method": method,
+                "note": f"r_frame_rate {r} differs from avg_frame_rate {avg}: use timestamps, "
+                "not frame numbers",
+            }
+        result: dict[str, Any] = {"status": "verified", "fps": str(r), "method": method}
+        if str(stream.get("nb_frames", "")).isdigit():
+            result["frame_count"] = int(stream["nb_frames"])
+        return result
+
+    def _focus_frames(
+        self,
+        video_path: str,
+        shots: list[dict[str, Any]],
+        start: float,
+        end: float,
+        fps: Fraction | None,
+        output_dir: Path,
+    ) -> list[dict[str, Any]]:
+        """Frames on the opening (every half second) and on both sides of each shot cut."""
+
+        def point(seconds: float, purpose: str, frame: int | None = None) -> dict[str, Any]:
+            if fps is None:
+                return {"seconds": round(max(seconds, 0.0), 6), "purpose": purpose}
+            if frame is None:
+                frame = math.floor(Fraction(seconds) * fps)
+            # Seek to the middle of the frame, so rounding cannot land on its neighbour.
+            middle = (frame + Fraction(1, 2)) / fps
+            return {"seconds": round(float(middle), 6), "frame": frame, "purpose": purpose}
+
+        points: list[dict[str, Any]] = []
+        opening_end = min(end, start + self.OPENING_SECONDS)
+        k = 0
+        while start + k * self.OPENING_STEP_SECONDS < opening_end:
+            points.append(point(start + k * self.OPENING_STEP_SECONDS, "opening"))
+            k += 1
+        for shot in shots:
+            iv = shot["interval"]
+            if iv["unit"] == "frame" and fps is not None:
+                cut = int(iv["start"])
+                if Fraction(cut) / fps <= Fraction(start):
+                    continue
+                points.append(point(0, "boundary", cut - 1))
+                points.append(point(0, "boundary", cut))
+            else:
+                cut_s = float(iv["start"])
+                if cut_s <= start:
+                    continue
+                points.append(point(max(start, cut_s - 0.1), "boundary"))
+                points.append(point(min(cut_s + 0.1, end), "boundary"))
+        unique: dict[float, dict[str, Any]] = {}
+        for p in points:
+            if p["seconds"] < end:
+                unique.setdefault(p["seconds"], p)
+        chosen = list(unique.values())[: self.MAX_FOCUS_FRAMES]
+        if not chosen:
+            return []
+        try:
+            from storytold_video.tools.analysis.frame_sampler import FrameSampler
+
+            result = FrameSampler().execute(
+                {
+                    "input_path": video_path,
+                    "strategy": "timestamps",
+                    "timestamps": [p["seconds"] for p in chosen],
+                    "output_dir": str(output_dir / "focus_frames"),
+                    "format": "jpg",
+                    "quality": 2,
+                }
+            )
+        except Exception:  # noqa: BLE001 - the points stay listed without a path
+            return chosen
+        if result.success:
+            for frame in result.data.get("frames", []):
+                i = frame.get("index")
+                if isinstance(i, int) and 0 <= i < len(chosen):
+                    chosen[i]["path"] = frame["path"]
+        return chosen
 
     # ─── Helpers ───
 
@@ -895,3 +1289,14 @@ class VideoAnalyzer(BaseTool):
         clean_brief = {k: v for k, v in brief.items()}
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(clean_brief, f, indent=2, default=str)
+
+
+def _file_digest(path: Path) -> tuple[str, int]:
+    """SHA-256 and size of a file, read in chunks."""
+    digest = hashlib.sha256()
+    size = 0
+    with open(path, "rb") as handle:
+        for chunk in iter(lambda: handle.read(1 << 20), b""):
+            digest.update(chunk)
+            size += len(chunk)
+    return digest.hexdigest(), size

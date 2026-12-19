@@ -385,7 +385,8 @@ The manifest's `human_approval_default` is binding: a gated stage cannot be writ
 | `decision_log` | (any) | Append-only audit trail of every meaningful production choice (the Backlot Decisions rail) |
 | `final_review` | compose | Structured self-review of the rendered output |
 | `source_media_review` | (pre-idea) | Review of user-supplied media, written before the first planning stage |
-| `video_analysis_brief` | (pre-idea) | Structured analysis of a reference video from `video_analyzer` |
+| `video_analysis_brief` | (pre-idea) | Structured analysis of a reference video from `video_analyzer`; optional `observations` (content hash, verified timebase, shots, events, audio layers, unknowns) for a remake |
+| `remake_plan` | proposal → compose | Opt-in remake: each observed moment preserved, adapted or omitted, linked stage by stage to script sections, scenes, assets and cuts, with anchors and ordering (`docs/REFERENCE_REMAKE.md`) |
 | `character_design` | character-animation | Character definitions for rigged animation |
 | `rig_plan` | character-animation | Rig parts, pivots, layers, constraints, views |
 | `pose_library` | character-animation | Named reusable poses, expressions, transition hints |

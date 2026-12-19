@@ -110,6 +110,26 @@ def binding_drift(bound: dict[str, Any] | None, current: dict[str, Any]) -> dict
     return {"status": "changed" if changed else "unchanged", "changed": changed}
 
 
+def _remake_inputs(
+    inputs: dict[str, Any], project_dir: Path
+) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
+    """The remake plan and the reference observations, from the inputs or the project.
+
+    A project without a remake plan is not a remake: nothing changes for it.
+    """
+    artifacts = project_dir / "artifacts"
+    plan = _load(inputs.get("remake_plan"))
+    if plan is None and (artifacts / "remake_plan.json").is_file():
+        plan = _load(str(artifacts / "remake_plan.json"))
+    if not isinstance(plan, dict):
+        return None, None
+    brief = _load(inputs.get("video_analysis_brief"))
+    if brief is None and (artifacts / "video_analysis_brief.json").is_file():
+        brief = _load(str(artifacts / "video_analysis_brief.json"))
+    observations = brief.get("observations") if isinstance(brief, dict) else None
+    return plan, observations if isinstance(observations, dict) else None
+
+
 def resolve_sequence(inputs: dict[str, Any], edit: dict[str, Any]) -> dict[str, Any]:
     """Explicit ``sequence`` > named media ``profile`` > edit metadata > 1080p30."""
     seq = dict(DEFAULT_SEQUENCE)
@@ -255,6 +275,27 @@ class VideoCompose(FinalReviewMixin, BaseTool):
             "narration_transcript_path": {"type": "string"},
             "script_path": {"type": "string"},
             "script_text": {"type": "string"},
+            "remake_plan": {
+                "type": ["object", "string"],
+                "description": "remake_plan (or its path; default project_dir/artifacts/remake_plan.json): "
+                "plan blocks a timeline that breaks a promised moment, verify checks the moments",
+            },
+            "video_analysis_brief": {
+                "type": ["object", "string"],
+                "description": "the reference's analysis brief with observations (or its path; "
+                "default project_dir/artifacts/video_analysis_brief.json)",
+            },
+            "remake_inspections": {
+                "type": ["array", "string"],
+                "description": "verify: what the agent saw at each planned frame and audio window, "
+                "and its judgement per moment, each with phase and export_sha256",
+            },
+            "remake_phase": {
+                "type": "string",
+                "enum": ["final", "sample"],
+                "default": "final",
+                "description": "sample evidence is kept apart and never counts for the final export",
+            },
         },
     }
     resource_profile = ResourceProfile(
@@ -371,6 +412,20 @@ class VideoCompose(FinalReviewMixin, BaseTool):
             )
         except PlanError as exc:
             return ToolResult(success=False, error=str(exc), data={"blockers": exc.blockers})
+        remake_plan, observations = _remake_inputs(inputs, project_dir)
+        if remake_plan is not None:
+            from storytold_video.planning.remake_plan import timeline_problems
+
+            problems = timeline_problems(remake_plan, observations, plan["timeline"])
+            broken = [p for p in problems if p["severity"] == "critical"]
+            if broken:
+                return ToolResult(
+                    success=False,
+                    error="Composition blocked: the timeline breaks promised remake moments: "
+                    + " | ".join(p.get("repair") or p["message"] for p in broken),
+                    data={"blockers": broken, "remake_problems": problems, "warnings": warnings},
+                )
+            warnings += [f"remake: {p['message']}" for p in problems if p["severity"] == "warning"]
         # Edit fields FilmCraft cannot express are reported for review, never silently dropped.
         plan["warnings"] = warnings + [f"not applied: {u}" for u in plan.get("unapplied", [])]
         plan["renderer_family"] = edit.get("renderer_family")
@@ -435,6 +490,28 @@ class VideoCompose(FinalReviewMixin, BaseTool):
         manifest = _load(inputs.get("asset_manifest"))
         if manifest is None and (project_dir / "artifacts" / "asset_manifest.json").is_file():
             manifest = _load(str(project_dir / "artifacts" / "asset_manifest.json"))
+        remake = None
+        remake_plan, observations = _remake_inputs(inputs, project_dir)
+        if remake_plan is not None:
+            from storytold_video.review import remake_review
+
+            phase = inputs.get("remake_phase") or "final"
+            if phase not in remake_review.PHASES:
+                return ToolResult(success=False, data=data, error=f"remake_phase {phase!r}")
+            inspections = _load(inputs.get("remake_inspections")) or []
+            remake = remake_review.evaluate(
+                remake_plan,
+                observations=observations,
+                timeline=plan.get("timeline"),
+                export_sha256=result["output"].get("sha256"),
+                duration_frames=result["output"].get("frames")
+                or plan["sequence"]["duration_frames"],
+                inspections=inspections if isinstance(inspections, list) else [],
+                phase=phase,
+            )
+            name = "remake_review.json" if phase == "final" else "remake_review_sample.json"
+            remake = remake_review.record(renders / name, remake)
+            data.update(remake_review=remake, remake_review_path=str(renders / name))
         review = self._run_final_review(
             out,
             edit_decisions=edit,
@@ -443,6 +520,7 @@ class VideoCompose(FinalReviewMixin, BaseTool):
             proposal_packet=_load(inputs.get("proposal_packet")),
             narration_transcript_path=inputs.get("narration_transcript_path"),
             script_text=script_text,
+            remake=remake,
         )
         review_path = _write(renders / "final_review.json", review)
         o = result["output"]

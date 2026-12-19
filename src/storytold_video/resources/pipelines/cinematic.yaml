@@ -25,6 +25,9 @@ reference_input:
     - video_downloader
     - scene_detect
     - frame_sampler
+  remake:
+    supported: true
+    artifact: remake_plan
 
 orchestration:
   mode: executive-producer
@@ -95,6 +98,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake (remake_plan present): each observed event in the retained range is preserved, adapted or omitted with a reason; a required moment is omitted only with the user's recorded approval; the reference is evidence of structure and timing, never a source of deliverable files"
       - Source mode and emotional arc are clear
       - Motion-required delivery is explicitly identified when applicable
       - Delivery shape is realistic for available footage and assets
@@ -140,6 +144,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake: each promised moment names its original copy and visual action; narration fits the time its moment allows (the remake_plan line-fit check) and leaves observed pauses silent"
       - Beat map escalates cleanly
       - Dialogue or title-card usage is sparse and purposeful
       - Reveal and landing beats are clear
@@ -164,6 +169,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake: anchors and ordering place every required moment in the target range without collapsing it or changing its causal order"
       - Hero frames and reveal moments are defined
       - Source-led scenes remain primary when source media exists
       - Transition and aspect-ratio choices support the mood
@@ -235,6 +241,7 @@ stages:
     checkpoint_required: true
     human_approval_default: false
     review_focus:
+      - "Remake: every required moment is bound to a cut, title, overlay or sound effect; video_compose plan does not block on a broken remake order"
       - Emotional pacing is preserved
       - Strong moments are not overcut or overcovered
       - Audio cues and title-card timing reinforce the story
@@ -268,6 +275,7 @@ stages:
     checkpoint_required: true
     human_approval_default: false
     review_focus:
+      - "Remake: final_review.checks.remake covers every required moment with frame and audio inspections of this export; technical and creative results both pass and are bound to the current mapping, timeline and export hash"
       - Output mood matches intended pacing and grade
       - Motion-required delivery was preserved without silent fallback
       - Audio dynamics are controlled and intelligible

@@ -247,6 +247,21 @@ Validate `scene_plan_json` against the canonical scene-plan schema, persist it
 through the checkpoint protocol, and attach the stage review. There is no
 separate explainer submit function.
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the project has a `remake_plan` (`docs/REFERENCE_REMAKE.md`).
+
+- Record `scene_ids` for every active moment; several moments may share a scene.
+- Pin the moments that must land at a fixed point with `anchors` (a reference point and
+  its output frame at the plan's `target.fps`). Between anchors time is interpolated
+  piecewise and each boundary is rounded once.
+- Record cause and effect as `ordering` rules (`after_end`: the second moment starts only
+  after the first ends; `after_start`: after the first begins).
+- The checkpoint writer maps every observed event onto the output and rejects a required
+  moment that collapses to no frames, leaves the target range or breaks its order.
+  A deliberate change of timing or fit needs a recorded `exceptions` entry with the
+  user's decision.
+
 ## Common Pitfalls
 
 - **One scene per section**: Script sections often cover multiple concepts. A 10-second section might need 2-3 visual scenes to avoid boring stasis.

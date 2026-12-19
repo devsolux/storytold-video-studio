@@ -25,6 +25,9 @@ reference_input:
     - video_downloader
     - scene_detect
     - frame_sampler
+  remake:
+    supported: true
+    artifact: remake_plan
 
 extensions:
   custom_scripts: true
@@ -96,6 +99,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake (remake_plan present): each observed event in the retained range is preserved, adapted or omitted with a reason; a required moment is omitted only with the user's recorded approval; the reference is evidence of structure and timing, never a source of deliverable files"
       - Concept options are genuinely different (structure, hook, audience)
       - Each concept is grounded in research findings, not generic
       - Production plan reflects actual tool availability from preflight
@@ -141,6 +145,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake: each promised moment names its original copy and visual action; narration fits the time its moment allows (the remake_plan line-fit check) and leaves observed pauses silent"
       - "Word count within +/-10% of duration target from selected concept"
       - "Enhancement cue density: 1 per 8-10 seconds"
       - "Narrative arc: hook -> setup -> build -> climax -> landing"
@@ -163,6 +168,7 @@ stages:
     checkpoint_required: true
     human_approval_default: true
     review_focus:
+      - "Remake: anchors and ordering place every required moment in the target range without collapsing it or changing its causal order"
       - Full script duration covered with no gaps
       - "Visual variety: no 3+ consecutive scenes of same type"
       - Asset feasibility - every required_asset uses a tool from the production plan
@@ -238,6 +244,7 @@ stages:
     checkpoint_required: true
     human_approval_default: false
     review_focus:
+      - "Remake: every required moment is bound to a cut, title, overlay or sound effect; video_compose plan does not block on a broken remake order"
       - All cuts reference valid assets from manifest
       - Subtitles enabled with playbook-compatible styling
       - Music configured with ducking parameters
@@ -272,6 +279,7 @@ stages:
     checkpoint_required: true
     human_approval_default: false
     review_focus:
+      - "Remake: final_review.checks.remake covers every required moment with frame and audio inspections of this export; technical and creative results both pass and are bound to the current mapping, timeline and export hash"
       - Output video exists and is playable
       - "Duration within +/-5% of target"
       - Audio is clear with proper narration/music balance

@@ -105,6 +105,10 @@ Each tool's `agent_skills[]` field bridges Layer 1 → Layer 3 (e.g. `video_comp
 | `src/storytold_video/native/workspace.py` | Staged native workspaces with input receipts |
 | `src/storytold_video/native/runtime_policy.py` | `native` is the only accepted `render_runtime` |
 | `src/storytold_video/review/final_review.py` | Post-render self-review of the exported file |
+| `src/storytold_video/planning/remake_plan.py` | Remake plan checks: links due per stage, coverage of observed events, ordering, line fit |
+| `src/storytold_video/planning/remake_timing.py` | Remake timing: anchors, piecewise mapping of reference time to output frames, binding resolution on the composition timeline |
+| `src/storytold_video/review/remake_review.py` | Remake findings for one export: inspection plan, coverage, technical and creative results, repairs, stale history |
+| `docs/REFERENCE_REMAKE.md` | How a reference is remade with original content, and how one moment is revised |
 | `src/storytold_video/native/media_profiles.py` | Platform profiles (size, fps, limits) used to set the FilmCraft sequence |
 | `src/storytold_video/playbooks/playbook_loader.py` | Style playbook loader + validator + design intelligence (color/type/a11y) |
 | `src/storytold_video/tools/base_tool.py` | ToolContract base class; runs the model-download gate before `execute()` |

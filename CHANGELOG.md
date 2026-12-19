@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Remake a reference with original content (cinematic and animated-explainer, opt-in via
+  `reference_input.remake`): the reference stays evidence of structure and timing, and
+  every deliverable file is original or the user's own. See `docs/REFERENCE_REMAKE.md`.
+- `video_analyzer` `structured_observations` (with `selected_range`) records the
+  analysed file's SHA-256, the timebase as ffprobe reports it (verified, variable or
+  unknown, never a default), shots, transcribed speech as its own layer, focus frames on
+  the opening and at every cut, and what stayed unknown. The brief schema now also
+  covers the `motion_type` (`unknown` included) and `flow_variance` the analyzer already
+  wrote, `style_profile.audio_energy_profile` and `_analysis_meta`. Earlier briefs stay
+  valid.
+- A versioned `remake_plan` artifact: each observed moment is preserved, adapted or
+  omitted with a reason, then linked to script sections, scenes, assets and cuts as each
+  stage creates them, with timing anchors and ordering rules. The checkpoint writer checks
+  the links due at each stage and refuses unexplained gaps, unknown ids, collapsed or
+  reordered moments and reuse of the reference.
+- The FilmCraft composition plan carries a `timeline` block (cuts, overlays and sound
+  effects at their output frames). `video_compose plan` refuses a timeline that breaks a
+  promised moment, and `verify` adds remake findings to the final review: an inspection
+  plan, coverage, separate technical and creative results, precise repairs, and findings
+  bound to the reference, observations, plan, timeline and export, kept as history when
+  any of them changes.
+
 ## [1.3.1] - 2026-12-18
 
 ### Fixed

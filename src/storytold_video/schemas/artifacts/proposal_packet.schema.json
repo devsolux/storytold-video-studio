@@ -43,7 +43,19 @@
             "items": { "type": "string" },
             "description": "Which research_brief findings support this concept"
           },
-          "why_this_works": { "type": "string", "description": "Rationale citing research findings — not vibes" }
+          "why_this_works": { "type": "string", "description": "Rationale citing research findings — not vibes" },
+          "remake_translation": {
+            "type": "object",
+            "description": "Remakes only: how this concept carries the reference's chosen moments into new content",
+            "required": ["carries_over", "changes", "why"],
+            "properties": {
+              "carries_over": { "type": "array", "items": { "type": "string" }, "description": "Moments and qualities kept (suspense, the pause before the reveal)" },
+              "changes": { "type": "array", "items": { "type": "string" }, "description": "What is replaced (subject, action, titles, sound)" },
+              "why": { "type": "string" },
+              "capability_gaps": { "type": "array", "items": { "type": "string" }, "description": "What cannot run now and its alternative" }
+            },
+            "additionalProperties": false
+          }
         },
         "additionalProperties": false
       },

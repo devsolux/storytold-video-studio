@@ -278,6 +278,36 @@ Set `approval.status: "pending"`. Pipeline does NOT proceed without approval.
 
 Validate `proposal_packet` against schema and submit.
 
+## Remake Mode (only with a `remake_plan`)
+
+Applies only when the user asked to remake the reference with original content (see
+`docs/REFERENCE_REMAKE.md`); otherwise the reference stays inspiration and Step 0 is all there is.
+
+- Work from `video_analysis_brief.observations`, not from memory. If it records no events
+  yet, record them first (`skills/meta/video-reference-analyst.md`, Remake Mode).
+- Each of the three concepts carries `remake_translation` in the proposal packet:
+  `carries_over` (the moments and qualities kept), `changes` (what becomes what, such as
+  "the rotating dial becomes a thumb press"), `why`, and `capability_gaps` (what the
+  admitted tools cannot make, with the alternative). Concepts must differ in substance;
+  recommend one.
+- Per concept, state the motion sources, costs, music and the approvals it needs. The
+  reference is never a source of motion, music, titles or frames for the deliverable.
+- After the user picks a concept, write `remake_plan` revision 1: one moment per observed
+  event (or group of events) in the retained range, with `intent` (preserve, adapt or
+  omit), `required` (the user asked for it), `reason`, a `translation` for every adapted
+  moment, and `omission_approval` only when the user approved dropping a required moment.
+  List the inputs with their roles: the reference (`role: reference`) and each
+  deliverable source the user supplied, with its authorization.
+- Do not name script sections, scenes, assets or cuts yet: those links fall due in later
+  stages and are never required early.
+- Carry the plan in this checkpoint (`artifacts.remake_plan`) and keep the same plan at
+  `artifacts/remake_plan.json`. The checkpoint writer rejects a plan that leaves an
+  observed event in the range unaccounted for, names unknown events, or was made against
+  other reference content or another observations revision.
+- The sample sub-stage still runs once, after concept approval. Verify it with
+  `remake_phase: "sample"`: its findings stay sample evidence and never count for the
+  final export.
+
 ## Common Pitfalls
 
 - **Calling it cinematic because of black bars**: Letterboxing is not cinematography. The treatment must include shot language, lighting, movement, and emotional arc.

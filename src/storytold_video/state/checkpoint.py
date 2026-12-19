@@ -66,6 +66,7 @@ SUPPLEMENTARY_ARTIFACTS = {
     "source_media_review",  # Required before first planning stage when user media exists
     "final_review",  # Required by compose stage before presenting to user
     "video_analysis_brief",  # Reference-video grounding artifact carried alongside stages
+    "remake_plan",  # Opt-in remake: moments of the reference carried into each stage
 }
 
 
@@ -428,6 +429,92 @@ def _enforce_stage_prerequisites(
         )
 
 
+def _remake_context(
+    pipeline_dir: Path,
+    project_id: str,
+    pipeline_type: str | None,
+    stage: str,
+    artifacts: dict[str, Any],
+) -> dict[str, Any]:
+    """Artifacts a remake plan's links resolve against: earlier checkpoints, then this one.
+
+    The reference brief may also live in the project's artifacts folder (or at the plan's
+    ``reference.brief_path``), and the compose stage adds the composition plan's timeline.
+    """
+    project_dir = pipeline_dir / project_id
+    context: dict[str, Any] = {"project_dir": str(project_dir)}
+    stages = get_pipeline_stages(pipeline_type) if pipeline_type else list(STAGES)
+    for predecessor in stages[: stages.index(stage)] if stage in stages else []:
+        path = _checkpoint_path(pipeline_dir, project_id, predecessor)
+        try:
+            with open(path, encoding="utf-8") as handle:
+                previous = json.load(handle)
+        except (OSError, json.JSONDecodeError):
+            continue
+        for name, value in (previous.get("artifacts") or {}).items():
+            if isinstance(value, dict):
+                context[name] = value
+    for name, value in artifacts.items():
+        if isinstance(value, dict):
+            context[name] = value
+    plan = artifacts.get("remake_plan") or {}
+    if "video_analysis_brief" not in context:
+        relative = (plan.get("reference") or {}).get("brief_path")
+        for candidate in ([project_dir / relative] if relative else []) + [
+            project_dir / "artifacts" / "video_analysis_brief.json"
+        ]:
+            try:
+                resolved = candidate.resolve()
+                if project_dir.resolve() not in resolved.parents or not resolved.is_file():
+                    continue
+                with open(resolved, encoding="utf-8") as handle:
+                    context["video_analysis_brief"] = json.load(handle)
+                break
+            except (OSError, json.JSONDecodeError):
+                continue
+    composition = project_dir / "renders" / "native_composition_plan.json"
+    if stage in {"compose", "publish"} and composition.is_file():
+        try:
+            with open(composition, encoding="utf-8") as handle:
+                timeline = json.load(handle).get("timeline")
+            if isinstance(timeline, dict):
+                context["timeline"] = timeline
+        except (OSError, json.JSONDecodeError, AttributeError):
+            pass
+    return context
+
+
+def _enforce_remake_plan(
+    pipeline_dir: Path,
+    project_id: str,
+    pipeline_type: str | None,
+    stage: str,
+    status: str,
+    artifacts: dict[str, Any],
+) -> None:
+    """A checkpoint that carries a remake plan must satisfy the links due at its stage."""
+    plan = artifacts.get("remake_plan")
+    if not isinstance(plan, dict) or status not in {"awaiting_human", "completed"}:
+        return
+    from storytold_video.planning.remake_plan import check_remake_plan, remake_stage
+
+    due = remake_stage(stage)
+    result = check_remake_plan(
+        plan,
+        stage=due,
+        context=_remake_context(pipeline_dir, project_id, pipeline_type, stage, artifacts),
+        require_pass=status == "completed" and due == "compose",
+    )
+    if result["errors"]:
+        raise CheckpointValidationError(
+            f"REMAKE PLAN ({due or 'structure'}): "
+            + "; ".join(
+                e["message"] + (f" Repair: {e['repair']}" if e.get("repair") else "")
+                for e in result["errors"]
+            )
+        )
+
+
 def _archive_superseded_checkpoint(path: Path, stage: str) -> None:
     """Copy an existing checkpoint into history/ before it is overwritten.
 
@@ -654,6 +741,8 @@ def write_checkpoint(
         require_native(artifacts)
     except UnsupportedRuntimeError as exc:
         raise CheckpointValidationError(str(exc)) from exc
+
+    _enforce_remake_plan(pipeline_dir, project_id, pipeline_type, stage, status, artifacts)
 
     # Reject invalid stage/artifact payloads before persisting their decisions.
     if "decision_log" in artifacts and isinstance(artifacts["decision_log"], dict):

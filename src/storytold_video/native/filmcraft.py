@@ -121,6 +121,119 @@ def resolve_source(source: str, assets: dict[str, dict[str, Any]], base: Path | 
     return str(p.resolve()) if p.exists() else None
 
 
+def cut_output_frames(cut: dict[str, Any], fps: Fraction) -> int:
+    """Timeline frames a primary cut occupies: its source span over its speed, rounded once."""
+    speed = exact(cut.get("speed", 1) or 1)
+    return seconds_to_frames((exact(cut["out_seconds"]) - exact(cut["in_seconds"])) / speed, fps)
+
+
+def join_transition(
+    prev: dict[str, Any], nxt: dict[str, Any], fps: Fraction
+) -> dict[str, Any] | None:
+    """The transition planned at the join of two edit cuts, or None for a hard cut.
+
+    Titles join with a hard cut. A dissolve is centred on the join: the incoming clip
+    shows ``frames // 2`` frames before its start.
+    """
+    if prev.get("title") or nxt.get("title"):
+        return None
+    kind = (nxt.get("transition_in") or "").lower() or (prev.get("transition_out") or "").lower()
+    if kind in NO_TRANSITION:
+        return None
+    frames = seconds_to_frames(nxt.get("transition_duration", 0.5) or 0, fps) or seconds_to_frames(
+        Fraction(1, 2), fps
+    )
+    return {
+        "kind": "cross_dissolve" if kind in DISSOLVES else kind,
+        "frames": frames,
+        "align": "center",
+    }
+
+
+def preview_timeline(
+    edit_decisions: dict[str, Any],
+    fps: Any,
+    *,
+    assets: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """The placements :func:`build_plan` makes for this edit, from the edit alone.
+
+    Same arithmetic as the plan (``cut_output_frames``, ``join_transition``), without
+    checking media; cuts the plan would refuse are left out. For checks at the edit stage;
+    once a composition plan exists its own ``timeline`` is authoritative.
+    """
+    fps = parse_fps(fps)
+    cuts: list[dict[str, Any]] = []
+    raw: list[dict[str, Any]] = []
+    cursor = 0
+    for cut in edit_decisions.get("cuts") or []:
+        if not isinstance(cut, dict) or cut.get("layer", "primary") != "primary":
+            continue
+        try:
+            src_in, src_out = exact(cut["in_seconds"]), exact(cut["out_seconds"])
+            frames = cut_output_frames(cut, fps)
+        except (KeyError, TypeError, ValueError, ZeroDivisionError):
+            continue
+        if src_in < 0 or src_out <= src_in or frames < 1:
+            continue
+        title = bool(cut.get("title"))
+        source = str(cut.get("source") or "")
+        path = str(((assets or {}).get(source) or {}).get("path") or source)
+        cuts.append(
+            {
+                "id": cut.get("id") or f"cut{len(cuts) + 1}",
+                "kind": "title" if title else media_kind(path) or "video",
+                "source": None if title else cut.get("source"),
+                "start": cursor,
+                "frames": frames,
+                "source_in": str(src_in) if not title else "0",
+                "speed": str(exact(cut.get("speed", 1) or 1)) if not title else "1",
+                "transition_in": None,
+            }
+        )
+        raw.append(cut)
+        cursor += frames
+    for i in range(1, len(cuts)):
+        cuts[i]["transition_in"] = join_transition(raw[i - 1], raw[i], fps)
+    overlays = []
+    for i, ov in enumerate(edit_decisions.get("overlays") or [], start=1):
+        try:
+            start = seconds_to_frames(ov["start_seconds"], fps)
+            end = seconds_to_frames(ov["end_seconds"], fps)
+        except (KeyError, TypeError, ValueError):
+            continue
+        if end > start:
+            overlays.append(
+                {
+                    "id": f"ov{i}",
+                    "index": i,
+                    "source": ov.get("asset_id"),
+                    "start": start,
+                    "frames": end - start,
+                }
+            )
+    sfx = []
+    for i, fx in enumerate((edit_decisions.get("audio") or {}).get("sfx") or [], start=1):
+        if isinstance(fx, dict) and fx.get("asset_id"):
+            sfx.append(
+                {
+                    "id": f"sfx{i}",
+                    "index": i,
+                    "source": fx["asset_id"],
+                    "start": seconds_to_frames(fx.get("start_seconds", 0), fps),
+                    "placed_by": "filmcraft",
+                }
+            )
+    return {
+        "fps": fps_label(fps),
+        "duration_frames": cursor,
+        "cuts": cuts,
+        "overlays": overlays,
+        "sfx": sfx,
+        "preview": True,
+    }
+
+
 def _gain_db(volume: float) -> float:
     if volume <= 0:
         return -96.0
@@ -312,7 +425,7 @@ def build_plan(
             )
             continue
         title = cut.get("title")
-        out_frames = seconds_to_frames((src_out - src_in) / speed, fps)
+        out_frames = cut_output_frames(cut, fps)
         if out_frames < 1:
             blockers.append(
                 {
@@ -322,7 +435,9 @@ def build_plan(
             )
             continue
         if title:
-            placements.append({"cut": cid, "title": title, "start": cursor, "frames": out_frames})
+            placements.append(
+                {"cut": cid, "title": title, "start": cursor, "frames": out_frames, "raw": cut}
+            )
         else:
             ref = media_ref(cut["source"], cid, {"video", "image"})
             if ref is None:
@@ -332,6 +447,7 @@ def build_plan(
                 {
                     "cut": cid,
                     "media": ref,
+                    "source": cut["source"],
                     "start": cursor,
                     "frames": out_frames,
                     "source_in": src_in,
@@ -339,11 +455,7 @@ def build_plan(
                     "speed": speed,
                     "kind": media[ref]["kind"],
                     "transform": cut.get("transform") or {},
-                    "transition_in": (cut.get("transition_in") or "").lower(),
-                    "transition_out": (cut.get("transition_out") or "").lower(),
-                    "transition_frames": seconds_to_frames(
-                        cut.get("transition_duration", 0.5) or 0, fps
-                    ),
+                    "raw": cut,
                 }
             )
         cursor += out_frames
@@ -360,7 +472,14 @@ def build_plan(
             # Placed from the start of its media, so a video overlay needs that much footage.
             within_media(ref, f"overlay{i}", frames_to_seconds(end - start, fps))
             overlays.append(
-                {"id": f"ov{i}", "media": ref, "start": start, "frames": end - start, "spec": ov}
+                {
+                    "id": f"ov{i}",
+                    "index": i,
+                    "media": ref,
+                    "start": start,
+                    "frames": end - start,
+                    "spec": ov,
+                }
             )
         elif ref:
             blockers.append(
@@ -423,6 +542,8 @@ def build_plan(
             sfx.append(
                 {
                     "id": f"sfx{i}",
+                    "index": i,
+                    "source": fx["asset_id"],
                     "media": ref,
                     "start": seconds_to_frames(fx.get("start_seconds", 0), fps),
                     "volume": fx.get("volume", 1.0),
@@ -430,6 +551,7 @@ def build_plan(
             )
 
     mix = None
+    planned_sfx = list(sfx)  # where the edit places each sound, also when a mix carries it
     if audio_mix_owner == "soundcraft" and audio_mix_path:
         ref = media_ref(audio_mix_path, "soundcraft_mix", {"audio"})
         if ref:
@@ -627,11 +749,13 @@ def build_plan(
                     "and ranges for this clip; never guess a parameter name",
                 },
             )
+    transitions_in: dict[str, dict[str, Any]] = {}
     for prev, nxt in zip(placements, placements[1:], strict=False):
-        kind = nxt.get("transition_in") or prev.get("transition_out") or ""
-        if kind in NO_TRANSITION or "title" in nxt or "title" in prev:
+        join = join_transition(prev["raw"], nxt["raw"], fps)
+        if join is None:
             continue
-        frames = nxt.get("transition_frames") or seconds_to_frames(Fraction(1, 2), fps)
+        kind, frames = join["kind"], join["frames"]
+        transitions_in[nxt["cut"]] = join
         params = {"clip": {"$clip": nxt["cut"]}, "edge": "in", "align": "center", "frames": frames}
         if kind in DISSOLVES:
             params["effect"] = "cross_dissolve"
@@ -907,6 +1031,46 @@ def build_plan(
             "captions": bool(caption_path),
             "has_audio": export["audio"],
             "spot_frames": spots,
+        },
+        "timeline": {
+            # The placements this plan makes, for checks that need actual timeline positions
+            # (remake moments). Frames are half-open [start, start + frames); source_in and
+            # speed are exact fractions in media seconds.
+            "fps": fps_label(fps),
+            "duration_frames": duration_frames,
+            "cuts": [
+                {
+                    "id": p["cut"],
+                    "kind": "title" if "title" in p else p["kind"],
+                    "source": p.get("source"),
+                    "start": p["start"],
+                    "frames": p["frames"],
+                    "source_in": str(p.get("source_in", 0)),
+                    "speed": str(p.get("speed", 1)),
+                    "transition_in": transitions_in.get(p["cut"]),
+                }
+                for p in placements
+            ],
+            "overlays": [
+                {
+                    "id": ov["id"],
+                    "index": ov["index"],
+                    "source": ov["spec"].get("asset_id"),
+                    "start": ov["start"],
+                    "frames": ov["frames"],
+                }
+                for ov in overlays
+            ],
+            "sfx": [
+                {
+                    "id": fx["id"],
+                    "index": fx["index"],
+                    "source": fx["source"],
+                    "start": fx["start"],
+                    "placed_by": "soundcraft_mix" if mix else "filmcraft",
+                }
+                for fx in planned_sfx
+            ],
         },
         "project_path": project_path,
         "export": export,

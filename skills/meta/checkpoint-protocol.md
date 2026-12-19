@@ -202,6 +202,19 @@ If a checkpoint exists with status `"awaiting_human"`:
 2. Present the checkpoint data for review
 3. Wait for approval before proceeding
 
+### Remake Plan in Checkpoints
+
+When the project remakes a reference (`docs/REFERENCE_REMAKE.md`), each stage from
+proposal on carries the current `remake_plan` in its checkpoint artifacts, and the same
+plan stays at `projects/<id>/artifacts/remake_plan.json`. On every `awaiting_human` and
+`completed` write the checkpoint writer checks the links due at that stage against the
+artifacts of earlier checkpoints (and the brief in the project's artifacts folder), and
+refuses the write with `REMAKE PLAN (<stage>): ...` when one is broken: an observed event
+left unaccounted for, an unknown id, a required moment unbound or out of order. The
+compose stage completes only when the final review's remake findings pass for this plan.
+On resume, reload the plan from the latest checkpoint; nothing in it is recomputed
+differently.
+
 ### Sample Checkpoint (Reference-Driven Productions)
 
 When a production is reference-driven (VideoAnalysisBrief exists), there is an
