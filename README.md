@@ -224,7 +224,7 @@ workflow (Backlot, `/reel`, animated drawing) through the files listed per host.
 
 | Host | Plugin route | Skills from the plugin | Workspace entry point | Status (2026-12-17) |
 |---|---|---|---|---|
-| [Claude Code](#claude-code) | the release catalog in this repository, a local marketplace, or `--plugin-dir` for one session | `/storytold-video:reel`, `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.3.1 installed and loaded |
+| [Claude Code](#claude-code) | the release catalog in this repository, a local marketplace, or `--plugin-dir` for one session | `/storytold-video:reel`, `/storytold-video:backlot` | `CLAUDE.md`, `.claude/commands/` | validated by `claude plugin validate --strict`; 1.4.0 installed and loaded |
 | [Codex CLI](#codex-cli) | local marketplace (`make dist`, or a release's marketplace ZIP) | `$reel`, `$backlot` | `AGENTS.md`, `.codex/prompts/` | contract checked, package validated |
 | [GitHub Copilot CLI](#github-copilot-cli) | path install, or `--plugin-dir` for one session | the `reel` and `backlot` skills | `AGENTS.md` | contract checked, package validated |
 | [Antigravity CLI](#antigravity-cli) | `agy plugin install` | `/reel`, `/backlot` | none | contract checked, package validated |
@@ -232,7 +232,7 @@ workflow (Backlot, `/reel`, animated drawing) through the files listed per host.
 | [Cursor](#cursor) | none | none | `.cursor/rules/`, `.cursor/commands/` | workspace only |
 | [Windsurf](#windsurf) | none | none | `.windsurfrules`, `AGENTS.md` | workspace only |
 
-The plugin is installed only in Claude Code so far (1.3.1, from the release catalog); for the
+The plugin is installed only in Claude Code so far (1.4.0, from the release catalog); for the
 other hosts the status says how far each route has been checked. Contracts, package rules and evidence are in
 [`docs/PLUGIN_DISTRIBUTION.md`](docs/PLUGIN_DISTRIBUTION.md).
 
@@ -287,7 +287,7 @@ files. Without a checkout, install the plugin from a release as described per ho
 ### Claude Code
 
 Status: **validated** on Claude Code 2.1.282 (macOS arm64), and **installed and loaded**
-there on 2026-12-18: 1.3.1 from the release catalog
+there on 2026-12-19: 1.4.0 from the release catalog
 (`storytold-video@storytold-video-releases`), at user scope. A new session lists the plugin,
 `/storytold-video:reel` and `/storytold-video:backlot`; neither skill has been run in the host
 yet.
