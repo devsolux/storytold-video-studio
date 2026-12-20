@@ -98,7 +98,8 @@ class Requirement:
     """What one operation needs, as the user approved or asked for it.
 
     ``model`` is an exact model requirement; it does not choose the serving
-    platform. ``platform`` and ``account`` bind only when the user named them.
+    platform. ``platform`` and ``account`` bind only when the user named them;
+    ``server`` and ``tool`` bind only to a route the user chose from a list.
     ``prefer_model`` keeps an already approved model or voice consistent across
     scenes when offers are otherwise equal.
     """
@@ -111,6 +112,8 @@ class Requirement:
     hard_cap_usd: float | None = None
     optimize: str | None = None
     prefer_model: str | None = None
+    server: str | None = None
+    tool: str | None = None
 
     def __post_init__(self) -> None:
         if self.operation not in CATEGORIES:
@@ -315,6 +318,10 @@ def _request(offer: Offer, requirement: Requirement) -> list[Reason]:
         )
     if requirement.account and offer.account != requirement.account:
         reasons.append(Reason("binding", BLOCKED, "the user chose another account"))
+    if requirement.server and offer.server != requirement.server:
+        reasons.append(Reason("binding", BLOCKED, f"the user chose server {requirement.server!r}"))
+    if requirement.tool and offer.tool != requirement.tool:
+        reasons.append(Reason("binding", BLOCKED, f"the user chose tool {requirement.tool!r}"))
     if requirement.model:
         if offer.model is None:
             reasons.append(

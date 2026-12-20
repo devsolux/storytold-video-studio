@@ -569,6 +569,30 @@ def test_an_explicit_choice_binds_and_a_blocked_one_offers_alternatives_for_appr
     assert decision.alternatives == (muapi,)
 
 
+def test_a_route_the_user_chose_binds_its_server_and_tool():
+    hosted = offer("muapi")
+    local = offer("muapi", server="muapi-local", tool="muapi_local_generate", usd=0.20)
+    servers = [entry("muapi"), entry("muapi-local", tools=["muapi_local_generate"])]
+    assert _decide([hosted, local], servers=servers).selected == hosted  # same fit: lower cost
+    chosen = Requirement(VIDEO, server="muapi-local", tool="muapi_local_generate")
+    assert _decide([hosted, local], servers=servers, req=chosen).selected == local
+
+    decision = _decide([hosted, replace(local, balance=1)], servers=servers, req=chosen)
+    assert decision.selected is None
+    assert decision.alternatives == (hosted,), "the other route needs the user's approval"
+    reasons = decision.verdicts[hosted].reasons
+    assert [r.check for r in reasons] == ["binding", "binding"]
+
+
+def test_bound_requirements_keep_the_choice_inside_plan_routes():
+    muapi, fal = offer("muapi"), offer("fal")
+    req = Requirement(VIDEO, platform="fal", server="fal", tool="fal_generate", model="fal/video-1")
+    decisions = plan_routes(
+        [req], [muapi, fal], inventory=_inventory_for([muapi, fal]), usable_budget_usd=10, now=NOW
+    )
+    assert decisions[0].selected == fal
+
+
 def test_material_changes_after_approval_are_reported():
     approved = offer("muapi")
     assert route_changes(approved, replace(approved, fit=0.9, units=12, usd=0.2)) == []

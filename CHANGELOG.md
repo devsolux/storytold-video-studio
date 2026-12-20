@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `Requirement` can bind a server and tool, so `plan_routes` keeps a route the user chose.
+
 ## [1.4.0] - 2026-12-19
 
 ### Added
