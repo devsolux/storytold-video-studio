@@ -6,4 +6,4 @@ tools, durable state, deterministic planning and verification, and the
 read-only Backlot board. Paths are resolved in :mod:`storytold_video.paths`.
 """
 
-__version__ = "1.5.0"
+__version__ = "1.6.0"

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-20
+
 ### Added
 
 - The hosted video comparison treats the brief's explicit constraints as pass/fail checks on
@@ -318,7 +320,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `.claude/skills/d3-viz/SKILL.md` named `.js` templates that ship only as `.jsx`; it now
   matches `.agents/skills/d3-viz`, and a test keeps same-named skill packs identical.
 
-[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/devsolux/storytold-video-studio/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.6.0
 [1.5.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.5.0
 [1.4.0]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.4.0
 [1.3.1]: https://github.com/devsolux/storytold-video-studio/releases/tag/v1.3.1
