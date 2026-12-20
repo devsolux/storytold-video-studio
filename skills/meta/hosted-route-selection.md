@@ -20,6 +20,10 @@ The platform evidence to check, the specialist candidates and worked scenarios a
   operation (Kling, HeyGen, ElevenLabs, Meshy and the others in the provider guide).
 - Apply the same plan, credit, budget and privacy checks to every provider.
 - **Never spend credits to discover whether a route works.**
+- **One narrow exception:** for hosted video models (`video_generation`, `image_to_video`,
+  `video_extension`) the first reply puts [three verified choices](#hosted-video-three-verified-choices)
+  to the user, compared across platforms and specialists by measured quality and whole-job cost.
+  The platform order then only breaks exact ties between equivalent routes.
 
 This order applies within hosted generation only. The Capability Menu still lists native apps
 first, then admitted MCP capabilities, then local tools; the local selectors stay local and
@@ -35,6 +39,12 @@ their `host_mcp` hand-off stays generic (it never names a server).
   `decide` ranks one operation; `plan_routes` ranks several so no two jobs claim the same
   credits or budget; `route_changes` lists what changed after approval;
   `submission_blockers` says whether an upload or generation call may be sent.
+- **`storytold_video.native.hosted_video_choice`** turns the evidence for one hosted video
+  operation into the numbered comparison, offline: `load_evidence` validates the host's JSON,
+  `compare` prices the work and numbers the options, `render` writes the reply, and
+  `accept_reply`, `provider_selection_entry`, `bound_requirement` and `selection_blockers`
+  carry the user's pick through to execution. The saved lists live in
+  `src/storytold_video/state/production_state.py` (`offer_choices`, `choice_list`).
 - The labels are planning output. The capability inventory schema does not change, and never
   holds credentials, headers or private inputs.
 
@@ -129,13 +139,17 @@ decisions = plan_routes(
   never authorizes a substitution, and a required control is never relaxed to keep a
   higher-ranked server.
 - Rank by cost across providers only when the user asked (`optimize="lowest_cost"`), using
-  eligible, equivalent offers with comparable fresh quotes; the default order breaks ties.
+  eligible, equivalent offers with comparable fresh quotes; the default order breaks ties. Hosted
+  video models are the exception: the [three verified choices](#hosted-video-three-verified-choices)
+  always weigh whole-job cost against measured quality.
 - Recalculate the whole plan after each selection (`plan_routes` does this), so several jobs
   cannot claim the same remaining credits.
 
 ### 5. Recommend
 
-Per production need, present a short recommendation:
+For a hosted video operation the recommendation is the
+[three verified choices](#hosted-video-three-verified-choices), shown in the first reply. For
+every other production need, present a short recommendation:
 
 - the server, tool, model and settings, and why they suit the shot;
 - verified capacity for the sample and for the batch, and the estimated total;
@@ -187,3 +201,201 @@ a revised `decision_log` entry with the same category and subject, the previous 
 `options_considered` and the reason it was replaced. If the approved account loses access, is
 rate-limited or runs out of credits, stop, check for work it already accepted, update the quote
 and ask before changing anything.
+
+## Hosted video: three verified choices
+
+For hosted text-to-video, image/reference-to-video and video extension requests, a `host_mcp`
+hand-off included, the **first reply** leads with up to three models, quotes the full requested
+work for each, recommends one, asks which to use, and ends. Even a single option needs an explicit
+pick. Onboarding, reference analysis, local-only work, footage editing and other capabilities keep
+their own paths; in a mixed project, name the shots and the operation each choice covers.
+
+| Number | Label | Promise among the verified options for this brief |
+|---|---|---|
+| **1** | Lowest cost | The lowest total price that clears the same performance requirements as 2 and 3 |
+| **2** | Balanced | The strongest quality gain relative to the additional cost between 1 and 3 |
+| **3** | Best measured quality | The highest comparable result within budget, even if a more expensive model exists |
+
+### Before the first reply: read-only evidence
+
+Run the passive preflight, then only these read-only checks, for every connected and authorized
+server that offers the operation, specialists included:
+
+- every page of the accessible catalog (`catalog_models`) and the live schema of each generation
+  tool: the exact model id, revision, operation, the settings the tool takes and the ones the
+  server fills in itself, and the controls the brief needs;
+- a live price for **each** route: the server's read-only pricing tool, or the current official
+  pricing page that [`docs/PROVIDERS.md`](../../docs/PROVIDERS.md#evidence-to-verify-on-each-platform)
+  allows for that platform. Record the source, UTC check time, expiry if given, billing unit,
+  minimums, rounding, fees and credit conversion, priced at the inputs the tool will actually send
+  (server defaults included). Never use example prices, memory, a past receipt or the balance as a
+  rate, and send no private prompts or assets to obtain a quote;
+- balance, plan and entitlement tools where the server has them;
+- reviewed evaluation records for the brief's task (below).
+
+No uploads, generation, test renders, reservations or downloads while preparing the choices.
+Infer reasonable settings from the brief and state the pricing assumptions; if an essential input
+or permission is missing and no meaningful comparison is possible, ask only for that. Never invent
+authorization, account access or a spending limit.
+
+### What counts as high performance
+
+**Measured output quality for the requested task**, from an existing reviewed evaluation or a
+trusted benchmark result. Speed, reliability, resolution, motion, reference fidelity and other
+explicit constraints are pass/fail checks; never claim speed or reliability without a measurement.
+A tool schema proves feature support only. Price, brand, model name, marketing, discovery order,
+the host's opinion (`Offer.fit`) and the stability fallback in
+`src/storytold_video/planning/scoring.py` are not quality evidence. Never invent scores or run paid
+trials to fill a gap.
+
+Each evaluation record carries its retrievable source (a URL, or a project-relative artifact with
+its SHA-256), the evaluation date, the exact model revision, operation, task, effective settings,
+rubric and test-set versions, the criteria, and **one outcome per case** (`passed`, `failed` or
+`generation_failed`, which counts as a failure; `critical` marks a critical failure). The pass rate
+is derived from all cases. A typed-in score, a URL or a `verified: true` flag alone proves nothing
+and is refused.
+
+The policy (`EvaluationPolicy`, version `hosted-video-eval/1`) picks **one protocol** (task,
+rubric, test set) for the brief before any price is compared: project reviews before reviewed
+benchmarks, then the protocol covering the most catalog models, then the most recent. Its defaults:
+evaluations at most 180 days old, at least 50 cases, a pass rate of at least 1/2 and no critical
+failure limit; `stricter()` applies the user's stricter requirements (the example below needs 80
+of 100) and never weakens a default. Every model under the protocol must have been tested on the
+same cases; two runs of one model, mismatched settings, versions or identities are refused. The
+user may name another existing protocol (`compare(..., protocol=...)`).
+
+When evidence covers only some candidates, the supported tiers are ranked and the gaps named. If no
+comparable evaluation exists, the reply still gives prices: up to three otherwise eligible models
+in cost order, unnumbered and labelled **quality unverified**, with an offer to use an existing
+evaluation or to let the user choose by price and capabilities (`accept_reply(...,
+opt_in_unverified=True)` once they say so). A known failure stays excluded; a requirement is never
+weakened silently. A model the user pinned is quoted on its own, with or without a benchmark.
+
+### Run the comparison
+
+```python
+import json
+from datetime import UTC, datetime
+from pathlib import Path
+
+from storytold_video.native.hosted_video_choice import (
+    EvaluationPolicy, compare, load_evidence, render,
+)
+from storytold_video.native.inventory import load_inventory
+from storytold_video.state.production_state import ProductionState
+from storytold_video.tools.cost_tracker import CostTracker
+
+project = Path("projects/<id>")
+evidence = load_evidence(
+    json.loads((project / "state/video_choice_evidence.json").read_text()),
+    base_dir=project,
+)
+tracker = CostTracker(budget_total_usd=<approved budget>, cost_log_path=project / "cost_log.json")
+comparison = compare(
+    evidence,
+    inventory=load_inventory(project / "state/capability_inventory.json"),
+    usable_budget_usd=tracker.usable_budget_usd,
+    now=datetime.now(UTC),
+    policy=EvaluationPolicy().stricter(min_pass_rate="<from the brief, e.g. 80/100>"),
+)
+list_id = ProductionState(project).offer_choices(
+    comparison.snapshot(subject="<shots> (<operation>)")
+)
+print(render(comparison, capabilities={"native": "...", "mcp": "...", "local": "..."}))
+```
+
+The evidence file holds `workload` (operation, task, jobs with their seconds, target settings,
+required controls, the sample job, what the server would receive), `routes` (one per server, tool
+and exact model from the live schema, with `canonical` for documented aliases), `accounts`,
+`quotes`, `evaluations` and `catalogs`; `load_evidence` refuses unknown fields and non-finite or
+negative numbers. Print the reply unchanged. An `EvidenceError` means no list: explain the blocker
+and offer the smallest useful next step.
+
+What the helper checks: identity joins (server, tool, model, operation, settings) between catalog
+entries, quotes and evaluations, rejecting unmatched or contradictory records; case counts, dates,
+sample sizes, shared test sets and artifact hashes; quote freshness (a quote without an expiry is
+current for two hours), billing minimums, rounding, fees and credit conversions; eligibility through
+`check_offer` against the same usable budget for every alternative. What it trusts the host for:
+that catalogs, schemas, prices and balances were read live from the named servers at the stated
+times, and that the case results came from the cited review.
+
+### How the numbers are assigned
+
+For each qualifying model, `C` is the comparable whole-job USD cost and `Q` its measured pass rate,
+compared as exact fractions before display rounding. Equivalent routes to one model revision (same
+publisher, revision and settings, documented aliases included) keep the lowest total cost, ties
+broken by the platform priority, then model, server, tool and account ids; a new endpoint or a
+different price alone never makes a distinct model.
+
+1. Drop every model another one beats: no more cost, at least as good, and strictly better on one.
+   Identical cost and quality keep one by the tie rules.
+2. **1** is the lowest cost, **3** the highest quality. One model winning both is shown once as
+   **1** with both labels. With only two distinct tradeoffs, **1** and **3** remain; a gap is never
+   renumbered, duplicated or filled with an inferior offer.
+3. Between them, `gain = (Q - Q1) / (Q3 - Q1) - (C - C1) / (C3 - C1)`; **2** is the largest gain,
+   ties to the lower cost, then the stable ids.
+4. Recommend **2** when its gain is positive, otherwise **1** with the actual tradeoff. An explicit
+   lowest-cost or highest-quality preference changes the recommendation, never the numbers.
+
+Prices are mutually exclusive: every alternative is checked against the same usable budget and
+billing pool. Sample and remaining batch are priced separately and the sample counts once.
+
+### The reply and the pick
+
+`ProductionState.offer_choices` saves the displayed list before the question: the number-to-offer
+mapping, operation, non-secret account, server, tool, exact model, effective settings, workload,
+quote evidence, evaluation references, policy, input digest and calculation breakdown. No secrets,
+private media or signed URLs. A newer list for the same subject supersedes it, and
+`choice_list(list_id)` reads it back, refusing a list altered after it was shown.
+
+- `accept_reply(state, list_id, reply)` resolves an explicit number or an unambiguous model name
+  against that saved list, after a restart too, and never re-ranks. An ambiguous, invalid or stale
+  reply asks again; a bare "yes" cannot choose among three; a replayed reply changes nothing.
+- Cancel (`cancel_choices`) or revise (a new `offer_choices`) without spending.
+- Append the pick to the `decision_log` with `provider_selection_entry` (`category:
+  "provider_selection"`); a revision keeps the same category and subject and lists the earlier
+  choice as replaced. The pick is separate from the proposal, budget, `paid_mcp`,
+  `external_asset_transfer` and sample-to-batch approvals, and FilmCraft still owns composition and
+  export.
+- When those approvals are valid and the choice is current, proceed with the chosen model without
+  asking the user to choose again. `plan_routes` with `bound_requirement(row)` keeps the chosen
+  route for jobs that run together; its automatic first choice never overrides option 2 or 3.
+- Before a sample, a batch or an authorized retry, gather a fresh quote and verdict and send nothing
+  until `selection_blockers(state, list_id, scope=..., jobs=..., offer=..., verdict=..., quote=...,
+  now=..., approvals=...)` is empty. It refuses a swapped or invented route, a changed price or
+  setting (show the difference and get fresh approval), a stale quote, a scope already submitted,
+  missing approvals and unreconciled jobs. Record each submission with `record_choice_submission`,
+  then keep the reservation, job recording, polling and reconciliation of step 6. If eligibility
+  fails, stop and explain; never substitute silently.
+
+The worked example is synthetic: its models, quotes and review are offline test fixtures, not
+measurements. The brief is a 15-second vertical
+perfume ad, three 5-second shots at 1080p without audio, opening on a slow orbit; seven models faced
+the same 100 product shots and the brief needs 80 passes. A $0.60 model with 79 passes falls short,
+a $1.65 model with 90 and a $2.00 model with 94 are beaten on both counts, and a $1.20 model with 85
+qualifies but gains less than Orbit v2 (2/65 against 24/65). `render` writes this first reply
+(the last three sentences of the notes are the host's Capability Menu lines):
+
+> I recommend **2**. It passed 10 more shots out of 100 than option 1 for $0.30 more. Option 3
+> gained another 3 passes for an extra $0.45. All three cover 9:16 at 1080p without audio. The
+> first approved shot counts toward the final three.
+
+| Choice | Model · MCP server / tool | Shots passed | Live rate | First shot | Other 2 shots | Video total |
+|---|---|---|---:|---:|---:|---:|
+| 1 · Lowest cost | Swift v1 · A / render | 82/100 | $0.07/s | $0.35 | $0.70 | **$1.05** |
+| **2 · Balanced · Recommended** | Orbit v2 · A / render | 92/100 | $0.09/s | $0.45 | $0.90 | **$1.35** |
+| 3 · Best measured quality | Glass v3 · B / create | 95/100 | $0.12/s | $0.60 | $1.20 | **$1.80** |
+
+> The 10 December 2026 Product Orbit v1 review (`https://reviews.example.test/product-orbit-v1`)
+> measured bottle shape, camera movement and flicker on the same 100 shots. These results describe
+> past tests. I checked A and B's pricing tools at 14:05 UTC. All three fit your budget and
+> available credits. These estimates cover video generation only. The selected server would
+> receive the shot prompts. FilmCraft is ready for export. Hosted video is available on two
+> servers. No local video model is ready.
+>
+> Which model should I use? Reply **1**, **2** or **3**, or ask to change the settings. Choosing a
+> model doesn't authorize charges or uploads.
+
+The user replies "Use 2 to generate."; the host answers that it will use Orbit v2 on A at an
+estimated $1.35 for all three shots, carries that choice into the production plan and continues
+through the pipeline's approvals.

@@ -32,7 +32,7 @@ Restraint still rules: a fade-in title does not need a bespoke comp. Check every
 | Native apps | EffectCraft, VectorCraft, AniCraft, LightCraft, SoundCraft (`audiosuite.process` + `bounce_mix` for clean-up and loudness) | Titles, plates, stills, audio prep |
 | Playbook | Active style playbook | Brand and typography consistency |
 
-When a selector returns `{"route": "host_mcp", "capability": ...}` (success false), nothing local fits: use the admitted server the proposal approved for that capability, or stop and ask. Recheck that route's eligibility (`skills/meta/hosted-route-selection.md`) immediately before the sample and again before the batch; any provider, model, account or setting change goes back to the user. Every file lands under `projects/<id>/assets/…` and is registered with its SHA-256 in `src/storytold_video/state/production_state.py`.
+When a selector returns `{"route": "host_mcp", "capability": ...}` (success false), nothing local fits: use the admitted server the proposal approved for that capability, or stop and ask. Recheck that route's eligibility (`skills/meta/hosted-route-selection.md`) immediately before the sample and again before the batch; any provider, model, account or setting change goes back to the user. For hosted video clips, run the model the user picked from the three verified choices, and send a sample, batch or retry only when `selection_blockers` is empty (fresh quote, same route and settings, approvals in place). Every file lands under `projects/<id>/assets/…` and is registered with its SHA-256 in `src/storytold_video/state/production_state.py`.
 
 ## Process
 

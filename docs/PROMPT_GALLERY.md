@@ -133,6 +133,35 @@ agent names the server or tool, the cost, and the approvals before generating.
 
 **What you get:** Generated motion clips, title cards with texture effects, a cinematic score, FilmCraft grading, and dramatic pacing.
 
+### Product Ad With a Model Choice
+
+> "Generate a 15-second vertical perfume ad with three 5-second shots, 1080p, no audio. Start with a slow orbit around the bottle."
+
+**What you get:** before anything is generated, a first reply that compares up to three hosted
+video models for exactly this work: **1** the lowest cost, **2** the best quality gain for the
+extra money, **3** the best measured quality. Each is quoted for the whole job from a live price,
+with its result on the same reviewed test shots, and the agent waits for you to pick one. Reply
+with a number or a model name ("Use 2 to generate."). Picking a model doesn't authorize charges or
+uploads: those approvals come with the production plan. Say "cheapest" or "best quality" to change
+the recommendation; the numbers stay the same.
+
+A first reply looks like this. Its models, prices and review are synthetic test fixtures
+(`tests/native/video_choice_fixture.py`), not real measurements:
+
+<!-- video-choice-example:start -->
+> I recommend **2**. It passed 10 more shots out of 100 than option 1 for $0.30 more. Option 3 gained another 3 passes for an extra $0.45. All three cover 9:16 at 1080p without audio. The first approved shot counts toward the final three.
+>
+> | Choice | Model · MCP server / tool | Shots passed | Live rate | First shot | Other 2 shots | Video total |
+> |---|---|---|---:|---:|---:|---:|
+> | 1 · Lowest cost | Swift v1 · A / render | 82/100 | $0.07/s | $0.35 | $0.70 | **$1.05** |
+> | **2 · Balanced · Recommended** | Orbit v2 · A / render | 92/100 | $0.09/s | $0.45 | $0.90 | **$1.35** |
+> | 3 · Best measured quality | Glass v3 · B / create | 95/100 | $0.12/s | $0.60 | $1.20 | **$1.80** |
+>
+> The 10 December 2026 Product Orbit v1 review (`https://reviews.example.test/product-orbit-v1`) measured bottle shape, camera movement and flicker on the same 100 shots. These results describe past tests. I checked A and B's pricing tools at 14:05 UTC. All three fit your budget and available credits. These estimates cover video generation only. The selected server would receive the shot prompts. FilmCraft is ready for export. Hosted video is available on two servers. No local video model is ready.
+>
+> Which model should I use? Reply **1**, **2** or **3**, or ask to change the settings. Choosing a model doesn't authorize charges or uploads.
+<!-- video-choice-example:end -->
+
 ### Animated Explainer (Premium)
 
 > "Make a 90-second animated explainer about quantum computing for middle school students. Use a fun narrator voice, custom soundtrack, and AI-generated visuals of qubits and quantum gates."

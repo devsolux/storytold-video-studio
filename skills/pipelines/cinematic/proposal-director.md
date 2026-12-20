@@ -108,6 +108,8 @@ Record:
 
 When a selector returns `{"route": "host_mcp", "capability": ...}`, nothing local fits: pick an admitted server from the inventory with `skills/meta/hosted-route-selection.md` (MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate, then specialists such as Kling or Higgsfield for motion; never relax a required motion, reference or camera control to keep a higher-ranked server), or report the gap. Never suggest API-key setup.
 
+For generated motion clips (`video_generation`, `image_to_video`, `video_extension`) the user picks the model: the first reply already put the [three verified choices](../../meta/hosted-route-selection.md#hosted-video-three-verified-choices) to them. Carry their pick (the saved choice list and its `provider_selection` entry) into the proposal unchanged; if none was made yet, present the comparison and wait. Never replace it with a hand-picked model.
+
 **Motion-required enforcement:** If the research brief indicates `motion_required: true`, verify that a motion source can actually deliver motion. If none is available, **do not silently downgrade to still-led**. Instead, present the constraint honestly and let the user decide.
 
 ### Step 2c: Mood Board (Before Concepts)

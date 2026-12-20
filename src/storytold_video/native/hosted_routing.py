@@ -32,6 +32,10 @@ A check that fails is ``blocked``; a check without enough evidence is
 ``pending_verification``; an offer is ``eligible`` only when every check
 passes. Only an eligible offer may receive uploads or a generation call.
 
+Hosted video models are put to the user as three verified choices instead
+(:mod:`storytold_video.native.hosted_video_choice`), which reuses
+:func:`check_offer` for eligibility; this order still breaks its exact ties.
+
 Local selectors never import this module: they rank local tools and hand off
 with the generic ``host_mcp`` route. Procedure: ``skills/meta/hosted-route-selection.md``;
 platform evidence and scenarios: ``docs/PROVIDERS.md``.
@@ -99,9 +103,9 @@ class Requirement:
 
     ``model`` is an exact model requirement; it does not choose the serving
     platform. ``platform`` and ``account`` bind only when the user named them;
-    ``server`` and ``tool`` bind only to a route the user chose from a list.
-    ``prefer_model`` keeps an already approved model or voice consistent across
-    scenes when offers are otherwise equal.
+    ``server`` and ``tool`` bind only to a route the user chose from a list
+    (``hosted_video_choice.bound_requirement``). ``prefer_model`` keeps an already
+    approved model or voice consistent across scenes when offers are otherwise equal.
     """
 
     operation: str

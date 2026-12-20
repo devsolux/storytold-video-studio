@@ -214,6 +214,19 @@ budget and privacy checks, and no credits are spent to find out whether a route 
 The order applies within hosted generation: native apps, admitted MCP capabilities and
 local tools keep their order in the Capability Menu, and the local selectors stay local.
 
+**Hosted video is the one exception.** For text-to-video, image/reference-to-video and
+video extension, the first reply puts up to three verified models to the user (1 Lowest
+cost, 2 Balanced, 3 Best measured quality), compared across platforms and specialists by
+measured quality for the brief and whole-job cost, and waits for the user's pick.
+[`hosted_video_choice.py`](../src/storytold_video/native/hosted_video_choice.py) validates
+the evidence, prices the work, assigns the numbers and renders the reply; the platform
+order only breaks exact ties between equivalent routes to one model. Preparing the
+choices allows read-only checks only: catalog pages, live tool schemas, each route's
+pricing tool or the official pricing source listed below, and balance and plan tools.
+Nothing is uploaded, generated, test-rendered, reserved or downloaded, and no private
+prompt or asset is sent to obtain a quote. Procedure:
+[three verified choices](../skills/meta/hosted-route-selection.md#hosted-video-three-verified-choices).
+
 The host owns discovery, credentials and every call. It follows
 [`skills/meta/hosted-route-selection.md`](../skills/meta/hosted-route-selection.md);
 [`hosted_routing.py`](../src/storytold_video/native/hosted_routing.py) turns the
@@ -375,8 +388,8 @@ Replicate 1; one has no eligible multi-model platform.
 
 #### Scenarios
 
-All amounts are synthetic test data; `tests/native/test_hosted_routing.py` checks each
-decision.
+All amounts are synthetic test data; `tests/native/test_hosted_routing.py` and
+`tests/native/test_hosted_video_choice.py` check each decision.
 
 | Scenario | Decision |
 |---|---|
@@ -384,7 +397,11 @@ decision.
 | MuAPI has 100 credits, 25 of them reserved locally but still in that balance; four clips cost 20 credits each | Only 75 are usable for an 80-credit batch: recommend an eligible fal. An affordable sample does not establish batch capacity. |
 | MuAPI's balance is zero and nothing is quoted yet | Blocked on capacity: any paid job exceeds an empty balance. Recommend the next eligible platform, or ask the user whether to top up; never top up for them. |
 | Two MuAPI connections share 100 credits; video needs 70 and music 40 | 110 exceeds the pool: move the unapproved operation to the next eligible platform and recheck the total. |
-| MuAPI quotes $0.48 and fal $0.38 with equivalent settings | MuAPI when both fit. fal with $0.40 of usable budget, or when the user asked for the lowest cost across providers. |
+| MuAPI quotes $0.48 and fal $0.38 with equivalent settings | MuAPI when both fit. fal with $0.40 of usable budget, or when the user asked for the lowest cost across providers. For a hosted video model, the three verified choices compare them instead. |
+| A hosted video brief; seven eligible models tested on the same 100 shots, 80 passes required | Three numbered choices from `hosted_video_choice`: 1 the cheapest that passes, 3 the best measured, 2 the largest quality gain for its extra cost. A model that falls short or is beaten on both price and quality is not shown. The user picks by number or name. |
+| A hosted video brief with no comparable evaluation | Up to three eligible models by price, unnumbered and labelled quality unverified. Offer to use an existing evaluation, or let the user choose by price and capabilities. |
+| The user pinned a hosted video model | Quote that model on its own, with or without a benchmark, and wait for an explicit pick. |
+| The price of the chosen video model changes before the batch | Stop: show the difference and get fresh approval (`selection_blockers`). Never switch to another listed model without asking. |
 | Runway MCP lacks credits; Atlas Cloud has verified pay-as-you-go headroom | Atlas Cloud, if no higher route is eligible. A Runway Dev MCP connection does not establish Runway MCP credits. |
 | Comfy Cloud reports zero API-node credits but GPU cost is unknown | Pending. Recommend Replicate if it is eligible and no higher route is. |
 | All six are connected but only Replicate exposes the pinned version, a community model's `owner/model:version` | Replicate. Never substitute a similarly named revision. |

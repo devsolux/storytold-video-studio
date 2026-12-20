@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Hosted video requests (text-to-video, image/reference-to-video, video extension) open with
+  three verified model choices: 1 Lowest cost, 2 Balanced, 3 Best measured quality, each
+  quoted for the whole requested work, with one recommended and an explicit pick required.
+  `storytold_video.native.hosted_video_choice` validates the host's catalog, quote, account and
+  evaluation evidence (case-by-case results; a typed-in score proves nothing), selects one
+  versioned evaluation protocol before prices are compared, prices every job exactly
+  (minimums, rounding, fees, credit conversions), assigns the numbers by a documented
+  frontier and gain rule, and renders the reply the host shows unchanged. It is the one
+  exception to the platform-first order; the generic router and the local selectors are
+  unchanged.
+- `ProductionState` saves each displayed choice list with a digest (`offer_choices`,
+  `choice_list`, `answer_choices`, `cancel_choices`, `record_choice_submission`), so a reply
+  after a restart binds to what was shown, a replay changes nothing and a tampered list is
+  refused. Existing project files stay readable.
+- `selection_blockers` checks a sample, batch or retry of the chosen model against the saved
+  choice: the same route and settings, a fresh quote at the approved price, the approvals, and
+  no earlier submission of the same scope. `provider_selection_entry` logs the pick.
 - `Requirement` can bind a server and tool, so `plan_routes` keeps a route the user chose.
 
 ## [1.4.0] - 2026-12-19

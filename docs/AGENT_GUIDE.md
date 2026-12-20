@@ -18,7 +18,7 @@ When the user's first message is vague, exploratory, or asks what you can do ("m
 
 This skill teaches you to run discovery, classify the user's setup, present capabilities in plain language, and offer starter prompts tailored to their available tools. The goal: get the user from "curious" to "making a video" in under 60 seconds.
 
-**Skip onboarding** when the user arrives with a specific, actionable request (e.g., "Make a 60-second explainer about black holes"). Go directly to Rule Zero.
+**Skip onboarding** when the user arrives with a specific, actionable request (e.g., "Make a 60-second explainer about black holes"). Go directly to Rule Zero. When that request needs hosted video generation, the first reply leads with [three verified model choices](#hosted-video-three-verified-choices-first).
 
 ## Reference Video Entry Point
 
@@ -318,7 +318,7 @@ WHAT IT WOULD TAKE (your call — nothing happens without your yes)
 
 Rules:
 - Present native apps first, then admitted MCP capabilities, then local tools. There are **no provider menus and no API-key setup**: remote generation is reached only through MCP servers the user connected to the host.
-- Within hosted generation, order the admitted servers by the [hosted route priority](#hosted-route-priority).
+- Within hosted generation, order the admitted servers by the [hosted route priority](#hosted-route-priority). Hosted video models are put to the user as [three verified choices](#hosted-video-three-verified-choices-first) instead.
 - Every fix is a proposal. **Never register, install, upgrade, remove or replace a user connection, and never create folders in the user's home, without explicit approval.**
 - If the user declines, proceed with what is available — no nagging.
 
@@ -453,6 +453,26 @@ When a plan needs hosted generation (a selector returned the `host_mcp` route, o
 - An offer is **eligible** only when admission (fresh inventory, live tool, the user's affirmative authorization, policies), the request (binding choices, exact pinned model, required controls), entitlement, a current quote, live capacity and the project budget all check out. A confirmed shortfall is **blocked**; missing or stale evidence is **pending verification**. `storytold_video.native.hosted_routing` applies these checks offline to the evidence the host gathered.
 - Same checks for every provider, specialists included. Never spend credits to discover whether a route works; recheck before a sample, a batch or an authorized retry.
 - The local selectors never rank vendors, and the `host_mcp` route never names a server. Platform evidence, specialists and scenarios: `docs/PROVIDERS.md` → "Choosing a hosted route".
+
+### Hosted Video: Three Verified Choices First
+
+For hosted **text-to-video, image/reference-to-video and video extension** (`video_generation`, `image_to_video`, `video_extension`, a `host_mcp` hand-off included), the **first reply** leads with up to three models in this fixed order, quotes the whole requested work for each, recommends one, asks which to use, and then **ends and waits**:
+
+| Number | Label | Promise among the verified options for this brief |
+|---|---|---|
+| **1** | Lowest cost | The lowest total price that clears the brief's measured-quality requirements |
+| **2** | Balanced | The largest quality gain relative to the extra cost between 1 and 3 |
+| **3** | Best measured quality | The highest comparable result within budget, even when a dearer model exists |
+
+- **Before replying**, run the passive preflight and the permitted read-only checks: catalog pages, live tool schemas, pricing tools or official pricing pages, and balance and plan tools. No uploads, generation, test renders, reservations or downloads while preparing the choices, and no private prompts or assets sent to get a quote.
+- **The reply**: the comparison first, then the compact Capability Menu (native, MCP, local), then one selection question. Concepts and the full proposal keep their normal stages. Infer reasonable settings from the brief and state the pricing assumptions; ask only for what a meaningful comparison cannot do without. Never invent authorization, account access or a spending limit.
+- **Deterministic**: the host gathers the evidence; `storytold_video.native.hosted_video_choice` validates it, prices the whole work, numbers the options and renders the reply (`compare`, then `render`). Show its output unchanged: names, prices, ranking and claims. If the helper is unavailable or rejects the evidence, explain the blocker. Never show a hand-picked list.
+- **The one exception to the platform-first order**: this comparison ranks eligible models across platforms and specialists by measured quality and whole-job cost. Every other operation, the generic router (`decide`, `plan_routes`) and the local selectors keep their order. Taking the first three entries of `decide(...).order` is not this comparison.
+- **The pick**: save the list (`ProductionState.offer_choices`) before asking. Even a single option needs an explicit pick, a number or an unambiguous model name (`accept_reply`); a bare "yes" chooses nothing. Choosing a model authorizes no charge or upload.
+- **After the pick**: log it as `provider_selection` (`provider_selection_entry`) and carry it into the production plan. It stays separate from the proposal, budget, `paid_mcp`, `external_asset_transfer` and sample-to-batch approvals. When those are already valid and the choice is still current, proceed with the chosen model without asking the user to choose it again. Before a sample, a batch or an authorized retry, `selection_blockers` must be empty; a changed price or setting pauses for fresh approval.
+- Onboarding, reference analysis, local-only work, footage editing and other capabilities keep their own paths. In a mixed project, name the shots and the operation each choice covers.
+
+Procedure, evidence format, policy defaults and the ranking rule: `skills/meta/hosted-route-selection.md` → "Hosted video: three verified choices", with a worked example.
 
 ## User-Facing Planning Protocol
 
@@ -664,6 +684,7 @@ The `.agents/skills/` directory is large. When you're not coming in through a to
 - For an asynchronous job (submit, then poll), record the returned job id with `CostTracker.record_job` before polling. After an interruption, poll the jobs in `CostTracker.pending_jobs()` before submitting again, so no job is paid for twice. `docs/PROVIDERS.md` ("Using muapi.ai") shows the flow.
 - Respect the active policy (`no_paid`, `local_only`, `no_external_asset_transfer`, `fully_offline`) and get the matching approval (`paid_mcp`, `external_asset_transfer`, `model_download`, …) before the call; unknown cost is never free.
 - Do not spend credits to find out whether a hosted route works, and do not upload to or generate with a route that is blocked or pending verification (`skills/meta/hosted-route-selection.md`).
+- Do not hand-pick hosted video models, prices or quality claims: show the `hosted_video_choice` comparison unchanged, and run only the model the user picked from it.
 - Do not begin asset generation before user approval on the production plan.
 - Do not hide degraded paths. Record substitutions and blocked options explicitly.
 - Do not present a single unavailable tool in isolation. Always show the full capability picture: "X of Y providers configured for this capability."

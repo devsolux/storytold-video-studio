@@ -161,7 +161,7 @@ Cross-cutting skills that apply to all pipelines:
 | Reviewer | `meta/reviewer.md` | Self-review after every stage, including the `render_runtime_selection` check |
 | Checkpoint Protocol | `meta/checkpoint-protocol.md` | When and how to checkpoint and request human approval |
 | Capability Extension | `meta/capability-extension.md` | Guarded protocol when no tool covers a need: a native app first, then a project-scoped script |
-| Hosted Route Selection | `meta/hosted-route-selection.md` | Choosing a host MCP server for hosted generation: MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate, then specialists; eligibility from plan, quote, capacity and budget evidence |
+| Hosted Route Selection | `meta/hosted-route-selection.md` | Choosing a host MCP server for hosted generation: MuAPI → fal → Runway → Atlas Cloud → Comfy Cloud → Replicate, then specialists; eligibility from plan, quote, capacity and budget evidence; three verified choices for hosted video models |
 | Skill Creator | `meta/skill-creator.md` | Create a reusable skill during a run when a gap recurs |
 
 | Layer 3 pack | Use |

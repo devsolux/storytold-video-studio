@@ -14,7 +14,11 @@ Backlot events. It records what the agent loop needs to survive interruptions:
   native-app downloads, registrations, publication) decided only by the user;
 - **assets** identified by SHA-256 with **revisions** that supersede earlier ones;
 - **budget** links to ``tools.cost_tracker`` reservations (the cost log stays the
-  money ledger; this file only references entry ids).
+  money ledger; this file only references entry ids);
+- **choice lists**: each numbered list of models put to the user (a snapshot of the
+  offers, quotes and evaluations behind it, with its digest), the user's answer and
+  the submissions made under it, so a reply after a restart binds to what was shown.
+  Files written before choice lists existed read as having none.
 
 Native ids (FilmCraft clip ids, job ids) are kept only inside attempt receipts as
 evidence; tasks and assets exchange durable files.
@@ -64,12 +68,20 @@ APPROVAL_KINDS = (
 )
 
 
+CHOICE_STATES = ("open", "answered", "superseded", "cancelled")
+
+
 class StateError(ValueError):
     pass
 
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def _snapshot_digest(snapshot: dict[str, Any]) -> str:
+    text = json.dumps(snapshot, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def sha256_file(path: str | Path) -> str:
@@ -97,6 +109,7 @@ class ProductionState:
             "approvals": {},
             "assets": {},
             "revisions": [],
+            "choice_lists": {},
         }
 
     def read(self) -> dict[str, Any]:
@@ -210,6 +223,103 @@ class ProductionState:
                     aid if a == approval_id else a for a in task["requires_approvals"]
                 ]
             return aid
+
+    # ------------------------------------------------------------------ choice lists
+    def offer_choices(self, snapshot: dict[str, Any]) -> str:
+        """Save a list of choices before it is shown; earlier lists for the subject lapse.
+
+        ``snapshot`` (``hosted_video_choice.Comparison.snapshot``) carries a ``subject`` and
+        ``options`` with stable ``key`` values. It must hold no secrets, private media or
+        signed URLs. Returns the list id the user's answer is resolved against.
+        """
+        try:  # stored as JSON, so its digest is taken over the JSON form
+            snapshot = json.loads(json.dumps(snapshot, allow_nan=False))
+        except (TypeError, ValueError) as exc:
+            raise StateError(f"a choice list snapshot must be plain JSON: {exc}") from exc
+        subject = snapshot.get("subject")
+        if not isinstance(subject, str) or not subject:
+            raise StateError("a choice list needs a subject")
+        keys = [o.get("key") for o in snapshot.get("options") or []]
+        if len(keys) != len(set(keys)) or not all(isinstance(k, str) for k in keys):
+            raise StateError("choice list options need distinct string keys")
+        list_id = f"chl_{uuid.uuid4().hex[:10]}"
+        with self._edit() as d:
+            lists = d.setdefault("choice_lists", {})
+            for row in lists.values():
+                if row["subject"] == subject and row["status"] in ("open", "answered"):
+                    row.update(status="superseded", superseded_by=list_id, closed_at=_now())
+            lists[list_id] = {
+                "id": list_id,
+                "subject": subject,
+                "status": "open",
+                "snapshot": snapshot,
+                "digest": _snapshot_digest(snapshot),
+                "offered_at": _now(),
+                "answer": None,
+                "submissions": {},
+                "superseded_by": None,
+                "closed_at": None,
+            }
+        return list_id
+
+    def choice_list(self, list_id: str, data: dict[str, Any] | None = None) -> dict[str, Any]:
+        """A saved list, refused when its snapshot no longer matches the saved digest."""
+        row = (data or self.read()).get("choice_lists", {}).get(list_id)
+        if row is None:
+            raise StateError(f"unknown choice list {list_id}")
+        if _snapshot_digest(row["snapshot"]) != row["digest"]:
+            raise StateError(f"choice list {list_id} was altered after it was shown")
+        return row
+
+    def current_choice_list(self, subject: str) -> dict[str, Any] | None:
+        """The open or answered list for ``subject``, if any (at most one is current)."""
+        rows = [
+            r
+            for r in self.read().get("choice_lists", {}).values()
+            if r["subject"] == subject and r["status"] in ("open", "answered")
+        ]
+        return rows[-1] if rows else None
+
+    def answer_choices(
+        self, list_id: str, key: str, *, basis: str = "listed"
+    ) -> tuple[dict[str, Any], bool]:
+        """Record the user's choice once. Returns ``(answer, replayed)``.
+
+        The same answer again changes nothing (``replayed`` is true); another option on an
+        answered list, or any answer on a superseded or cancelled list, is refused.
+        """
+        with self._edit() as d:
+            row = self.choice_list(list_id, d)
+            if row["status"] in ("superseded", "cancelled"):
+                raise StateError(f"choice list {list_id} is {row['status']}")
+            if row["status"] == "answered":
+                if row["answer"]["key"] == key:
+                    return row["answer"], True
+                raise StateError(
+                    f"option {row['answer']['key']} was already chosen; revise the list to change it"
+                )
+            if key not in [o["key"] for o in row["snapshot"].get("options") or []]:
+                raise StateError(f"{key!r} is not an option of choice list {list_id}")
+            row["answer"] = {"key": key, "basis": basis, "answered_at": _now()}
+            row["status"] = "answered"
+            return row["answer"], False
+
+    def cancel_choices(self, list_id: str, reason: str) -> None:
+        with self._edit() as d:
+            row = self.choice_list(list_id, d)
+            if row["status"] in ("superseded", "cancelled"):
+                return
+            row.update(status="cancelled", cancel_reason=reason, closed_at=_now())
+
+    def record_choice_submission(self, list_id: str, scope: str, ref: str) -> None:
+        """Record that ``scope`` (sample, batch, retry-1, ...) was submitted under the choice."""
+        with self._edit() as d:
+            row = self.choice_list(list_id, d)
+            if row["status"] != "answered":
+                raise StateError(f"choice list {list_id} is {row['status']}, not answered")
+            if scope in row["submissions"]:
+                raise StateError(f"{scope} was already submitted under {list_id}")
+            row["submissions"][scope] = {"ref": ref, "at": _now()}
 
     # ------------------------------------------------------------------ tasks
     def add_task(

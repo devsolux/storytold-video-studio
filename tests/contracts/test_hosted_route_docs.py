@@ -8,12 +8,13 @@ from pathlib import Path
 
 import pytest
 
-from storytold_video.native import hosted_routing
+from storytold_video.native import hosted_routing, hosted_video_choice
 from storytold_video.native.hosted_routing import (
     MULTI_MODEL_PLATFORMS,
     PLATFORM_NAMES,
     proposal_order,
 )
+from storytold_video.state.production_state import ProductionState
 
 ROOT = Path(__file__).resolve().parents[2]
 PROVIDERS = ROOT / "docs" / "PROVIDERS.md"
@@ -129,3 +130,138 @@ def test_helpers_named_in_the_skill_exist():
 def test_relative_links_resolve(path):
     for target in re.findall(r"\]\(([^)#:]+)(?:#[^)]*)?\)", _text(path)):
         assert (path.parent / target).exists(), f"{path.name} links to missing {target}"
+
+
+# --- hosted video: three verified choices ------------------------------------------------
+
+GUIDE = ROOT / "docs" / "AGENT_GUIDE.md"
+GALLERY = ROOT / "docs" / "PROMPT_GALLERY.md"
+VIDEO_HELPERS = (
+    "load_evidence",
+    "compare",
+    "render",
+    "accept_reply",
+    "provider_selection_entry",
+    "bound_requirement",
+    "selection_blockers",
+)
+
+
+def _anchor(heading: str) -> str:
+    text = re.sub(r"[^\w\- ]", "", heading.strip().lower())
+    return text.replace(" ", "-")
+
+
+def _anchors(path: Path) -> set[str]:
+    return {_anchor(h) for h in re.findall(r"^#+ (.+)$", _text(path), flags=re.M)}
+
+
+def test_the_guide_leads_hosted_video_with_three_verified_choices():
+    guide = _text(GUIDE)
+    section = _section(guide, "### Hosted Video: Three Verified Choices First")
+    for label in hosted_video_choice.LABELS.values():
+        assert f"| {label} |" in section
+    for text in (
+        "hosted_video_choice",
+        "first reply",
+        "ends and waits",
+        "Show its output unchanged",
+        "one exception to the platform-first order",
+        "offer_choices",
+        "accept_reply",
+        "provider_selection_entry",
+        "selection_blockers",
+        "No uploads, generation, test renders, reservations or downloads",
+    ):
+        assert text in section, text
+    assert "#hosted-video-three-verified-choices-first" in guide
+
+
+def test_the_skill_documents_the_procedure_and_names_real_helpers():
+    skill = _text(SKILL)
+    section = _section(skill, "## Hosted video: three verified choices")
+    for name in VIDEO_HELPERS:
+        assert f"{name}" in section, name
+        assert callable(getattr(hosted_video_choice, name))
+    for method in ("offer_choices", "choice_list", "cancel_choices", "record_choice_submission"):
+        assert method in section and callable(getattr(ProductionState, method))
+    assert "gain = (Q - Q1) / (Q3 - Q1) - (C - C1) / (C3 - C1)" in section
+    assert hosted_video_choice.POLICY_VERSION in section
+    policy = hosted_video_choice.EvaluationPolicy()
+    assert f"at most {policy.max_age.days} days old" in section
+    assert f"at least {policy.min_cases} cases" in section
+    assert "at least 1/2" in section and policy.min_pass_rate == 1 / 2
+
+
+def test_the_provider_guide_states_the_exception_and_the_read_only_checks():
+    text = _text(PROVIDERS)
+    block = _section(text, "### Choosing a hosted route")
+    assert "**Hosted video is the one exception.**" in block
+    assert "read-only checks only" in block
+    assert "three verified choices" in _section(text, "#### Scenarios")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "skills/pipelines/cinematic/proposal-director.md",
+        "skills/pipelines/cinematic/asset-director.md",
+        "skills/pipelines/explainer/proposal-director.md",
+        "skills/pipelines/explainer/asset-director.md",
+        "skills/pipelines/animation/asset-director.md",
+        "skills/pipelines/hybrid/asset-director.md",
+    ],
+)
+def test_director_skills_carry_the_users_video_model_pick(path):
+    assert "three verified choices" in _text(ROOT / path)
+
+
+def test_the_gallery_example_is_exactly_what_the_helper_renders():
+    from tests.native.video_choice_fixture import (
+        BUDGET,
+        CAPABILITIES,
+        NOW,
+        POLICY,
+        evidence,
+        inventory,
+    )
+
+    text = _text(GALLERY)
+    start = text.index("<!-- video-choice-example:start -->\n") + len(
+        "<!-- video-choice-example:start -->\n"
+    )
+    block = text[start : text.index("<!-- video-choice-example:end -->")]
+    shown = "\n".join(line[2:] if line.startswith("> ") else "" for line in block.splitlines())
+    comparison = hosted_video_choice.compare(
+        evidence(), inventory=inventory(), usable_budget_usd=BUDGET, now=NOW, policy=POLICY
+    )
+    assert shown == hosted_video_choice.render(comparison, capabilities=CAPABILITIES)
+
+
+@pytest.mark.parametrize("path", [GUIDE, SKILL, PROVIDERS, GALLERY])
+def test_same_file_and_cross_file_anchors_resolve(path):
+    for target, anchor in re.findall(r"\]\(([^)#:]*)#([\w-]+)\)", _text(path)):
+        linked = (path.parent / target).resolve() if target else path
+        if linked.suffix == ".md":
+            assert anchor in _anchors(linked), f"{path.name} links to missing #{anchor}"
+
+
+def test_the_skill_example_is_what_the_helper_renders():
+    from tests.native.video_choice_fixture import (
+        BUDGET,
+        CAPABILITIES,
+        NOW,
+        POLICY,
+        evidence,
+        inventory,
+    )
+
+    section = _section(_text(SKILL), "## Hosted video: three verified choices")
+    start = section.index("Menu lines):\n") + len("Menu lines):\n")
+    block = section[start : section.index("The user replies")]
+    shown = " ".join(line[2:] if line.startswith("> ") else line for line in block.splitlines())
+    comparison = hosted_video_choice.compare(
+        evidence(), inventory=inventory(), usable_budget_usd=BUDGET, now=NOW, policy=POLICY
+    )
+    rendered = hosted_video_choice.render(comparison, capabilities=CAPABILITIES)
+    assert " ".join(shown.replace(">", " ").split()) == " ".join(rendered.replace(">", " ").split())

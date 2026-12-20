@@ -98,7 +98,7 @@ For EffectCraft and AniCraft work (and VectorCraft art feeding them):
 
 ### 1e. Remote and Local Generation
 
-`image_selector`, `video_selector` and `tts_selector` rank local tools only. When nothing local fits they return `{"route": "host_mcp", "capability": ...}` with `success: false` — then pick an admitted server for that capability from the capability inventory. Before any paid or consequential call, announce the tool or server, model, reason, and whether it is a sample or a batch. Paid MCP use needs a `paid_mcp` approval, sending user assets to a remote server needs `external_asset_transfer`, local weights that are not cached need `model_download`. Read the Layer 3 prompting pack for the model actually offered.
+`image_selector`, `video_selector` and `tts_selector` rank local tools only. When nothing local fits they return `{"route": "host_mcp", "capability": ...}` with `success: false` — then pick an admitted server for that capability from the capability inventory (`skills/meta/hosted-route-selection.md`). For generated clips the model is the one the user picked from the three verified choices, checked with `selection_blockers` before each sample, batch or retry. Before any paid or consequential call, announce the tool or server, model, reason, and whether it is a sample or a batch. Paid MCP use needs a `paid_mcp` approval, sending user assets to a remote server needs `external_asset_transfer`, local weights that are not cached need `model_download`. Read the Layer 3 prompting pack for the model actually offered.
 
 ### 2. Build Reusable Systems
 
