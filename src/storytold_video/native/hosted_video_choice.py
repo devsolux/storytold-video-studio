@@ -63,6 +63,7 @@ from storytold_video.native.hosted_routing import (
     catalog_models,
     check_offer,
     platform_id,
+    route_changes,
     submission_blockers,
 )
 from storytold_video.native.inventory import DEFAULT_MAX_AGE
@@ -435,11 +436,16 @@ class Quote:
 
 @dataclass(frozen=True)
 class Case:
-    """One test case of an evaluation. A failed generation counts as a failure."""
+    """One test case of an evaluation. A failed generation counts as a failure.
+
+    ``seconds`` is the measured time from submission to result, when the evaluation
+    timed it; a speed requirement needs it for every delivered case.
+    """
 
     id: str
     outcome: str
     critical: bool = False
+    seconds: Fraction | None = None
 
     def __post_init__(self) -> None:
         _text(self.id, "case id")
@@ -447,6 +453,11 @@ class Case:
             raise EvidenceError(f"case {self.id} outcome must be one of {OUTCOMES}")
         if not isinstance(self.critical, bool):
             raise EvidenceError(f"case {self.id} critical must be true or false")
+        _set(
+            self,
+            "seconds",
+            _optional_number(self.seconds, f"case {self.id} seconds", positive=True),
+        )
 
 
 @dataclass(frozen=True)
@@ -508,6 +519,18 @@ class Evaluation:
     def pass_rate(self) -> Fraction:
         return Fraction(self.passed, self.total)
 
+    @property
+    def generation_failures(self) -> int:
+        return sum(1 for c in self.cases if c.outcome == "generation_failed")
+
+    def on_time(self, limit: Fraction) -> int | None:
+        """Cases delivered within ``limit`` seconds; ``None`` if a delivered case was not
+        timed. A failed generation never counts as delivered."""
+        delivered = [c for c in self.cases if c.outcome != "generation_failed"]
+        if any(c.seconds is None for c in delivered):
+            return None
+        return sum(1 for c in delivered if c.seconds <= limit)
+
 
 @dataclass(frozen=True)
 class Evidence:
@@ -541,7 +564,14 @@ class EvaluationPolicy:
 
     ``min_pass_rate`` and the other limits apply to every model under the one protocol
     chosen for the brief; :meth:`stricter` applies the user's stricter requirements and
-    never weakens a default. ``max_quote_age`` bounds a quote that states no expiry.
+    never weakens a default. ``max_quote_age`` bounds how long a quote that states no
+    expiry may be shown; it is read again before every submission.
+
+    The brief's explicit constraints are pass/fail checks on the same evaluation:
+    ``required_criteria`` must all be among the evaluation's criteria;
+    ``max_job_seconds`` needs at least ``on_time_share`` of all cases delivered within
+    that many seconds, every delivered case timed; ``max_generation_failure_rate`` caps
+    the share of failed generations. A model without the measurement is not ranked.
     """
 
     version: str = POLICY_VERSION
@@ -551,6 +581,10 @@ class EvaluationPolicy:
     min_pass_rate: Fraction = Fraction(1, 2)
     max_critical_failures: int | None = None
     max_quote_age: timedelta = DEFAULT_MAX_AGE
+    required_criteria: frozenset[str] = frozenset()
+    max_job_seconds: Fraction | None = None
+    on_time_share: Fraction = Fraction(9, 10)
+    max_generation_failure_rate: Fraction | None = None
 
     def __post_init__(self) -> None:
         _set(self, "min_pass_rate", _number(self.min_pass_rate, "min_pass_rate"))
@@ -558,6 +592,34 @@ class EvaluationPolicy:
             raise EvidenceError("min_pass_rate cannot exceed 1")
         if not set(self.source_precedence) <= set(SOURCE_KINDS):
             raise EvidenceError(f"source_precedence may name only {SOURCE_KINDS}")
+        _set(self, "required_criteria", _names(self.required_criteria, "required_criteria"))
+        _set(
+            self,
+            "max_job_seconds",
+            _optional_number(self.max_job_seconds, "max_job_seconds", positive=True),
+        )
+        _set(self, "on_time_share", _number(self.on_time_share, "on_time_share", positive=True))
+        if self.on_time_share > 1:
+            raise EvidenceError("on_time_share cannot exceed 1")
+        _set(
+            self,
+            "max_generation_failure_rate",
+            _optional_number(self.max_generation_failure_rate, "max_generation_failure_rate"),
+        )
+        if self.max_generation_failure_rate is not None and self.max_generation_failure_rate > 1:
+            raise EvidenceError("max_generation_failure_rate cannot exceed 1")
+
+    @property
+    def requirements(self) -> list[str]:
+        """The brief's explicit constraints beyond the pass rate, in words."""
+        out = []
+        if self.required_criteria:
+            out.append(f"{_join(sorted(self.required_criteria))} measured")
+        if self.max_job_seconds is not None:
+            out.append(f"results within {_plain(self.max_job_seconds)} seconds")
+        if self.max_generation_failure_rate is not None:
+            out.append(f"at most {_percent(self.max_generation_failure_rate)} failed generations")
+        return out
 
     def stricter(
         self,
@@ -566,9 +628,25 @@ class EvaluationPolicy:
         min_cases: int | None = None,
         max_age: timedelta | None = None,
         max_critical_failures: int | None = None,
+        required_criteria: Iterable[str] | None = None,
+        max_job_seconds: Any = None,
+        max_generation_failure_rate: Any = None,
     ) -> EvaluationPolicy:
         """Apply the user's requirements; a looser value leaves the default in force."""
         out = self
+        if required_criteria is not None:
+            extra = _names(required_criteria, "required_criteria")
+            out = replace(out, required_criteria=out.required_criteria | extra)
+        if max_job_seconds is not None:
+            limit = _number(max_job_seconds, "max_job_seconds", positive=True)
+            current = out.max_job_seconds
+            out = replace(out, max_job_seconds=limit if current is None else min(current, limit))
+        if max_generation_failure_rate is not None:
+            rate = _number(max_generation_failure_rate, "max_generation_failure_rate")
+            current = out.max_generation_failure_rate
+            out = replace(
+                out, max_generation_failure_rate=rate if current is None else min(current, rate)
+            )
         if min_pass_rate is not None:
             rate = _number(min_pass_rate, "min_pass_rate")
             out = replace(out, min_pass_rate=max(out.min_pass_rate, rate))
@@ -870,6 +948,7 @@ class Comparison:
                 "uploads_assets": workload.uploads_assets,
                 "scope": workload.scope,
                 "model": workload.model,
+                "job_noun": workload.job_noun,
             },
             "options": [_option_record(o) for o in self.options],
             "recommended": self.recommended,
@@ -999,12 +1078,69 @@ def _evaluation_problems(
         why.append(f"older than {policy.max_age.days} days")
     if ev.total < policy.min_cases:
         why.append(f"{ev.total} cases; the policy needs at least {policy.min_cases}")
+    missing = sorted(policy.required_criteria - set(ev.criteria))
+    if missing:
+        why.append(f"does not measure {_join(missing)}")
     for key, value in workload.settings.items():
         if key not in ev.settings:
             why.append(f"does not state {key}")
         elif ev.settings[key] != value:
             why.append(f"measured {key}={ev.settings[key]!r}, not {value!r}")
     return why
+
+
+def _shortfalls(ev: Evaluation, policy: EvaluationPolicy) -> list[tuple[str, str]]:
+    """``(status, reason)`` for each requirement the evaluation does not show is met."""
+    out = []
+    nouns = _plural(ev.case_noun, 2)
+    if ev.pass_rate < policy.min_pass_rate:
+        need = math.ceil(policy.min_pass_rate * ev.total)
+        out.append(
+            (
+                "below_requirement",
+                f"passed {ev.passed}/{ev.total}; the brief needs at least {need}/{ev.total}",
+            )
+        )
+    limit = policy.max_critical_failures
+    if limit is not None and ev.critical_failures > limit:
+        out.append(
+            (
+                "below_requirement",
+                f"{ev.critical_failures} critical failures; the brief allows {limit}",
+            )
+        )
+    rate = policy.max_generation_failure_rate
+    if rate is not None and Fraction(ev.generation_failures, ev.total) > rate:
+        allowed = math.floor(rate * ev.total)
+        out.append(
+            (
+                "below_requirement",
+                f"{ev.generation_failures}/{ev.total} {nouns} failed to generate; the brief "
+                f"allows at most {allowed}/{ev.total}",
+            )
+        )
+    if policy.max_job_seconds is not None:
+        seconds = _plain(policy.max_job_seconds)
+        on_time = ev.on_time(policy.max_job_seconds)
+        if on_time is None:
+            out.append(
+                (
+                    "unmeasured",
+                    f"the evaluation did not time every delivered {ev.case_noun}; the brief "
+                    f"needs results within {seconds} seconds",
+                )
+            )
+        else:
+            need = math.ceil(policy.on_time_share * ev.total)
+            if on_time < need:
+                out.append(
+                    (
+                        "below_requirement",
+                        f"{on_time}/{ev.total} {nouns} arrived within {seconds} seconds; the "
+                        f"brief needs at least {need}/{ev.total}",
+                    )
+                )
+    return out
 
 
 def _select_protocol(
@@ -1328,25 +1464,16 @@ def compare(
         if workload.model:
             measured.append(c)
             continue
-        if ev.pass_rate < policy.min_pass_rate:
-            need = math.ceil(policy.min_pass_rate * ev.total)
-            exclusions.append(
-                _excluded(
-                    c.route,
-                    "below_requirement",
-                    f"passed {ev.passed}/{ev.total}; the brief needs at least {need}/{ev.total}",
+        short = _shortfalls(ev, policy)
+        if short:
+            statuses = {status for status, _ in short}
+            status = "below_requirement" if "below_requirement" in statuses else "unmeasured"
+            exclusions.append(_excluded(c.route, status, *(why for _, why in short)))
+            if status == "unmeasured":
+                gaps.append(
+                    f"{c.route.label} on {c.route.server} / {c.route.tool} lacks a measurement "
+                    f"the brief needs ({short[0][1]}), so it is not ranked."
                 )
-            )
-            continue
-        limit = policy.max_critical_failures
-        if limit is not None and ev.critical_failures > limit:
-            exclusions.append(
-                _excluded(
-                    c.route,
-                    "below_requirement",
-                    f"{ev.critical_failures} critical failures; the brief allows {limit}",
-                )
-            )
             continue
         measured.append(c)
 
@@ -1362,12 +1489,16 @@ def compare(
             recommended = "1"
             if c.quality is None:
                 reasons.append("the pinned model is quoted without a comparable evaluation")
-            elif c.quality.pass_rate < policy.min_pass_rate:
-                need = math.ceil(policy.min_pass_rate * c.quality.total)
-                gaps.append(
-                    f"{c.route.label} passed {c.quality.passed}/{c.quality.total} in the "
-                    f"evaluation; the brief asks for at least {need}."
-                )
+            else:
+                if c.quality.pass_rate < policy.min_pass_rate:
+                    need = math.ceil(policy.min_pass_rate * c.quality.total)
+                    gaps.append(
+                        f"{c.route.label} passed {c.quality.passed}/{c.quality.total} in the "
+                        f"evaluation; the brief asks for at least {need}."
+                    )
+                for _, why in _shortfalls(c.quality, policy):
+                    if not why.startswith("passed "):
+                        gaps.append(f"{c.route.label} does not meet the brief: {why}.")
         else:
             mode = "none"
     elif measured:
@@ -1430,6 +1561,11 @@ def compare(
         for c in cheapest[3:]:
             exclusions.append(_excluded(c.route, "not_selected", "three cheaper models are listed"))
         reasons.append("no comparable evaluation covers any eligible model")
+        if policy.requirements:
+            gaps.append(
+                "Nothing measured shows whether they meet your other requirements: "
+                f"{_join(policy.requirements)}."
+            )
     else:
         mode = "none"
 
@@ -1481,6 +1617,11 @@ def _join(items: Sequence[str]) -> str:
     if len(items) <= 1:
         return "".join(items)
     return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _percent(f: Fraction) -> str:
+    value = (_dec(f) * 100).quantize(Decimal("0.01"), ROUND_HALF_UP).normalize()
+    return f"{format(value, 'f')}%"
 
 
 def _long_date(d: date) -> str:
@@ -1668,6 +1809,8 @@ def _notes(c: Comparison, capabilities: Mapping[str, str] | None) -> list[str]:
         )
     if reviews:
         out.append("These results describe past tests.")
+    if c.mode == "ranked":
+        out.extend(_measured_limits(c))
     checks: dict[tuple[str, str], list[Quote]] = {}
     for cand in shown:
         q = cand.quote
@@ -1728,6 +1871,28 @@ def _notes(c: Comparison, capabilities: Mapping[str, str] | None) -> list[str]:
     return out
 
 
+def _measured_limits(c: Comparison) -> list[str]:
+    """What the evaluation measured against the brief's speed and reliability limits."""
+    evs = [o.candidate.quality for o in c.options if o.candidate.quality]
+    if not evs:
+        return []
+    total, noun = evs[0].total, _plural(evs[0].case_noun, evs[0].total)
+    who = "it" if len(evs) == 1 else "each"
+    out = []
+    limit = c.policy.max_job_seconds
+    if limit is not None:
+        least = min(ev.on_time(limit) or 0 for ev in evs)
+        out.append(
+            f"In those tests {who} delivered at least {least} of the {total} {noun} within "
+            f"{_plain(limit)} seconds."
+        )
+    if c.policy.max_generation_failure_rate is not None:
+        most = max(ev.generation_failures for ev in evs)
+        subject = "it failed" if len(evs) == 1 else "none failed"
+        out.append(f"In those tests {subject} to generate more than {most} of the {total} {noun}.")
+    return out
+
+
 def _question(c: Comparison) -> str:
     keys = [f"**{o.number}**" for o in c.options if o.number is not None]
     tail = "Choosing a model doesn't authorize charges or uploads."
@@ -1755,6 +1920,8 @@ def render(comparison: Comparison, *, capabilities: Mapping[str, str] | None = N
             step = "refresh the evidence named above (a quote, balance or catalog check)"
         elif "below_requirement" in statuses:
             step = "share another reviewed evaluation or change the requirement"
+        elif "unmeasured" in statuses:
+            step = "share a reviewed evaluation that measures what the brief requires"
         else:
             step = "connect or authorize a server that offers this operation"
         body = "\n".join(lines)
@@ -1860,13 +2027,30 @@ def resolve_reply(
     return Resolution("selected", key=key)
 
 
+def confirmation(row: Mapping[str, Any]) -> str:
+    """What the host says once the user has chosen: the model, server and whole price."""
+    o = chosen_option(row)
+    workload = row["snapshot"]["workload"]
+    noun = workload.get("job_noun") or "shot"
+    n = len(workload["jobs"])
+    scope = {1: f"the {noun}", 2: f"both {noun}s"}.get(n, f"all {_count(n)} {noun}s")
+    price = o["price"]["display_total"]
+    if o["price"]["upper_bound"]:
+        price = f"up to {price}"
+    return (
+        f"You chose {o['label']} on {o['server']} at an estimated {price} for {scope}. "
+        "I'll carry that choice into the production plan."
+    )
+
+
 def accept_reply(
     state: Any, list_id: str, reply: str, *, opt_in_unverified: bool = False
 ) -> Resolution:
     """Resolve the reply against the saved list and record the choice once.
 
-    A replayed reply returns the recorded choice with ``replayed=True`` and changes
-    nothing; a superseded or cancelled list is ``stale``.
+    A selection carries :func:`confirmation` as its message. A replayed reply returns the
+    recorded choice with ``replayed=True`` and changes nothing; a superseded or cancelled
+    list is ``stale``.
     """
     from storytold_video.state.production_state import StateError
 
@@ -1886,7 +2070,7 @@ def accept_reply(
         _, replayed = state.answer_choices(list_id, res.key, basis=basis)
     except StateError as exc:
         return Resolution("clarify", message=str(exc))
-    return replace(res, replayed=replayed)
+    return replace(res, replayed=replayed, message=confirmation(state.choice_list(list_id)))
 
 
 def chosen_option(row: Mapping[str, Any]) -> dict[str, Any]:
@@ -1988,10 +2172,12 @@ def selection_blockers(
     """Why a sample, batch or authorized retry of the chosen model must not be sent now.
 
     Checks the saved choice (answered, current, untampered), that ``offer`` and ``quote``
-    are exactly the chosen route and settings, that the fresh quote is current and gives
-    the approved price for ``jobs``, that ``scope`` was not submitted before, the
-    approvals (``budget``, ``paid_mcp``, ``external_asset_transfer`` for uploads and
-    ``sample_to_batch`` once a sample ran) and :func:`submission_blockers`. Empty: send.
+    are exactly the chosen route (:func:`route_changes`) and settings, that the fresh
+    quote is current and gives the approved price for ``jobs``, that a quote stating no
+    expiry was read again after the list and after the last submission, that ``scope``
+    was not submitted before, the approvals (``budget``, ``paid_mcp``,
+    ``external_asset_transfer`` for uploads and ``sample_to_batch`` once a sample ran) and
+    :func:`submission_blockers`. Empty: send.
     """
     from storytold_video.state.production_state import StateError
 
@@ -2005,10 +2191,21 @@ def selection_blockers(
     snap = row["snapshot"]
     chosen = chosen_option(row)
     out = []
-    for name in ("platform", "server", "account", "tool", "operation", "model"):
-        value = getattr(offer, name)
-        if value != chosen[name]:
-            out.append(f"{name} {value!r} is not the chosen {chosen[name]!r}")
+    approved_route = Offer(
+        platform=chosen["platform"],
+        server=chosen["server"],
+        tool=chosen["tool"],
+        operation=chosen["operation"],
+        model=chosen["model"],
+        controls=frozenset(chosen["controls"]),
+        account=chosen["account"],
+    )
+    for name in route_changes(approved_route, offer):
+        value, approved_value = getattr(offer, name), getattr(approved_route, name)
+        verb = "is"
+        if isinstance(value, frozenset):
+            value, approved_value, verb = sorted(value), sorted(approved_value), "are"
+        out.append(f"{name} {value!r} {verb} not the chosen {approved_value!r}: get fresh approval")
     missing = sorted(set(snap["workload"]["controls"]) - set(offer.controls))
     if missing:
         out.append(f"the route lacks the required controls {missing}")
@@ -2024,6 +2221,17 @@ def selection_blockers(
     deadline = quote.expires_at or quote.checked_at + policy.max_quote_age
     if deadline <= now:
         out.append("the quote is stale: check the live price again before submitting")
+    if quote.expires_at is None:
+        shown = datetime.fromisoformat(chosen["quote"]["checked_at"])
+        earlier = [
+            datetime.fromisoformat(s["quote_checked_at"])
+            for s in row.get("submissions", {}).values()
+            if s.get("quote_checked_at")
+        ]
+        if quote.checked_at <= max([shown, *earlier]):
+            out.append(
+                "the quote states no expiry: read the live price again before this submission"
+            )
     workload_jobs = {
         j["id"]: Job(j["id"], Fraction(j["seconds"]), j["outputs"])
         for j in snap["workload"]["jobs"]

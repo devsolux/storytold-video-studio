@@ -311,8 +311,14 @@ class ProductionState:
                 return
             row.update(status="cancelled", cancel_reason=reason, closed_at=_now())
 
-    def record_choice_submission(self, list_id: str, scope: str, ref: str) -> None:
-        """Record that ``scope`` (sample, batch, retry-1, ...) was submitted under the choice."""
+    def record_choice_submission(
+        self, list_id: str, scope: str, ref: str, *, quote_checked_at: str | None = None
+    ) -> None:
+        """Record that ``scope`` (sample, batch, retry-1, ...) was submitted under the choice.
+
+        ``quote_checked_at`` (ISO 8601) is when the quote it was sent under was read; a
+        quote without an expiry must be read again after it for the next submission.
+        """
         with self._edit() as d:
             row = self.choice_list(list_id, d)
             if row["status"] != "answered":
@@ -320,6 +326,8 @@ class ProductionState:
             if scope in row["submissions"]:
                 raise StateError(f"{scope} was already submitted under {list_id}")
             row["submissions"][scope] = {"ref": ref, "at": _now()}
+            if quote_checked_at is not None:
+                row["submissions"][scope]["quote_checked_at"] = quote_checked_at
 
     # ------------------------------------------------------------------ tasks
     def add_task(

@@ -55,10 +55,15 @@ def present(tmp_path, raw=None):
 
 
 def live(row):
-    """The offer, verdict and quote the host would gather again before submitting."""
+    """The offer, verdict and quote the host would gather again before submitting: the
+    fixture quotes state no expiry, so the price is read again at the fixed clock."""
     c = comparison()
     cand = c.option(chosen_option(row)["key"]).candidate
-    return cand.offer, cand.verdict, cand.quote
+    return (
+        cand.offer,
+        cand.verdict,
+        replace(cand.quote, id=f"{cand.quote.id}-again", checked_at=NOW),
+    )
 
 
 def approve(state, *kinds):
@@ -102,6 +107,10 @@ def test_after_a_restart_and_a_changed_catalog_order_use_2_still_selects_orbit(t
     restarted = ProductionState(tmp_path / "perfume-ad")  # a new process reads the file
     res = accept_reply(restarted, list_id, "Use 2 to generate.")
     assert (res.kind, res.key, res.replayed) == ("selected", "2", False)
+    assert res.message == (
+        "You chose Orbit v2 on A at an estimated $1.35 for all three shots. "
+        "I'll carry that choice into the production plan."
+    )
     chosen = chosen_option(restarted.choice_list(list_id))
     assert (chosen["label"], chosen["server"], chosen["price"]["display_total"]) == (
         "Orbit v2",
@@ -138,6 +147,7 @@ def test_a_replayed_reply_records_one_choice_and_one_decision(tmp_path):
     first = accept_reply(state, list_id, "Use 2 to generate.")
     again = accept_reply(state, list_id, "Use 2 to generate.")
     assert not first.replayed and again.replayed
+    assert again.message == first.message
     other = accept_reply(state, list_id, "Actually 3")
     assert other.kind == "clarify" and "already chosen" in other.message
     assert state.choice_list(list_id)["answer"]["key"] == "2"
@@ -327,6 +337,40 @@ def test_a_stale_quote_must_be_refreshed_at_execution(tmp_path):
     accept_reply(state, list_id, "2")
     out = blockers(state, list_id, now=NOW + timedelta(hours=3))
     assert any("quote is stale" in b for b in out)
+
+
+def test_a_quote_without_an_expiry_is_read_again_before_each_submission(tmp_path):
+    state, list_id = present(tmp_path)
+    accept_reply(state, list_id, "2")
+    approvals = approve(state, "budget", "paid_mcp", "sample_to_batch")
+    shown = comparison().option("2").candidate.quote  # the 14:05 quote in the list
+    reread = "the quote states no expiry: read the live price again before this submission"
+    assert blockers(state, list_id, approvals=approvals, quote=shown) == [reread]
+    assert blockers(state, list_id, approvals=approvals) == []  # read again at 14:10
+
+    state.record_choice_submission(list_id, "sample", "job-123", quote_checked_at=NOW.isoformat())
+    batch = {"scope": "batch", "jobs": ("shot-2", "shot-3")}
+    assert blockers(state, list_id, approvals=approvals, **batch) == [reread]
+    later = replace(shown, id="q-orbit-later", checked_at=NOW + timedelta(minutes=5))
+    after = NOW + timedelta(minutes=6)
+    assert blockers(state, list_id, approvals=approvals, quote=later, now=after, **batch) == []
+    dated = replace(shown, expires_at=NOW + timedelta(hours=1))  # a stated expiry holds
+    assert blockers(state, list_id, approvals=approvals, quote=dated, **batch) == []
+
+
+def test_every_material_route_change_needs_fresh_approval(tmp_path):
+    state, list_id = present(tmp_path)
+    accept_reply(state, list_id, "2")
+    offer, _, _ = live(state.choice_list(list_id))
+    widened = replace(offer, controls=offer.controls | {"seed"})
+    assert blockers(state, list_id, offer=widened) == [
+        "controls ['camera_motion', 'duration', 'seed'] are not the chosen "
+        "['camera_motion', 'duration']: get fresh approval"
+    ]
+    other_account = replace(offer, account="acct-z")
+    assert blockers(state, list_id, offer=other_account) == [
+        "account 'acct-z' is not the chosen 'acct-a': get fresh approval"
+    ]
 
 
 def test_missing_approvals_are_listed_and_choosing_a_model_approves_nothing(tmp_path):

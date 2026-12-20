@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The hosted video comparison treats the brief's explicit constraints as pass/fail checks on
+  the chosen evaluation: required criteria (`required_criteria`), a speed limit per job
+  (`max_job_seconds`, met by 9 in 10 cases, from per-case `seconds`) and a reliability limit
+  (`max_generation_failure_rate`). A model without the measurement is not ranked, and the
+  reply states speed or reliability only when the brief sets the limit.
+- `accept_reply` returns the confirmation the host shows after a pick (`confirmation`): the
+  model, its server and the estimated price of the whole work.
+
+### Changed
+
+- `selection_blockers` compares the route with `route_changes`, so every material field
+  (controls and account included) needs fresh approval, and refuses a quote stating no expiry
+  unless it was read again after the list was shown and after the last submission
+  (`record_choice_submission(..., quote_checked_at=...)`).
+
 ## [1.5.0] - 2026-12-20
 
 ### Added

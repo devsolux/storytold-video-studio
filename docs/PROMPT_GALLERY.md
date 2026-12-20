@@ -162,6 +162,12 @@ A first reply looks like this. Its models, prices and review are synthetic test 
 > Which model should I use? Reply **1**, **2** or **3**, or ask to change the settings. Choosing a model doesn't authorize charges or uploads.
 <!-- video-choice-example:end -->
 
+You reply "Use 2 to generate.", and the agent confirms before planning the production:
+
+<!-- video-choice-confirmation:start -->
+> You chose Orbit v2 on A at an estimated $1.35 for all three shots. I'll carry that choice into the production plan.
+<!-- video-choice-confirmation:end -->
+
 ### Animated Explainer (Premium)
 
 > "Make a 90-second animated explainer about quantum computing for middle school students. Use a fun narrator voice, custom soundtrack, and AI-generated visuals of qubits and quantum gates."

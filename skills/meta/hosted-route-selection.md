@@ -251,8 +251,9 @@ trials to fill a gap.
 Each evaluation record carries its retrievable source (a URL, or a project-relative artifact with
 its SHA-256), the evaluation date, the exact model revision, operation, task, effective settings,
 rubric and test-set versions, the criteria, and **one outcome per case** (`passed`, `failed` or
-`generation_failed`, which counts as a failure; `critical` marks a critical failure). The pass rate
-is derived from all cases. A typed-in score, a URL or a `verified: true` flag alone proves nothing
+`generation_failed`, which counts as a failure; `critical` marks a critical failure; `seconds`, the
+measured time from submission to result, where the evaluation timed it). The pass rate is derived
+from all cases. A typed-in score, a URL or a `verified: true` flag alone proves nothing
 and is refused.
 
 The policy (`EvaluationPolicy`, version `hosted-video-eval/1`) picks **one protocol** (task,
@@ -263,6 +264,20 @@ failure limit; `stricter()` applies the user's stricter requirements (the exampl
 of 100) and never weakens a default. Every model under the protocol must have been tested on the
 same cases; two runs of one model, mismatched settings, versions or identities are refused. The
 user may name another existing protocol (`compare(..., protocol=...)`).
+
+The brief's other explicit constraints are pass/fail checks on that same evaluation, all off by
+default and set through `stricter()`:
+
+- `required_criteria`: what must have been measured (motion, reference fidelity and so on, named
+  as the evaluation names its criteria). An evaluation that lacks one cannot rank any model.
+- `max_job_seconds`: a speed or deadline limit per job. At least 9 in 10 of all cases
+  (`on_time_share`) must have arrived within it, a failed generation counting as late, and every
+  delivered case must carry `seconds`; a model whose evaluation did not time its cases is not
+  ranked.
+- `max_generation_failure_rate`: reliability, the largest share of failed generations allowed.
+
+The reply states a measured speed or reliability result only when the brief sets that limit, and
+never claims either without a measurement.
 
 When evidence covers only some candidates, the supported tiers are ranked and the gaps named. If no
 comparable evaluation exists, the reply still gives prices: up to three otherwise eligible models
@@ -313,8 +328,9 @@ and offer the smallest useful next step.
 
 What the helper checks: identity joins (server, tool, model, operation, settings) between catalog
 entries, quotes and evaluations, rejecting unmatched or contradictory records; case counts, dates,
-sample sizes, shared test sets and artifact hashes; quote freshness (a quote without an expiry is
-current for two hours), billing minimums, rounding, fees and credit conversions; eligibility through
+sample sizes, shared test sets and artifact hashes; the brief's measured requirements; quote
+freshness (a quote without an expiry may be shown for two hours and is read again before every
+submission), billing minimums, rounding, fees and credit conversions; eligibility through
 `check_offer` against the same usable budget for every alternative. What it trusts the host for:
 that catalogs, schemas, prices and balances were read live from the named servers at the stated
 times, and that the case results came from the cited review.
@@ -351,6 +367,8 @@ private media or signed URLs. A newer list for the same subject supersedes it, a
 - `accept_reply(state, list_id, reply)` resolves an explicit number or an unambiguous model name
   against that saved list, after a restart too, and never re-ranks. An ambiguous, invalid or stale
   reply asks again; a bare "yes" cannot choose among three; a replayed reply changes nothing.
+  A pick carries the confirmation to show unchanged (`Resolution.message`, from
+  `confirmation(row)`): the model, its server and the estimated price of the whole work.
 - Cancel (`cancel_choices`) or revise (a new `offer_choices`) without spending.
 - Append the pick to the `decision_log` with `provider_selection_entry` (`category:
   "provider_selection"`); a revision keeps the same category and subject and lists the earlier
@@ -362,10 +380,12 @@ private media or signed URLs. A newer list for the same subject supersedes it, a
   route for jobs that run together; its automatic first choice never overrides option 2 or 3.
 - Before a sample, a batch or an authorized retry, gather a fresh quote and verdict and send nothing
   until `selection_blockers(state, list_id, scope=..., jobs=..., offer=..., verdict=..., quote=...,
-  now=..., approvals=...)` is empty. It refuses a swapped or invented route, a changed price or
-  setting (show the difference and get fresh approval), a stale quote, a scope already submitted,
-  missing approvals and unreconciled jobs. Record each submission with `record_choice_submission`,
-  then keep the reservation, job recording, polling and reconciliation of step 6. If eligibility
+  now=..., approvals=...)` is empty. It refuses a swapped or invented route (every material field
+  `route_changes` compares), a changed price or setting (show the difference and get fresh
+  approval), a stale quote, a quote stating no expiry that was not read again since the list was
+  shown and since the last submission, a scope already submitted, missing approvals and
+  unreconciled jobs. Record each submission with `record_choice_submission(...,
+  quote_checked_at=...)`, then keep the reservation, job recording, polling and reconciliation of step 6. If eligibility
   fails, stop and explain; never substitute silently.
 
 The worked example is synthetic: its models, quotes and review are offline test fixtures, not
@@ -396,6 +416,10 @@ qualifies but gains less than Orbit v2 (2/65 against 24/65). `render` writes thi
 > Which model should I use? Reply **1**, **2** or **3**, or ask to change the settings. Choosing a
 > model doesn't authorize charges or uploads.
 
-The user replies "Use 2 to generate."; the host answers that it will use Orbit v2 on A at an
-estimated $1.35 for all three shots, carries that choice into the production plan and continues
-through the pipeline's approvals.
+The user replies "Use 2 to generate.", and `accept_reply` returns the confirmation the host
+shows:
+
+> You chose Orbit v2 on A at an estimated $1.35 for all three shots. I'll carry that choice into
+> the production plan.
+
+The host then continues through the pipeline's approvals.

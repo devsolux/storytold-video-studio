@@ -141,6 +141,7 @@ VIDEO_HELPERS = (
     "compare",
     "render",
     "accept_reply",
+    "confirmation",
     "provider_selection_entry",
     "bound_requirement",
     "selection_blockers",
@@ -172,6 +173,8 @@ def test_the_guide_leads_hosted_video_with_three_verified_choices():
         "provider_selection_entry",
         "selection_blockers",
         "No uploads, generation, test renders, reservations or downloads",
+        "pass/fail checks",
+        "read again first",
     ):
         assert text in section, text
     assert "#hosted-video-three-verified-choices-first" in guide
@@ -191,6 +194,10 @@ def test_the_skill_documents_the_procedure_and_names_real_helpers():
     assert f"at most {policy.max_age.days} days old" in section
     assert f"at least {policy.min_cases} cases" in section
     assert "at least 1/2" in section and policy.min_pass_rate == 1 / 2
+    for field in ("required_criteria", "max_job_seconds", "max_generation_failure_rate"):
+        assert f"`{field}`" in section and getattr(policy, field) in (None, frozenset())
+    assert "9 in 10" in section and policy.on_time_share * 10 == 9
+    assert "route_changes" in section and "quote_checked_at" in section
 
 
 def test_the_provider_guide_states_the_exception_and_the_read_only_checks():
@@ -265,3 +272,29 @@ def test_the_skill_example_is_what_the_helper_renders():
     )
     rendered = hosted_video_choice.render(comparison, capabilities=CAPABILITIES)
     assert " ".join(shown.replace(">", " ").split()) == " ".join(rendered.replace(">", " ").split())
+
+
+def _confirmation(tmp_path) -> str:
+    from tests.native.video_choice_fixture import BUDGET, NOW, POLICY, SUBJECT, evidence, inventory
+
+    comparison = hosted_video_choice.compare(
+        evidence(), inventory=inventory(), usable_budget_usd=BUDGET, now=NOW, policy=POLICY
+    )
+    state = ProductionState(tmp_path / "perfume-ad")
+    list_id = state.offer_choices(comparison.snapshot(subject=SUBJECT))
+    return hosted_video_choice.accept_reply(state, list_id, "Use 2 to generate.").message
+
+
+def test_the_gallery_and_skill_confirmations_are_what_accept_reply_returns(tmp_path):
+    message = _confirmation(tmp_path)
+    gallery = _text(GALLERY)
+    start = gallery.index("<!-- video-choice-confirmation:start -->\n") + len(
+        "<!-- video-choice-confirmation:start -->\n"
+    )
+    block = gallery[start : gallery.index("<!-- video-choice-confirmation:end -->")]
+    assert block.strip().removeprefix("> ") == message
+
+    section = _section(_text(SKILL), "## Hosted video: three verified choices")
+    after = section[section.index("The user replies") :]
+    quoted = " ".join(line[2:] for line in after.splitlines() if line.startswith("> "))
+    assert quoted == message

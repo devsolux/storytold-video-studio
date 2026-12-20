@@ -45,6 +45,7 @@ from tests.native.video_choice_fixture import (
     raw_evidence,
     route,
 )
+from tests.native.video_choice_fixture import cases as fixture_cases
 
 EXPECTED_REPLY = """\
 I recommend **2**. It passed 10 more shots out of 100 than option 1 for $0.30 more. Option 3 gained another 3 passes for an extra $0.45. All three cover 9:16 at 1080p without audio. The first approved shot counts toward the final three.
@@ -537,6 +538,128 @@ def test_critical_failures_exclude_a_model_when_the_user_sets_a_limit():
     c = run(raw, policy=POLICY.stricter(max_critical_failures=2))
     assert status_of(c, "Glass v3") == "below_requirement"
     assert c.option("3").candidate.route.label == "Halo v4"
+
+
+# --- explicit constraints: criteria, speed and reliability are pass/fail checks ---------------
+
+
+def timed(raw, seconds="60", **slow):
+    """Time every delivered case at ``seconds``; ``slow`` maps a model to its count of
+    delivered cases that took 200 seconds instead."""
+    for ev in raw["evaluations"]:
+        delivered = [c for c in ev["cases"] if c["outcome"] != "generation_failed"]
+        late = slow.get(ev["model"].split("/")[0], 0)
+        for i, case in enumerate(delivered):
+            case["seconds"] = "200" if i < late else seconds
+    return raw
+
+
+def test_the_new_requirements_default_off_and_are_never_weakened():
+    policy = EvaluationPolicy()
+    assert policy.required_criteria == frozenset()
+    assert policy.max_job_seconds is None and policy.max_generation_failure_rate is None
+    assert policy.on_time_share == Fraction(9, 10)
+    assert policy.requirements == []
+    strict = policy.stricter(
+        required_criteria=["flicker"], max_job_seconds=60, max_generation_failure_rate="0.02"
+    )
+    looser = strict.stricter(
+        required_criteria=["camera movement"],
+        max_job_seconds=120,
+        max_generation_failure_rate="0.5",
+    )
+    assert looser.required_criteria == {"flicker", "camera movement"}
+    assert looser.max_job_seconds == 60 and looser.max_generation_failure_rate == Fraction(1, 50)
+    assert looser.requirements == [
+        "camera movement and flicker measured",
+        "results within 60 seconds",
+        "at most 2% failed generations",
+    ]
+    with pytest.raises(EvidenceError):
+        EvaluationPolicy(on_time_share=Fraction(3, 2))
+    with pytest.raises(EvidenceError):
+        EvaluationPolicy(max_generation_failure_rate=2)
+
+
+def test_a_required_criterion_the_evaluations_measure_changes_nothing():
+    assert rows(run(policy=POLICY.stricter(required_criteria=["flicker"]))) == WINNERS
+
+
+def test_a_required_criterion_no_evaluation_measures_ranks_nothing():
+    c = run(policy=POLICY.stricter(required_criteria=["reference fidelity"]))
+    assert c.mode == "quality_unverified"
+    assert all("does not measure reference fidelity" in r.reasons for r in c.rejected)
+    assert (
+        "Nothing measured shows whether they meet your other requirements: "
+        "reference fidelity measured." in render(c)
+    )
+
+
+def test_a_speed_limit_needs_timed_cases_and_is_a_pass_fail_check():
+    c = run(timed(raw_evidence(), glass=9), policy=POLICY.stricter(max_job_seconds=120))
+    assert [(o.key, o.candidate.route.label) for o in c.options] == [
+        ("1", "Swift v1"),
+        ("2", "Orbit v2"),
+        ("3", "Halo v4"),
+    ]
+    glass = next(e for e in c.exclusions if e.label == "Glass v3")
+    assert glass.status == "below_requirement"
+    assert glass.reasons == (
+        "89/100 shots arrived within 120 seconds; the brief needs at least 90/100",
+    )
+    assert c.option("2").gain == Fraction(59, 114)
+    assert "In those tests each delivered at least 98 of the 100 shots within 120 seconds." in (
+        render(c)
+    )
+    assert "within 120 seconds" not in render(run())  # no limit, no speed claim
+
+
+def test_an_untimed_evaluation_is_not_ranked_under_a_speed_limit():
+    raw = timed(raw_evidence())
+    del by_model(raw, "evaluations", "prism/v2")["cases"][0]["seconds"]
+    c = run(raw, policy=POLICY.stricter(max_job_seconds=120))
+    assert status_of(c, "Prism v2") == "unmeasured"
+    assert any(g.startswith("Prism v2 on C / generate lacks a measurement") for g in c.gaps)
+    assert rows(c) == WINNERS
+
+    qualifying = keep(raw_evidence(), "Swift v1", "Orbit v2", "Glass v3")  # none was timed
+    none = run(qualifying, policy=POLICY.stricter(max_job_seconds=120))
+    assert none.mode == "none" and not none.options
+    assert "share a reviewed evaluation that measures what the brief requires" in render(none)
+
+
+def test_a_reliability_limit_counts_failed_generations():
+    assert rows(run(policy=POLICY.stricter(max_generation_failure_rate="2/100"))) == WINNERS
+    raw = raw_evidence()
+    by_model(raw, "evaluations", "orbit/v2")["cases"] = fixture_cases(92, generation_failed=3)
+    c = run(raw, policy=POLICY.stricter(max_generation_failure_rate="2/100"))
+    orbit = next(e for e in c.exclusions if e.label == "Orbit v2")
+    assert orbit.reasons == ("3/100 shots failed to generate; the brief allows at most 2/100",)
+    assert [(o.key, o.candidate.route.label) for o in c.options] == [
+        ("1", "Swift v1"),
+        ("2", "Lumen v1"),
+        ("3", "Glass v3"),
+    ]
+    assert c.option("2").gain == Fraction(2, 65)
+    assert "In those tests none failed to generate more than 2 of the 100 shots." in render(c)
+
+
+def test_a_pinned_model_names_each_requirement_it_does_not_meet():
+    raw = raw_evidence()
+    raw["workload"]["model"] = "glass/v3"
+    c = run(raw, policy=POLICY.stricter(max_job_seconds=120))
+    assert c.mode == "pinned"
+    assert c.gaps == (
+        "Glass v3 does not meet the brief: the evaluation did not time every delivered shot; "
+        "the brief needs results within 120 seconds.",
+    )
+
+
+def test_case_times_are_validated():
+    raw = raw_evidence()
+    by_model(raw, "evaluations", "orbit/v2")["cases"][0]["seconds"] = "-1"
+    with pytest.raises(EvidenceError, match="seconds"):
+        load_evidence(raw)
 
 
 # --- prices -----------------------------------------------------------------------------------
